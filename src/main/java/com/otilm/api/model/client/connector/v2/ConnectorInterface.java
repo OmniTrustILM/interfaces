@@ -26,9 +26,9 @@ public enum ConnectorInterface implements IPlatformEnum {
             "Key lifecycle hooks for binding and certifying keys under a signature activation module."),
     NOTIFICATION("notification", "Notification", InterfaceCategory.FUNCTIONAL),
     SECRET("secret", "Secret", InterfaceCategory.FUNCTIONAL),
-    SIGNATURE_FORMATTING("signatureFormatting", "Signature Formatting", InterfaceCategory.FUNCTIONAL),
-    CONTENT_SIGNING_FORMATTING("contentSigningFormatting", "Content Signing Formatting", InterfaceCategory.FUNCTIONAL,
-            "Formatting of content signatures in the families the connector declares on its declaration route.");
+    SIGNATURE_FORMATTING("signatureFormatting", "Signature Formatting", InterfaceCategory.FUNCTIONAL,
+            "Formatting of signatures for one signing workflow, named by the connector's feature flag: timestamping "
+                    + "or content signing in the families the connector declares.");
 
     /**
      * Groups a connector interface as a common baseline interface (info/health/metrics/attributes) or a

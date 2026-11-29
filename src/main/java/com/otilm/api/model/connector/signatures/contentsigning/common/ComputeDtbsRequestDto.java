@@ -2,6 +2,7 @@ package com.otilm.api.model.connector.signatures.contentsigning.common;
 
 import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
+import com.otilm.api.model.connector.signatures.formatting.v2.SignatureFormattingRequestDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -21,7 +22,7 @@ import lombok.ToString;
 @Setter
 @ToString(callSuper = true)
 @Schema(name = "ComputeDtbsRequest", description = "Request to compute the data-to-be-signed bytes")
-public class ComputeDtbsRequestDto extends ContentSigningFormattingRequestDto {
+public class ComputeDtbsRequestDto extends SignatureFormattingRequestDto {
 
     @Valid
     @NotNull(message = "document is required")

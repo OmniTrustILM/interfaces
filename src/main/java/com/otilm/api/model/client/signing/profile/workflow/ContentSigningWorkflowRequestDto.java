@@ -38,8 +38,8 @@ public class ContentSigningWorkflowRequestDto extends WorkflowRequestDto {
 
     @Schema(description = "Values of the Signature Formatting Provider's profile attributes and request attributes, "
             + "which control DTBS construction for the content-signing workflow; a request attribute's value here is "
-            + "the one a signing request inherits. Must be omitted for delegated signing.",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            + "the one a signing request inherits; every required attribute, request attributes included, must have "
+            + "a value here. Must be omitted for delegated signing.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<RequestAttribute> signatureFormattingConnectorAttributes = new ArrayList<>();
 
     @Schema(description = "Signature family this profile produces: a code the selected formatting connector "

@@ -28,9 +28,10 @@ import lombok.ToString;
 public class ExtendToLevelRequestDto extends SignedDocumentRequestDto {
 
     @NotNull(message = "targetLevel is required")
-    @Schema(description = "Level the signature is to reach. LONG_TERM is the only target this operation serves; the "
-            + "timestamped levels are reached through their own imprint and embed pair instead.",
-            requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {SignatureLevel.Codes.LONG_TERM})
+    @Schema(description = "Lowest level the signature is to reach. LONG_TERM is the only target this operation "
+            + "serves, and a LONG_TERM or ARCHIVAL signature keeps its level; the timestamped levels are reached "
+            + "through their own imprint and embed pair instead.", requiredMode = Schema.RequiredMode.REQUIRED,
+            allowableValues = {SignatureLevel.Codes.LONG_TERM})
     private SignatureLevel targetLevel;
 
     /** The schema restricts the value; this rejects it at runtime too, so both halves of the contract agree. */
@@ -48,9 +49,9 @@ public class ExtendToLevelRequestDto extends SignedDocumentRequestDto {
     private CertificateChainDto certificateChain;
 
     @Valid
-    @Schema(description = "Validation material already obtained elsewhere. When supplied, the connector embeds it and "
-            + "fetches only what is still missing. Reserved for a deployment that sources material outside the "
-            + "connector; no platform caller fills it today.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Validation material already obtained elsewhere, used in preference to fetching: the "
+            + "connector embeds the items the signature needs and fetches only what is still missing.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private ValidationMaterialDto prefetchedMaterial;
 
     @NotNull(message = "executionMode is required")

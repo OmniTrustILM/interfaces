@@ -14,7 +14,8 @@ import lombok.ToString;
 
 /**
  * Status of an asynchronous extension. Polling is complete once the status is terminal, at which point a successful run
- * carries the extended document and its fetch manifest, and a failed or cancelled one carries the reason.
+ * carries the extended document, its media type and its fetch manifest, and a failed or cancelled one carries the
+ * reason.
  */
 @Getter
 @Setter
@@ -33,6 +34,10 @@ public class ExtendOperationStatusResponseDto {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private byte[] extendedDocument;
 
+    @Schema(description = "Media type of `extendedDocument`. Present once the status is COMPLETED.",
+            examples = {"application/pdf"}, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private String mediaType;
+
     @Schema(description = "Every artifact the connector fetched. Present once the status is COMPLETED.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<@NotNull(
@@ -49,18 +54,21 @@ public class ExtendOperationStatusResponseDto {
      */
     @JsonIgnore
     @Schema(hidden = true)
-    @AssertTrue(message = "extendedDocument, fetchManifest and reason must be consistent with status")
+    @AssertTrue(message = "extendedDocument, mediaType, fetchManifest and reason must be consistent with status")
     public boolean isResultConsistentWithStatus() {
         if (status == null) {
             return true;
         }
 
         return switch (status) {
-            case IN_PROGRESS -> extendedDocument == null && fetchManifest == null && reason == null;
-            case COMPLETED ->
-                extendedDocument != null && extendedDocument.length > 0 && fetchManifest != null && reason == null;
-            case FAILED, CANCELLED ->
-                extendedDocument == null && fetchManifest == null && reason != null && !reason.isBlank();
+            case IN_PROGRESS -> carriesNoResult() && reason == null;
+            case COMPLETED -> extendedDocument != null && extendedDocument.length > 0 && mediaType != null
+                    && !mediaType.isBlank() && fetchManifest != null && reason == null;
+            case FAILED, CANCELLED -> carriesNoResult() && reason != null && !reason.isBlank();
         };
+    }
+
+    private boolean carriesNoResult() {
+        return extendedDocument == null && mediaType == null && fetchManifest == null;
     }
 }
