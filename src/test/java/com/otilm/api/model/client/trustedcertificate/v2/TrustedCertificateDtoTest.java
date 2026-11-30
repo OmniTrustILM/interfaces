@@ -3,6 +3,7 @@ package com.otilm.api.model.client.trustedcertificate.v2;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformSource;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
+import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -46,6 +47,33 @@ class TrustedCertificateDtoTest {
     }
 
     @Test
+    void listItemSchemaHasNoCertificateContent() {
+        // when
+        var schemas = ModelConverters.getInstance().readAll(TrustedCertificateListDto.class);
+
+        // then
+        var properties = schemas.get("TrustedCertificateListDto").getProperties();
+        assertTrue(properties.containsKey("thumbprint"), properties.keySet().toString());
+        assertFalse(properties.containsKey("certificateContent"), properties.keySet().toString());
+    }
+
+    @Test
+    void detailSchemaKeepsTheListFieldsAndAddsTheCertificateContent() {
+        // given
+        var listSchemas = ModelConverters.getInstance().readAll(TrustedCertificateListDto.class);
+        Set<String> listFields = listSchemas.get("TrustedCertificateListDto").getProperties().keySet();
+
+        // when
+        var detailSchemas = ModelConverters.getInstance().readAll(TrustedCertificateDto.class);
+
+        // then
+        var detail = detailSchemas.get("TrustedCertificateDtoV2");
+        assertTrue(detail.getProperties().keySet().containsAll(listFields), detail.getProperties().keySet().toString());
+        assertTrue(detail.getProperties().containsKey("certificateContent"));
+        assertTrue(detail.getRequired().contains("certificateContent"));
+    }
+
+    @Test
     void readsAnItemFromACoreThatSendsNoPlatformState() throws Exception {
         TrustedCertificateDto dto = new ObjectMapper()
                 .findAndRegisterModules()
@@ -59,12 +87,12 @@ class TrustedCertificateDtoTest {
 
     @Test
     void purposesAndPlatformStateDescribeAPendingPlatformRemoval() throws Exception {
-        assertTrue(TrustedCertificateDto.class
+        assertTrue(TrustedCertificateListDto.class
                 .getDeclaredField("purposes")
                 .getAnnotation(Schema.class)
                 .description()
                 .contains("empty only while a platform removal is pending"));
-        assertTrue(TrustedCertificateDto.class
+        assertTrue(TrustedCertificateListDto.class
                 .getDeclaredField("platformState")
                 .getAnnotation(Schema.class)
                 .description()
@@ -76,7 +104,10 @@ class TrustedCertificateDtoTest {
         String json = new ObjectMapper().findAndRegisterModules().writeValueAsString(new TrustedCertificateDto());
         assertTrue(json.contains("\"archived\":false"));
         assertEquals(Schema.RequiredMode.REQUIRED,
-                TrustedCertificateDto.class.getDeclaredField("archived").getAnnotation(Schema.class).requiredMode());
+                TrustedCertificateListDto.class
+                        .getDeclaredField("archived")
+                        .getAnnotation(Schema.class)
+                        .requiredMode());
     }
 
     @Test

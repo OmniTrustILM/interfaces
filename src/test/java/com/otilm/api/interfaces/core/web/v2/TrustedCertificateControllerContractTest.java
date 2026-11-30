@@ -1,14 +1,18 @@
 package com.otilm.api.interfaces.core.web.v2;
 
+import com.otilm.api.model.client.certificate.SearchRequestDto;
 import com.otilm.api.model.client.trustedcertificate.v2.TrustedCertificateBulkResultDto;
 import com.otilm.api.model.client.trustedcertificate.v2.TrustedCertificateDto;
+import com.otilm.api.model.client.trustedcertificate.v2.TrustedCertificateListDto;
 import com.otilm.api.model.client.trustedcertificate.v2.TrustedCertificatePlatformDto;
+import com.otilm.api.model.common.PaginationResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
+import java.lang.reflect.ParameterizedType;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -74,11 +78,13 @@ class TrustedCertificateControllerContractTest {
     }
 
     @Test
-    void declaresTheSevenRoutes() {
+    void declaresTheEightRoutes() {
         assertArrayEquals(new String[]{"/v2/trustedCertificates"},
                 TrustedCertificateController.class.getAnnotation(RequestMapping.class).value());
-        assertEquals(7, TrustedCertificateController.class.getDeclaredMethods().length);
-        assertRoute("listTrustedCertificates", GetMapping.class, new String[]{}, List.class, 0);
+        assertEquals(8, TrustedCertificateController.class.getDeclaredMethods().length);
+        assertRoute("listTrustedCertificates", PostMapping.class, new String[]{"/list"}, PaginationResponseDto.class,
+                1);
+        assertRoute("listTrustedCertificateSearchableFields", GetMapping.class, new String[]{"/search"}, List.class, 0);
         assertRoute("getTrustedCertificate", GetMapping.class, new String[]{"/{uuid}"}, TrustedCertificateDto.class, 1);
         assertRoute("addTrustedCertificates", PostMapping.class, new String[]{}, TrustedCertificateBulkResultDto.class,
                 1);
@@ -98,6 +104,41 @@ class TrustedCertificateControllerContractTest {
             assertEquals(method.getName() + "V2", method.getAnnotation(Operation.class).operationId(),
                     method.getName());
         }
+    }
+
+    @Test
+    void listPagesItemsWithoutTheCertificateContent() {
+        // when
+        var pageType = (ParameterizedType) method("listTrustedCertificates").getGenericReturnType();
+
+        // then
+        assertArrayEquals(new Object[]{TrustedCertificateListDto.class}, pageType.getActualTypeArguments());
+    }
+
+    @Test
+    void listTakesAValidatedSearchRequest() {
+        // when
+        var parameter = method("listTrustedCertificates").getParameters()[0];
+
+        // then
+        assertEquals(SearchRequestDto.class, parameter.getType());
+        assertNotNull(parameter.getAnnotation(RequestBody.class));
+        assertNotNull(parameter.getAnnotation(Valid.class));
+    }
+
+    @Test
+    void listStatesThatItRefreshesEveryTransitionalRowNotOnlyThePage() {
+        // when
+        String description = method("listTrustedCertificates").getAnnotation(Operation.class).description();
+
+        // then
+        assertTrue(description.contains("pending, applying or removing"), description);
+        assertTrue(description.contains("not only those on the requested page"), description);
+    }
+
+    @Test
+    void listAnswersUnprocessableContentForAMalformedSearch() {
+        assertEquals(Set.of("200", "422"), documentedStatuses("listTrustedCertificates").keySet());
     }
 
     @Test
