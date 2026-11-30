@@ -16,10 +16,9 @@ import lombok.Setter;
 import lombok.ToString;
 
 /**
- * Body for v3 /renew. Cert identity is parsed from existingCertificate (X.509: serial + issuer DN; CVC: holder
- * reference + authority reference). Optional meta carries the connector's tracking handle from the original
- * issue/renew/register so stateless connectors (e.g. EJBCA) can resolve the upstream end-entity without an extra
- * lookup.
+ * Body for v3 /renew. Cert identity is parsed from existingCertificate as described on that field. Optional meta
+ * carries the connector's tracking handle from the original issue/renew/register so stateless connectors (e.g. EJBCA)
+ * can resolve the upstream end-entity without an extra lookup.
  */
 @Getter
 @Setter
