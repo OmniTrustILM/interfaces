@@ -60,8 +60,9 @@ public class TrustedCertificateDto {
     @Schema(description = "When the platform state was last checked", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private OffsetDateTime platformStateCheckedAt;
 
-    @Schema(description = "Expires within the validation expiring threshold, 30 days when not set",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "The certificate has not expired and expires within the expiring threshold that applies "
+            + "to it: its RA profile's when the profile has validation settings, otherwise the platform validation "
+            + "threshold, 30 days when not set", requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean expiring;
 
     @Schema(description = "The inventory certificate is archived. It keeps its trust, and no purpose can be added "

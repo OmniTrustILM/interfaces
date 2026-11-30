@@ -28,8 +28,8 @@ public class PlatformBundleCertificateDto {
     @Schema(description = "Certificate expiration date", requiredMode = Schema.RequiredMode.REQUIRED)
     private LocalDateTime notAfter;
 
-    @Schema(description = "Expires within the validation expiring threshold, 30 days when not set",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "The certificate has not expired and expires within the platform validation expiring "
+            + "threshold, 30 days when not set", requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean expiring;
 
 }
