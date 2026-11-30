@@ -1,6 +1,7 @@
 package com.otilm.api.model.client.inspection;
 
 import com.otilm.api.model.common.enums.cryptography.KeyAlgorithm;
+import com.otilm.api.model.core.certificate.CertificateType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -23,9 +24,10 @@ public class InspectedEntryDto {
 
             The lowercase hex SHA-256 of the entry's DER: of the certificate for a certificate, of the
             `SubjectPublicKeyInfo` for a key pair or private key, of the key as the file holds it for a secret key or
-            a key of an algorithm the platform does not support, and of the request for a certificate request. It is
-            never derived from the entry's position in the file, so a reference cannot come to mean a different entry
-            between inspecting and importing.
+            a key of an algorithm the platform does not support, and of the request for a certificate request. For a
+            certificate or a request of a type other than X.509, it is the SHA-256 of the entry as its type encodes
+            it. It is never derived from the entry's position in the file, so a reference cannot come to mean a
+            different entry between inspecting and importing.
             """, requiredMode = Schema.RequiredMode.REQUIRED)
     private String entryReference;
 
@@ -36,15 +38,30 @@ public class InspectedEntryDto {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String alias;
 
-    @Schema(description = "Subject distinguished name of the entry's certificate",
+    @Schema(description = "Type of the entry's certificate or certificate request. Absent for a key with no "
+            + "certificate.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private CertificateType certificateType;
+
+    @Schema(description = "Who the entry's certificate was issued to, as its type names the holder. Reported for a "
+            + "certificate of a type other than X.509, which has no subject distinguished name.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private String holder;
+
+    @Schema(description = "How the entry's certificate names its issuer, where its type has such a reference. Types "
+            + "other than X.509 only, which have no issuer distinguished name.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private String issuerReference;
+
+    @Schema(description = "Subject distinguished name of the entry's certificate. X.509 only; absent for other types.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String subjectDn;
 
-    @Schema(description = "Issuer distinguished name of the entry's certificate",
+    @Schema(description = "Issuer distinguished name of the entry's certificate. X.509 only; absent for other types.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String issuerDn;
 
-    @Schema(description = "Serial number of the entry's certificate", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Serial number of the entry's certificate, or the identifier its type gives it",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String serialNumber;
 
     @Schema(description = "SHA-256 fingerprint of the entry's certificate",
@@ -57,7 +74,7 @@ public class InspectedEntryDto {
     @Schema(description = "End of the certificate's validity", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private OffsetDateTime notAfter;
 
-    @Schema(description = "Subject alternative names of the entry's certificate",
+    @Schema(description = "Subject alternative names of the entry's certificate. X.509 only; absent for other types.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<String> subjectAlternativeNames;
 
