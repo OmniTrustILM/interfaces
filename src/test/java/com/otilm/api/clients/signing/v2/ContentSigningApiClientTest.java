@@ -340,7 +340,8 @@ class ContentSigningApiClientTest {
                                     .withStatus(status)
                                     .withHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)));
 
-            assertThrows(IllegalStateException.class, () -> client.extendToLevel(connector, validExtendToLevel()),
+            ExtendToLevelRequestDto request = validExtendToLevel();
+            assertThrows(IllegalStateException.class, () -> client.extendToLevel(connector, request),
                     "status " + status);
         }
     }
@@ -356,7 +357,8 @@ class ContentSigningApiClientTest {
                                 .withStatus(200)
                                 .withHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)));
 
-        assertThrows(IllegalStateException.class, () -> client.computeDtbs(connector, padesRequest()));
+        ComputeDtbsRequestDto request = padesRequest();
+        assertThrows(IllegalStateException.class, () -> client.computeDtbs(connector, request));
     }
 
     private static ComputeDtbsRequestDto padesRequest() {
