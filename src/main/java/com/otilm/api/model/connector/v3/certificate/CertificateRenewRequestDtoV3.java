@@ -16,9 +16,10 @@ import lombok.Setter;
 import lombok.ToString;
 
 /**
- * Body for v3 /renew. Cert identity is parsed from existingCertificate (serial + issuer DN). Optional meta carries the
- * connector's tracking handle from the original issue/renew/register so stateless connectors (e.g. EJBCA) can resolve
- * the upstream end-entity without an extra lookup.
+ * Body for v3 /renew. Cert identity is parsed from existingCertificate (X.509: serial + issuer DN; CVC: holder
+ * reference + authority reference). Optional meta carries the connector's tracking handle from the original
+ * issue/renew/register so stateless connectors (e.g. EJBCA) can resolve the upstream end-entity without an extra
+ * lookup.
  */
 @Getter
 @Setter
@@ -35,7 +36,9 @@ public class CertificateRenewRequestDtoV3 extends AuthorityV3ScopedRequestDto {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private CertificateRequestFormat format;
 
-    @Schema(description = "Base64 of cert to renew. Serial + issuer DN parsed from this constitute the cert identity at the CA.",
+    @Schema(description = "Base64 of cert to renew. For an X.509 certificate, the serial + issuer DN parsed from it "
+            + "constitute the cert identity at the CA. A card verifiable certificate has neither: its identity is the "
+            + "holder reference + authority reference, read from the DER certificate that this field holds.",
             format = "byte", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank(message = "existingCertificate is required for renew")
     private String existingCertificate;
@@ -57,7 +60,7 @@ public class CertificateRenewRequestDtoV3 extends AuthorityV3ScopedRequestDto {
     @Schema(description = "Optional structured request content (typed RDNs, SANs, extensions). "
             + "Present ONLY when the connector advertises the CERTIFICATE_REQUEST_STRUCTURED feature flag. "
             + "When present it is the authoritative source of subject identity and extensions for this renewal; "
-            + "otherwise identity is derived from existingCertificate (serial + issuer DN) as documented above.",
+            + "otherwise identity is derived from existingCertificate as documented above.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     @Valid
     private CertificateRequestContent requestContent;

@@ -2,6 +2,7 @@ package com.otilm.api.model.core.certificate;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.otilm.api.model.connector.v3.certificate.CertificateRenewRequestDtoV3;
 import com.otilm.api.model.core.enums.CertificateRequestFormat;
 import com.otilm.api.model.core.v2.ClientCertificateIssueRequestDto;
 import com.otilm.api.model.core.v2.ClientCertificateRekeyRequestDto;
@@ -173,6 +174,19 @@ class CvcCertificateDetailJsonTest {
             assertTrue(description.contains("cvc for CVC"), request.getSimpleName());
             assertTrue(description.contains("pkcs10 and crmf apply to X.509"), request.getSimpleName());
         }
+    }
+
+    @Test
+    void namesTheCvcIdentity_whenTheCertificateToRenewIsDescribed() throws Exception {
+        // given
+        String description = CertificateRenewRequestDtoV3.class
+                .getDeclaredField("existingCertificate")
+                .getAnnotation(Schema.class)
+                .description();
+
+        // when / then
+        assertTrue(description.contains("serial + issuer DN"));
+        assertTrue(description.contains("holder reference + authority reference"));
     }
 
     @Test
