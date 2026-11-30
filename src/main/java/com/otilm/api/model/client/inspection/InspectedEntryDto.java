@@ -47,8 +47,9 @@ public class InspectedEntryDto {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String holder;
 
-    @Schema(description = "How the entry's certificate names its issuer. Reported for a certificate of a type other "
-            + "than X.509, which has no issuer distinguished name.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "How the entry's certificate names its issuer, where its type has such a reference. Types "
+            + "other than X.509 only, which have no issuer distinguished name.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String issuerReference;
 
     @Schema(description = "Subject distinguished name of the entry's certificate. X.509 only; absent for other types.",
