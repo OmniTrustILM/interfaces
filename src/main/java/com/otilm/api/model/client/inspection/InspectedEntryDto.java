@@ -51,11 +51,11 @@ public class InspectedEntryDto {
             + "than X.509, which has no issuer distinguished name.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String issuerReference;
 
-    @Schema(description = "Subject distinguished name of the entry's certificate",
+    @Schema(description = "Subject distinguished name of the entry's certificate. X.509 only; absent for other types.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String subjectDn;
 
-    @Schema(description = "Issuer distinguished name of the entry's certificate",
+    @Schema(description = "Issuer distinguished name of the entry's certificate. X.509 only; absent for other types.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String issuerDn;
 
@@ -73,7 +73,7 @@ public class InspectedEntryDto {
     @Schema(description = "End of the certificate's validity", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private OffsetDateTime notAfter;
 
-    @Schema(description = "Subject alternative names of the entry's certificate",
+    @Schema(description = "Subject alternative names of the entry's certificate. X.509 only; absent for other types.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<String> subjectAlternativeNames;
 
