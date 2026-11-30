@@ -31,6 +31,14 @@ class TrustedCertificateEnumsTest {
     }
 
     @Test
+    void applyStateCodesAreStable() {
+        assertEquals(3, TrustedCertificateApplyState.values().length);
+        assertEquals("inProgress", TrustedCertificateApplyState.IN_PROGRESS.getCode());
+        assertEquals("succeeded", TrustedCertificateApplyState.SUCCEEDED.getCode());
+        assertEquals(TrustedCertificateApplyState.FAILED, TrustedCertificateApplyState.findByCode("failed"));
+    }
+
+    @Test
     void platformSourceRoundTripsThroughJson() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         assertEquals("\"deployment\"", mapper.writeValueAsString(TrustedCertificatePlatformSource.DEPLOYMENT));
@@ -48,7 +56,10 @@ class TrustedCertificateEnumsTest {
                                         (Function<String, IPlatformEnum>) TrustedCertificatePlatformState::findByCode),
                         Arguments
                                 .of(TrustedCertificatePlatformSource.values(),
-                                        (Function<String, IPlatformEnum>) TrustedCertificatePlatformSource::findByCode));
+                                        (Function<String, IPlatformEnum>) TrustedCertificatePlatformSource::findByCode),
+                        Arguments
+                                .of(TrustedCertificateApplyState.values(),
+                                        (Function<String, IPlatformEnum>) TrustedCertificateApplyState::findByCode));
     }
 
     @ParameterizedTest

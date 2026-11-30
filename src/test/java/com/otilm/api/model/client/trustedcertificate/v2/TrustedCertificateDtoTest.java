@@ -1,6 +1,7 @@
 package com.otilm.api.model.client.trustedcertificate.v2;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificateApplyState;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformSource;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
 import io.swagger.v3.core.converter.ModelConverters;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -135,6 +137,57 @@ class TrustedCertificateDtoTest {
         result.setItems(List.of(item));
         String json = new ObjectMapper().writeValueAsString(result);
         assertTrue(json.contains("\"reference\":\"c1\"") && json.contains("\"success\":false"));
+    }
+
+    @Test
+    void lastApplyKeepsItsDeploymentIdStateAndInstants() throws Exception {
+        // given
+        String json = """
+                {"initialImportDone":true,"lastApply":{"deploymentId":"dep-42","state":"failed",
+                "startedAt":"2026-11-30T10:00:00+01:00","finishedAt":"2026-11-30T10:05:00+01:00"}}""";
+
+        // when
+        TrustedCertificateSyncDto sync = new ObjectMapper()
+                .findAndRegisterModules()
+                .readValue(json, TrustedCertificateSyncDto.class);
+
+        // then
+        TrustedCertificateLastApplyDto lastApply = sync.getLastApply();
+        assertEquals("dep-42", lastApply.getDeploymentId());
+        assertEquals(TrustedCertificateApplyState.FAILED, lastApply.getState());
+        assertEquals(Instant.parse("2026-11-30T09:00:00Z"), lastApply.getStartedAt().toInstant());
+        assertEquals(Instant.parse("2026-11-30T09:05:00Z"), lastApply.getFinishedAt().toInstant());
+    }
+
+    @Test
+    void lastApplyIsOptionalAndStatesWhenItIsAbsent() throws Exception {
+        // when
+        Schema lastApply = TrustedCertificateSyncDto.class.getDeclaredField("lastApply").getAnnotation(Schema.class);
+
+        // then
+        assertEquals(Schema.RequiredMode.NOT_REQUIRED, lastApply.requiredMode());
+        assertTrue(lastApply.description().contains("does not manage platform trust"), lastApply.description());
+        assertTrue(lastApply.description().contains("does not report"), lastApply.description());
+        assertTrue(lastApply.description().contains("never included"), lastApply.description());
+    }
+
+    @Test
+    void lastApplyAndItsStatePublishTheirOwnDescriptions() {
+        // when
+        var syncSchema = ModelConverters.getInstance().readAll(TrustedCertificateSyncDto.class);
+        var lastApplySchema = ModelConverters.getInstance().readAll(TrustedCertificateLastApplyDto.class);
+
+        // then
+        var lastApply = (io.swagger.v3.oas.models.media.Schema<?>) syncSchema
+                .get("TrustedCertificateSyncDto")
+                .getProperties()
+                .get("lastApply");
+        var state = (io.swagger.v3.oas.models.media.Schema<?>) lastApplySchema
+                .get("TrustedCertificateLastApplyDto")
+                .getProperties()
+                .get("state");
+        assertNotNull(lastApply.getDescription(), "TrustedCertificateSyncDto.lastApply needs ALL_OF_REF");
+        assertNotNull(state.getDescription(), "TrustedCertificateLastApplyDto.state needs ALL_OF_REF");
     }
 
     @Test

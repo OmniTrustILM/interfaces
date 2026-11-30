@@ -2,6 +2,7 @@ package com.otilm.api.model.common.enums;
 
 import com.fasterxml.jackson.databind.type.TypeFactory;
 import com.otilm.api.model.client.discovery.DiscoveryWindowMode;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificateApplyState;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformSource;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformState;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
@@ -64,6 +65,15 @@ class PlatformEnumTest {
         assertEquals(PlatformEnum.TRUSTED_CERTIFICATE_PLATFORM_STATE, entry);
         assertEquals(TrustedCertificatePlatformState.class, entry.getEnumClass());
         assertEquals("TrustedCertificatePlatformState", entry.getCode());
+    }
+
+    @Test
+    void trustedCertificateApplyStateIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(TrustedCertificateApplyState.class);
+        assertNotNull(entry);
+        assertEquals(PlatformEnum.TRUSTED_CERTIFICATE_APPLY_STATE, entry);
+        assertEquals(TrustedCertificateApplyState.class, entry.getEnumClass());
+        assertEquals("TrustedCertificateApplyState", entry.getCode());
     }
 
     @Test

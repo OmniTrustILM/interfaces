@@ -16,6 +16,7 @@ import com.otilm.api.model.client.signing.profile.scheme.ManagedSigningType;
 import com.otilm.api.model.client.signing.profile.scheme.SigningScheme;
 import com.otilm.api.model.client.signing.profile.workflow.SigningWorkflowType;
 import com.otilm.api.model.client.signing.profile.workflow.timestamp.TimestampSourceType;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificateApplyState;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformSource;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformState;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
@@ -144,6 +145,7 @@ public enum PlatformEnum implements IPlatformEnum {
     TRUSTED_CERTIFICATE_PURPOSE(TrustedCertificatePurpose.class, "Trusted certificate purpose"),
     TRUSTED_CERTIFICATE_PLATFORM_STATE(TrustedCertificatePlatformState.class, "Trusted certificate platform state"),
     TRUSTED_CERTIFICATE_PLATFORM_SOURCE(TrustedCertificatePlatformSource.class, "Trusted certificate platform source"),
+    TRUSTED_CERTIFICATE_APPLY_STATE(TrustedCertificateApplyState.class, "Trusted certificate apply state"),
 
     // oid
     OID_CATEGORY(OidCategory.class, "OID Category"),
