@@ -178,7 +178,6 @@ class TrustedCertificateDtoTest {
         assertEquals(Schema.RequiredMode.NOT_REQUIRED, lastApply.requiredMode());
         assertTrue(lastApply.description().contains("does not manage platform trust"), lastApply.description());
         assertTrue(lastApply.description().contains("does not report"), lastApply.description());
-        assertTrue(lastApply.description().contains("never included"), lastApply.description());
     }
 
     @Test

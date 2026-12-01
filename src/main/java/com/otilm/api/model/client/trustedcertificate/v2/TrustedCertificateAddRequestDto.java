@@ -24,7 +24,7 @@ public class TrustedCertificateAddRequestDto implements Loggable {
     @Schema(description = "UUIDs of inventory certificates to trust", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<@NotNull String> certificateUuids;
 
-    // A mistaken upload can carry a private key; keep it out of TRACE body and argument logs.
+    // An upload can carry a private key by mistake.
     @ToString.Exclude
     @Sensitive
     @Schema(description = "Base64 content of one certificate to trust, the same encoding as certificate upload. "

@@ -23,11 +23,9 @@ public class TrustedCertificateSyncDto {
     private String lastError;
 
     // ALL_OF_REF keeps this description off the shared component; see ConnectorInterfaceDto.
-    @Schema(description = "The last deployment of the trusted certificates to the platform. Its deployment id is the "
-            + "reference to quote to support. Absent when ILM does not manage platform trust, before the first "
-            + "deployment, and when the platform does not report deployment status. The platform's own error text "
-            + "is never included.", requiredMode = Schema.RequiredMode.NOT_REQUIRED,
-            schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
+    @Schema(description = "The last deployment to the platform. Absent when ILM does not manage platform trust, "
+            + "before the first deployment, and when the platform does not report deployment status.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED, schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
     private TrustedCertificateLastApplyDto lastApply;
 
 }

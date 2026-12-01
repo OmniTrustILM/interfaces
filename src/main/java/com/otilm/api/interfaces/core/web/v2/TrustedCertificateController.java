@@ -81,8 +81,7 @@ public interface TrustedCertificateController extends AuthProtectedController {
 
     @Operation(operationId = "addTrustedCertificatesV2", summary = "Add Trusted Certificates",
             description = "Trusts the listed inventory certificates, or one uploaded certificate, for the given "
-                    + "purposes. " + ELIGIBILITY_RULES + " A certificate that cannot be trusted fails only its own "
-                    + "result.")
+                    + "purposes. " + ELIGIBILITY_RULES)
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = BULK_RESULT_DESCRIPTION),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,
@@ -93,8 +92,7 @@ public interface TrustedCertificateController extends AuthProtectedController {
 
     @Operation(operationId = "updateTrustedCertificatesV2", summary = "Update purposes of Trusted Certificates",
             description = "Replaces the purposes of the listed trusted certificates. Adding a purpose applies the add "
-                    + "rule: " + ELIGIBILITY_RULES + " Removing a purpose has no checks. A certificate that cannot be "
-                    + "updated fails only its own result.")
+                    + "rule: " + ELIGIBILITY_RULES + " Removing a purpose has no checks.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = BULK_RESULT_DESCRIPTION),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,
