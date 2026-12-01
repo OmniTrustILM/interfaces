@@ -12,6 +12,8 @@ import com.otilm.api.model.client.signing.nativesigning.SignDocumentResultDto;
 import com.otilm.api.model.client.signing.nativesigning.SignRawResultDto;
 import com.otilm.api.model.client.signing.protocols.tsp.TspBasicCredentialCreateRequestDto;
 import com.otilm.api.model.client.signing.protocols.tsp.TspBasicCredentialUpdateRequestDto;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
+import com.otilm.api.model.client.trustedcertificate.v2.TrustedCertificateAddRequestDto;
 import com.otilm.api.model.common.attribute.common.content.data.FileAttributeContentData;
 import com.otilm.api.model.common.events.data.CertificateRegisteredEventData;
 import com.otilm.api.model.connector.cryptography.v2.key.ExportKeyRequestV2Dto;
@@ -34,6 +36,7 @@ import com.otilm.api.model.core.v2.ClientCertificateRegistrationDto;
 import com.otilm.api.model.core.v2.ClientCertificateRekeyRequestDto;
 import com.otilm.api.model.core.v2.ClientCertificateRenewRequestDto;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -83,7 +86,8 @@ class SensitiveFieldsTest {
                         Arguments.of(ClientBaseEndEntityRequestDto.class, "password"),
                         Arguments.of(SignDocumentItemDto.class, "document"),
                         Arguments.of(SignDocumentResultDto.class, "output"),
-                        Arguments.of(SignRawResultDto.class, "signature"));
+                        Arguments.of(SignRawResultDto.class, "signature"),
+                        Arguments.of(TrustedCertificateAddRequestDto.class, "certificateContent"));
     }
 
     @ParameterizedTest(name = "{0}.{1}")
@@ -157,6 +161,18 @@ class SensitiveFieldsTest {
         assertFalse(renderedRequest.contains("requestAttributes="));
         assertTrue(renderedResult.contains("application/pdf"));
         assertFalse(renderedResult.contains("output="));
+    }
+
+    @Test
+    void trustedCertificateUpload_staysOutOfToString() {
+        TrustedCertificateAddRequestDto request = new TrustedCertificateAddRequestDto();
+        request.setCertificateContent("uploaded-file-with-a-private-key");
+        request.setPurposes(Set.of(TrustedCertificatePurpose.VALIDATION));
+
+        String rendered = request.toString();
+
+        assertTrue(rendered.contains("VALIDATION"));
+        assertFalse(rendered.contains("uploaded-file-with-a-private-key"));
     }
 
     @Test
