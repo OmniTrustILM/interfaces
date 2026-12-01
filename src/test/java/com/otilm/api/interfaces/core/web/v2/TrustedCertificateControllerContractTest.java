@@ -137,6 +137,18 @@ class TrustedCertificateControllerContractTest {
     }
 
     @Test
+    void addAndUpdateStateWhichCertificatesCanBeTrusted() {
+        // when
+        String add = method("addTrustedCertificates").getAnnotation(Operation.class).description();
+        String update = method("updateTrustedCertificates").getAnnotation(Operation.class).description();
+
+        // then
+        String rules = "Only CA and self-signed certificates that are neither archived nor expired can be trusted.";
+        assertTrue(add.contains(rules), add);
+        assertTrue(update.contains(rules), update);
+    }
+
+    @Test
     void listAnswersUnprocessableContentForAMalformedSearch() {
         assertEquals(Set.of("200", "422"), documentedStatuses("listTrustedCertificates").keySet());
     }

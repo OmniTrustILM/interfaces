@@ -39,6 +39,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public interface TrustedCertificateController extends AuthProtectedController {
 
     String BULK_RESULT_DESCRIPTION = "One result per distinct certificate; item failures never change the status code";
+    String ELIGIBILITY_RULES = "Only CA and self-signed certificates that are neither archived nor expired can be trusted.";
     String UNPROCESSABLE_CONTENT = "Unprocessable Content";
     String UNPROCESSABLE_CONTENT_EXAMPLE = "[\"Error Message 1\",\"Error Message 2\"]";
 
@@ -80,7 +81,8 @@ public interface TrustedCertificateController extends AuthProtectedController {
 
     @Operation(operationId = "addTrustedCertificatesV2", summary = "Add Trusted Certificates",
             description = "Trusts the listed inventory certificates, or one uploaded certificate, for the given "
-                    + "purposes. A certificate that cannot be trusted fails only its own result.")
+                    + "purposes. " + ELIGIBILITY_RULES + " A certificate that cannot be trusted fails only its own "
+                    + "result.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = BULK_RESULT_DESCRIPTION),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,
@@ -89,7 +91,10 @@ public interface TrustedCertificateController extends AuthProtectedController {
     @PostMapping(consumes = {MediaType.APPLICATION_JSON_VALUE}, produces = {MediaType.APPLICATION_JSON_VALUE})
     TrustedCertificateBulkResultDto addTrustedCertificates(@RequestBody @Valid TrustedCertificateAddRequestDto request);
 
-    @Operation(operationId = "updateTrustedCertificatesV2", summary = "Update purposes of Trusted Certificates")
+    @Operation(operationId = "updateTrustedCertificatesV2", summary = "Update purposes of Trusted Certificates",
+            description = "Replaces the purposes of the listed trusted certificates. Adding a purpose applies the add "
+                    + "rule: " + ELIGIBILITY_RULES + " Removing a purpose has no checks. A certificate that cannot be "
+                    + "updated fails only its own result.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = BULK_RESULT_DESCRIPTION),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,

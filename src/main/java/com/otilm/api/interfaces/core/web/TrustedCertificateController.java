@@ -27,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import static com.otilm.api.interfaces.core.web.v2.TrustedCertificateController.ELIGIBILITY_RULES;
+
 @RequestMapping("/v1/trustedCertificates")
 @Tag(name = "Trusted Certificate Management", description = "Trusted Certificate Management API")
 @ApiResponses(value = {
@@ -39,8 +41,7 @@ public interface TrustedCertificateController extends AuthProtectedController {
 
     String DEPRECATION = "Deprecated, removed in the release after 2.21.0: use /v2/trustedCertificates. Lists and "
             + "changes platform trust only.";
-    String CREATE_RULES = " Only CA and self-signed certificates that are neither archived nor expired are accepted, "
-            + "and creating also needs the permission to create certificates.";
+    String CREATE_RULES = " " + ELIGIBILITY_RULES + " Creating also needs the permission to create certificates.";
 
     /**
      * @deprecated As of release 2.21.0, removed in the release after it. Use

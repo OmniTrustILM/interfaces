@@ -87,6 +87,14 @@ class TrustedCertificateControllerContractTest {
     }
 
     @Test
+    void createStatesTheSameEligibilityRulesAsTheV2Add() {
+        String description = method("createTrustedCertificate").getAnnotation(Operation.class).description();
+        assertTrue(description
+                .contains("Only CA and self-signed certificates that are neither archived nor expired can be trusted."),
+                description);
+    }
+
+    @Test
     void theItemKeepsTheFieldsOfRelease2200() {
         Set<String> fields = Arrays
                 .stream(TrustedCertificateDto.class.getDeclaredFields())
