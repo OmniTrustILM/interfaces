@@ -67,7 +67,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @RequestMapping("/v2/operations/authorities/{authorityUuid}/raProfiles/{raProfileUuid}")
 @Tag(name = "Client Operations v2", description = """
         Certificate lifecycle operations through an RA profile: issue, renew, rekey, register, revoke,
-        finalize, confirm-revoke, and cancel.
+        finalize, confirm-revoke, and cancel, and the key rollover of a CVCA certificate (prepare, activate
+        and cancel), which runs inline against the connector.
 
         The issue, renew, rekey, and revoke operations are asynchronous: the request is validated,
         persisted, and queued; the authority-connector call runs afterwards, and an approval step may

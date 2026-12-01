@@ -17,6 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -175,6 +176,19 @@ class AuthorityApiClientMqTest {
         Assertions.assertEquals("POST", invocation.method());
         Assertions.assertSame(request, invocation.body());
         Assertions.assertEquals(CvcaRolloverPrepareResponseDto.class, invocation.responseType());
+    }
+
+    @Test
+    void prepareCvcaRollover_failsWhenTheConnectorAnswersWithoutABody() {
+        // given
+        CvcaRolloverPrepareRequestDtoV3 request = new CvcaRolloverPrepareRequestDtoV3();
+        proxyClient.respondWith(null);
+
+        // when
+        Executable preparing = () -> client.prepareCvcaRollover(connector, request);
+
+        // then
+        Assertions.assertThrows(ConnectorException.class, preparing);
     }
 
     @Test

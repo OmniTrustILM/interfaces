@@ -144,11 +144,11 @@ public class AuthorityApiClient extends BaseApiClient implements AuthoritySyncAp
             CvcaRolloverPrepareRequestDtoV3 requestDto) throws ConnectorException {
         WebClient.RequestBodyUriSpec request = prepareRequest(HttpMethod.POST, connector, true);
 
-        return processRequest(r -> requireResponse(r
+        return processRequest(r -> requireBody(r
                 .uri(connector.getUrl() + AUTHORITY_CVCA_ROLLOVER_CONTEXT + "/prepare")
                 .body(Mono.just(requestDto), CvcaRolloverPrepareRequestDtoV3.class)
                 .retrieve()
-                .toEntity(CvcaRolloverPrepareResponseDto.class), "prepareCvcaRollover"), request, connector).getBody();
+                .toEntity(CvcaRolloverPrepareResponseDto.class), "prepareCvcaRollover"), request, connector);
     }
 
     @Override

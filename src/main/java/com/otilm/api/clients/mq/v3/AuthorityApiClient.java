@@ -98,9 +98,14 @@ public class AuthorityApiClient implements AuthoritySyncApiClient {
     @Override
     public CvcaRolloverPrepareResponseDto prepareCvcaRollover(ApiClientConnectorInfo connector,
             CvcaRolloverPrepareRequestDtoV3 requestDto) throws ConnectorException {
-        return proxyClient
+        CvcaRolloverPrepareResponseDto result = proxyClient
                 .sendRequest(connector, PATH_CVCA_ROLLOVER_PREPARE, HTTP_METHOD_POST, requestDto,
                         CvcaRolloverPrepareResponseDto.class);
+        if (result == null) {
+            throw new ConnectorException("Connector returned an empty body for " + PATH_CVCA_ROLLOVER_PREPARE,
+                    connector);
+        }
+        return result;
     }
 
     @Override

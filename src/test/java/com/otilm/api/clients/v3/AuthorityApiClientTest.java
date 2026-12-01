@@ -350,6 +350,22 @@ class AuthorityApiClientTest {
     }
 
     @ParameterizedTest
+    @ValueSource(ints = {200, 204})
+    void prepareCvcaRollover_failsWhenTheConnectorAnswersWithoutABody(int status) {
+        // given
+        mockServer
+                .stubFor(WireMock.post(ROLLOVER_PATH + "/prepare").willReturn(WireMock.aResponse().withStatus(status)));
+        CvcaRolloverPrepareRequestDtoV3 request = new CvcaRolloverPrepareRequestDtoV3();
+
+        // when
+        Executable preparing = () -> client.prepareCvcaRollover(connector, request);
+
+        // then
+        Exception thrown = Assertions.assertThrows(Exception.class, preparing);
+        Assertions.assertTrue(thrown.getMessage().contains("empty body"), thrown.getMessage());
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"activate", "cancel"})
     void rolloverOperation_answersNoContentWhenTheConnectorDoesIt(String operation) throws ConnectorException {
         // given
