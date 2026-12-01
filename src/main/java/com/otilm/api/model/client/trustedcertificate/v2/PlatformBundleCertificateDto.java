@@ -1,7 +1,7 @@
 package com.otilm.api.model.client.trustedcertificate.v2;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -23,10 +23,10 @@ public class PlatformBundleCertificateDto {
     private String fingerprint;
 
     @Schema(description = "Certificate validity start date", requiredMode = Schema.RequiredMode.REQUIRED)
-    private LocalDateTime notBefore;
+    private OffsetDateTime notBefore;
 
     @Schema(description = "Certificate expiration date", requiredMode = Schema.RequiredMode.REQUIRED)
-    private LocalDateTime notAfter;
+    private OffsetDateTime notAfter;
 
     @Schema(description = "The certificate has not expired and expires within the platform validation expiring "
             + "threshold, 30 days when not set", requiredMode = Schema.RequiredMode.REQUIRED)
