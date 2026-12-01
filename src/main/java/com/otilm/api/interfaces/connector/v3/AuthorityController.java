@@ -9,6 +9,9 @@ import com.otilm.api.model.connector.v3.authority.CaCertificatesResponseDto;
 import com.otilm.api.model.connector.v3.authority.CertificateTypesRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareRequestDtoV3;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.SupportedCertificateTypeDtoV3;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -91,4 +94,46 @@ public interface AuthorityController extends AuthProtectedConnectorController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     List<@NotNull SupportedCertificateTypeDtoV3> listCertificateTypes(
             @RequestBody @Valid CertificateTypesRequestDtoV3 request);
+
+    @Operation(summary = "Prepare a CVCA key rollover",
+            description = "Stage a new key for a CVCA of the authority: create the new CVCA certificate with the next "
+                    + "holder reference and the link certificate that the current key signs for it. The current key "
+                    + "keeps signing until the rollover is activated, and a staged rollover can be cancelled. "
+                    + "Optional operation: a connector serves it only when it declares the cvcaKeyRollover feature "
+                    + "flag, and the platform asks only of such a connector. No request or response carries a "
+                    + "private key.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Rollover staged; the new CVCA and link certificates"),
+            @ApiResponse(responseCode = "404",
+                    description = "Endpoint not served by this connector — it does not declare cvcaKeyRollover"),
+            @ApiResponse(responseCode = "501",
+                    description = "Connector declines the operation (ErrorCode.OPERATION_NOT_SUPPORTED)")})
+    @PostMapping(path = "/cvcaRollover/prepare", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    CvcaRolloverPrepareResponseDto prepareCvcaRollover(@RequestBody @Valid CvcaRolloverPrepareRequestDtoV3 request);
+
+    @Operation(summary = "Activate a prepared CVCA key rollover",
+            description = "Make the new CVCA key the one that signs. Optional operation, as the prepare operation.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Rollover activated",
+                    content = @Content(schema = @Schema(hidden = true))),
+            @ApiResponse(responseCode = "404",
+                    description = "Endpoint not served by this connector, or no rollover is staged for the CVCA"),
+            @ApiResponse(responseCode = "501",
+                    description = "Connector declines the operation (ErrorCode.OPERATION_NOT_SUPPORTED)")})
+    @PostMapping(path = "/cvcaRollover/activate", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<Void> activateCvcaRollover(@RequestBody @Valid CvcaRolloverRequestDtoV3 request);
+
+    @Operation(summary = "Cancel a prepared CVCA key rollover",
+            description = "Discard the staged key of a rollover that is not activated yet; the current key keeps "
+                    + "signing. Optional operation, as the prepare operation.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Rollover cancelled",
+                    content = @Content(schema = @Schema(hidden = true))),
+            @ApiResponse(responseCode = "404",
+                    description = "Endpoint not served by this connector, or no rollover is staged for the CVCA"),
+            @ApiResponse(responseCode = "501",
+                    description = "Connector declines the operation (ErrorCode.OPERATION_NOT_SUPPORTED)")})
+    @PostMapping(path = "/cvcaRollover/cancel", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<Void> cancelCvcaRollover(@RequestBody @Valid CvcaRolloverRequestDtoV3 request);
 }
