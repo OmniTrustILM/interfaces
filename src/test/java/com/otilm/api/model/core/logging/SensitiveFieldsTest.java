@@ -13,6 +13,7 @@ import com.otilm.api.model.client.signing.nativesigning.SignRawResultDto;
 import com.otilm.api.model.client.signing.protocols.tsp.TspBasicCredentialCreateRequestDto;
 import com.otilm.api.model.client.signing.protocols.tsp.TspBasicCredentialUpdateRequestDto;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificateRequestDto;
 import com.otilm.api.model.client.trustedcertificate.v2.TrustedCertificateAddRequestDto;
 import com.otilm.api.model.common.attribute.common.content.data.FileAttributeContentData;
 import com.otilm.api.model.common.events.data.CertificateRegisteredEventData;
@@ -87,7 +88,8 @@ class SensitiveFieldsTest {
                         Arguments.of(SignDocumentItemDto.class, "document"),
                         Arguments.of(SignDocumentResultDto.class, "output"),
                         Arguments.of(SignRawResultDto.class, "signature"),
-                        Arguments.of(TrustedCertificateAddRequestDto.class, "certificateContent"));
+                        Arguments.of(TrustedCertificateAddRequestDto.class, "certificateContent"),
+                        Arguments.of(TrustedCertificateRequestDto.class, "certificateContent"));
     }
 
     @ParameterizedTest(name = "{0}.{1}")
@@ -173,6 +175,16 @@ class SensitiveFieldsTest {
 
         assertTrue(rendered.contains("VALIDATION"));
         assertFalse(rendered.contains("uploaded-file-with-a-private-key"));
+    }
+
+    @Test
+    void deprecatedTrustedCertificateUpload_staysOutOfToString() {
+        TrustedCertificateRequestDto request = new TrustedCertificateRequestDto();
+        request.setCertificateContent("uploaded-file-with-a-private-key".getBytes());
+
+        String rendered = request.toString();
+
+        assertFalse(rendered.contains("certificateContent="));
     }
 
     @Test
