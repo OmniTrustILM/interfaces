@@ -25,6 +25,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -77,7 +78,7 @@ public interface TrustedCertificateController extends AuthProtectedController {
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
     @GetMapping(path = "/{uuid}", produces = {MediaType.APPLICATION_JSON_VALUE})
     TrustedCertificateDto getTrustedCertificate(
-            @Parameter(description = "Trusted Certificate UUID") @PathVariable String uuid) throws NotFoundException;
+            @Parameter(description = "Trusted Certificate UUID") @PathVariable UUID uuid) throws NotFoundException;
 
     @Operation(operationId = "addTrustedCertificatesV2", summary = "Add Trusted Certificates",
             description = "Trusts the listed inventory certificates, or one uploaded certificate, for the given "
