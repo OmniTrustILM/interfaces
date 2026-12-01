@@ -4,6 +4,7 @@ import com.otilm.api.model.client.attribute.RequestAttributeV3;
 import com.otilm.api.model.client.auth.UserIdentificationRequestDto;
 import com.otilm.api.model.client.authority.ClientBaseEndEntityRequestDto;
 import com.otilm.api.model.client.authority.LegacyClientCertificateSignRequestDto;
+import com.otilm.api.model.client.certificate.UploadCertificateRequestDto;
 import com.otilm.api.model.client.cmp.BaseCmpProfileRequestDto;
 import com.otilm.api.model.client.scep.BaseScepProfileRequestDto;
 import com.otilm.api.model.client.signing.nativesigning.SignDocumentItemDto;
@@ -89,7 +90,8 @@ class SensitiveFieldsTest {
                         Arguments.of(SignDocumentResultDto.class, "output"),
                         Arguments.of(SignRawResultDto.class, "signature"),
                         Arguments.of(TrustedCertificateAddRequestDto.class, "certificateContent"),
-                        Arguments.of(TrustedCertificateRequestDto.class, "certificateContent"));
+                        Arguments.of(TrustedCertificateRequestDto.class, "certificateContent"),
+                        Arguments.of(UploadCertificateRequestDto.class, "certificate"));
     }
 
     @ParameterizedTest(name = "{0}.{1}")
@@ -185,6 +187,16 @@ class SensitiveFieldsTest {
         String rendered = request.toString();
 
         assertFalse(rendered.contains("certificateContent="));
+    }
+
+    @Test
+    void certificateUpload_staysOutOfToString() {
+        UploadCertificateRequestDto request = new UploadCertificateRequestDto();
+        request.setCertificate("uploaded-file-with-a-private-key");
+
+        String rendered = request.toString();
+
+        assertFalse(rendered.contains("uploaded-file-with-a-private-key"));
     }
 
     @Test
