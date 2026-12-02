@@ -19,8 +19,10 @@ public class CertificateTrustDto {
             requiredMode = Schema.RequiredMode.REQUIRED)
     private Set<TrustedCertificatePurpose> purposes;
 
+    // ALL_OF_REF keeps this description off the shared component; see ConnectorInterfaceDto.
     @Schema(description = "Present when ILM manages platform trust and the certificate has the platform purpose or "
-            + "a pending platform removal", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            + "a pending platform removal", requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+            schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
     private TrustedCertificatePlatformState platformState;
 
 }

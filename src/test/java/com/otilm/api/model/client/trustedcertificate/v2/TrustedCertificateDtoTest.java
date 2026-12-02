@@ -4,13 +4,19 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificateApplyState;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformSource;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
+import com.otilm.api.model.core.certificate.CertificateDetail;
+import com.otilm.api.model.core.certificate.CertificateTrustDto;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -210,5 +216,33 @@ class TrustedCertificateDtoTest {
         dto.setSync(sync);
         String json = new ObjectMapper().findAndRegisterModules().writeValueAsString(dto);
         assertTrue(json.contains("\"source\":\"provisioning\"") && json.contains("\"initialImportDone\":false"));
+    }
+
+    @ParameterizedTest(name = "{0}.{1}")
+    @MethodSource("describedReferences")
+    void describedReferencePublishesItsDescription(Class<?> type, String field) {
+        // when
+        io.swagger.v3.oas.models.media.Schema<?> property = ModelConverters
+                .getInstance()
+                .readAll(type)
+                .values()
+                .stream()
+                .map(io.swagger.v3.oas.models.media.Schema::getProperties)
+                .filter(properties -> properties != null && properties.containsKey(field))
+                .map(properties -> (io.swagger.v3.oas.models.media.Schema<?>) properties.get(field))
+                .findFirst()
+                .orElseThrow();
+
+        // then
+        assertNotNull(property.getDescription(), type.getSimpleName() + "." + field + " needs ALL_OF_REF");
+    }
+
+    static Stream<Arguments> describedReferences() {
+        return Stream
+                .of(Arguments.of(TrustedCertificateListDto.class, "platformState"),
+                        Arguments.of(CertificateTrustDto.class, "platformState"),
+                        Arguments.of(TrustedCertificatePlatformDto.class, "source"),
+                        Arguments.of(TrustedCertificatePlatformDto.class, "sync"),
+                        Arguments.of(CertificateDetail.class, "trust"));
     }
 }

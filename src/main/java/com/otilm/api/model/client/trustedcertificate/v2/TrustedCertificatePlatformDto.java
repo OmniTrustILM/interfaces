@@ -15,7 +15,9 @@ public class TrustedCertificatePlatformDto {
             requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean managed;
 
-    @Schema(description = "Where platform trust comes from", requiredMode = Schema.RequiredMode.REQUIRED)
+    // ALL_OF_REF keeps this description off the shared component; see ConnectorInterfaceDto.
+    @Schema(description = "Where platform trust comes from", requiredMode = Schema.RequiredMode.REQUIRED,
+            schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
     private TrustedCertificatePlatformSource source;
 
     @Schema(description = "Certificates of the deployment bundle; empty unless the source is deployment, since "
@@ -23,8 +25,9 @@ public class TrustedCertificatePlatformDto {
             requiredMode = Schema.RequiredMode.REQUIRED)
     private List<PlatformBundleCertificateDto> certificates;
 
+    // ALL_OF_REF keeps this description off the shared component; see ConnectorInterfaceDto.
     @Schema(description = "Health of the comparison with the platform; present only when the source is provisioning",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED, schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
     private TrustedCertificateSyncDto sync;
 
 }

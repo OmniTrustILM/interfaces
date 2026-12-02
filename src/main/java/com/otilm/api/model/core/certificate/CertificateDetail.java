@@ -44,8 +44,10 @@ public abstract class CertificateDetail extends CertificateDto implements Certif
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private CertificateRegistrationDetailDto registration;
 
+    // ALL_OF_REF keeps this description off the shared component; see ConnectorInterfaceDto.
     @Schema(description = "Trust of this certificate, for any subject type; absent when the certificate "
-            + "is neither trusted nor waiting for a platform removal", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            + "is neither trusted nor waiting for a platform removal", requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+            schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
     private CertificateTrustDto trust;
 
     /**
