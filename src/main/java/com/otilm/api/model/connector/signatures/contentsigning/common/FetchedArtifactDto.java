@@ -15,8 +15,8 @@ import lombok.ToString;
  * the signature's validation material was built from.
  *
  * <p>
- * The extension operation is the one place where a connector reaches the network on its own, so the manifest is the
- * platform's only account of that traffic.
+ * The extension operation is the one place where a connector reaches the network on its own, so a successful
+ * extension's manifest is the platform's account of that traffic.
  * </p>
  */
 @Getter

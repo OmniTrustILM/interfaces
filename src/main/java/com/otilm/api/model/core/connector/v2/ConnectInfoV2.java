@@ -3,7 +3,7 @@ package com.otilm.api.model.core.connector.v2;
 import com.otilm.api.model.client.connector.v2.ConnectorInfo;
 import com.otilm.api.model.client.connector.v2.ConnectorInterfaceInfo;
 import com.otilm.api.model.client.connector.v2.ConnectorVersion;
-import com.otilm.api.model.connector.signatures.contentsigning.declaration.ContentSigningDeclarationDto;
+import com.otilm.api.model.connector.signatures.formatting.v2.declaration.SignatureFormattingDeclarationDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,9 +21,10 @@ public class ConnectInfoV2 extends ConnectInfo {
             requiredMode = Schema.RequiredMode.REQUIRED)
     private List<ConnectorInterfaceInfo> interfaces = new ArrayList<>();
 
-    @Schema(description = "Content-signing families the connector declares; present when it implements the "
-            + "contentSigningFormatting interface", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    private ContentSigningDeclarationDto contentSigningDeclaration;
+    @Schema(description = "Signature families the connector declares; present when it implements the "
+            + "signatureFormatting v2 interface with the contentSigning feature",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private SignatureFormattingDeclarationDto signatureFormattingDeclaration;
 
     public ConnectInfoV2() {
         this.setVersion(ConnectorVersion.V2);
