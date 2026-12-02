@@ -1,6 +1,7 @@
 package com.otilm.api.model.connector.signatures.contentsigning.common;
 
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
+import com.otilm.api.model.connector.signatures.formatting.v2.SignatureFormattingRequestDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -17,7 +18,7 @@ import lombok.ToString;
 @ToString(callSuper = true)
 @Schema(name = "EmbedSignatureValueRequest",
         description = "Request to embed a signature value into the structure computeDtbs prepared")
-public class EmbedSignatureValueRequestDto extends ContentSigningFormattingRequestDto {
+public class EmbedSignatureValueRequestDto extends SignatureFormattingRequestDto {
 
     @ToString.Exclude
     @NotNull(message = "signatureValue is required")

@@ -19,8 +19,8 @@ import com.otilm.api.model.common.attribute.common.BaseAttribute;
 import com.otilm.api.model.common.signature.SignatureLevel;
 import com.otilm.api.model.common.validation.OidFormat;
 import com.otilm.api.model.common.validation.SignatureFamilyFormat;
-import com.otilm.api.model.connector.signatures.contentsigning.common.ContentSigningFormattingAttributesDto;
-import com.otilm.api.model.connector.signatures.contentsigning.declaration.SignatureFamilyDeclarationDto;
+import com.otilm.api.model.connector.signatures.formatting.v2.SignatureFormattingAttributesDto;
+import com.otilm.api.model.connector.signatures.formatting.v2.declaration.SignatureFamilyDeclarationDto;
 import com.otilm.api.model.core.certificate.CertificateDto;
 import com.otilm.api.model.core.search.SearchFieldDataByGroupDto;
 import com.otilm.api.model.core.signing.SigningProtocol;
@@ -267,8 +267,8 @@ public interface SigningProfileController extends AuthProtectedController {
     @Operation(operationId = "listSignatureFormattingConnectorAttributes",
             summary = "Get formatting attribute descriptors from a Signature Formatting Provider",
             description = "Queries the Signature Formatting Provider for its available formatting attribute descriptors with connector default values. "
-                    + "Serves the timestamping workflow only. Content-signing formatting attributes are declared per operation "
-                    + "under the Content Signing Formatting contract and are not returned here. "
+                    + "Serves the timestamping workflow; listSignatureFormattingConnectorContentSigningAttributes serves "
+                    + "content signing. "
                     + "The signingProfileUuid parameter is used for authorization only and does not affect the returned descriptors.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "502", description = "Connector Error",
@@ -287,16 +287,16 @@ public interface SigningProfileController extends AuthProtectedController {
                     in = ParameterIn.QUERY) @RequestParam(required = false) UUID signingProfileUuid)
             throws AttributeException, ConnectorException, NotFoundException;
 
-    @Operation(operationId = "listContentSigningFormattingConnectorAttributes",
-            summary = "Get content signing formatting attribute descriptors from a Signature Formatting Provider",
+    @Operation(operationId = "listSignatureFormattingConnectorContentSigningAttributes",
+            summary = "List content-signing attribute descriptors",
             description = "Returns the formatting attribute descriptors a content-signing Signing Profile can reach, "
                     + "merged by name across operations and split into profile attributes and request attributes, "
                     + "with the connector's default values. A request attribute's `properties.group` names its "
-                    + "permission group, which the Signing Profile's `allowedRequestAttributes` may list. family and "
-                    + "level together name the workflow the Signing Profile will run, and the connector must be "
-                    + "able to serve it; the descriptor set follows from level, so family does not narrow the "
-                    + "returned descriptors. The signingProfileUuid parameter is used for authorization only and does "
-                    + "not affect the returned descriptors.")
+                    + "permission group, which the Signing Profile's `allowedRequestAttributes` may list. Core asks "
+                    + "the connector for the descriptors of the given family and merges those of every operation the "
+                    + "given level reaches. The connector must serve that family up to that level. The "
+                    + "signingProfileUuid parameter is used for authorization only and does not affect the returned "
+                    + "descriptors.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "502", description = "Connector Error",
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
@@ -312,9 +312,9 @@ public interface SigningProfileController extends AuthProtectedController {
             @ApiResponse(responseCode = "422", description = "Unprocessable Content",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
                             examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
-    @GetMapping(path = "/signatureFormattingConnectors/{connectorUuid}/contentSigningFormattingAttributes",
+    @GetMapping(path = "/signatureFormattingConnectors/{connectorUuid}/contentSigningAttributes",
             produces = MediaType.APPLICATION_JSON_VALUE)
-    ContentSigningFormattingAttributesDto listContentSigningFormattingConnectorAttributes(
+    SignatureFormattingAttributesDto listSignatureFormattingConnectorContentSigningAttributes(
             @Parameter(description = "Signature Formatting Provider UUID") @PathVariable UUID connectorUuid,
             @Parameter(description = "Signature family the Signing Profile produces: a code this connector declares",
                     in = ParameterIn.QUERY,

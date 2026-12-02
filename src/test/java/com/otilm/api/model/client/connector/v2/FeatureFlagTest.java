@@ -30,6 +30,17 @@ class FeatureFlagTest {
     }
 
     @Test
+    void contentSigningFlag_selectsASignatureFormattingWorkflow() {
+        // when
+        FeatureFlag flag = FeatureFlag.findByCode("contentSigning");
+
+        // then
+        assertEquals(FeatureFlag.CONTENT_SIGNING, flag);
+        assertEquals(FeatureFlag.FeatureFlagBehavior.ENFORCED, flag.getBehavior());
+        assertEquals(List.of(ConnectorInterface.SIGNATURE_FORMATTING), flag.getApplicableInterfaces());
+    }
+
+    @Test
     void asynchronousFlag_declaresCryptographyCapability() {
         // given
         var asynchronousCode = "asynchronous";

@@ -3,7 +3,7 @@ package com.otilm.api.interfaces.core.web;
 import com.otilm.api.model.common.ErrorMessageDto;
 import com.otilm.api.model.common.signature.SignatureLevel;
 import com.otilm.api.model.common.validation.SignatureFamilyFormat;
-import com.otilm.api.model.connector.signatures.contentsigning.common.ContentSigningFormattingAttributesDto;
+import com.otilm.api.model.connector.signatures.formatting.v2.SignatureFormattingAttributesDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -40,7 +40,7 @@ class SigningProfileControllerContractTest {
 
     private static final String TIMESTAMPING_PATH = "/signatureFormattingConnectors/{connectorUuid}/formattingAttributes";
 
-    private static final String CONTENT_SIGNING_PATH = "/signatureFormattingConnectors/{connectorUuid}/contentSigningFormattingAttributes";
+    private static final String CONTENT_SIGNING_PATH = "/signatureFormattingConnectors/{connectorUuid}/contentSigningAttributes";
 
     private static Method method(String name) {
         return Arrays
@@ -62,7 +62,7 @@ class SigningProfileControllerContractTest {
     @Test
     void contentSigningDiscoveryIsItsOwnRouteBesideTheTimestampingOne() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
         Method timestamping = method("listSignatureFormattingConnectorAttributes");
 
         // when
@@ -81,13 +81,13 @@ class SigningProfileControllerContractTest {
     @Test
     void contentSigningDiscoveryReturnsProfileAndRequestAttributesApart() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
         Class<?> returnType = contentSigning.getReturnType();
 
         // then
-        assertEquals(ContentSigningFormattingAttributesDto.class, returnType);
+        assertEquals(SignatureFormattingAttributesDto.class, returnType);
     }
 
     /**
@@ -97,7 +97,7 @@ class SigningProfileControllerContractTest {
     @Test
     void familyAndLevelAreRequiredQueryParameters() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
         RequestParam family = parameterOfType(contentSigning, String.class).getAnnotation(RequestParam.class);
@@ -117,7 +117,7 @@ class SigningProfileControllerContractTest {
     @Test
     void theLevelIsPublishedAsTheLevelQueryParameter() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
         Parameter level = parameterOfType(contentSigning, SignatureLevel.class);
@@ -129,7 +129,7 @@ class SigningProfileControllerContractTest {
     @Test
     void familyIsCheckedAgainstTheFamilyCodeFormat() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
         Pattern pattern = parameterOfType(contentSigning, String.class).getAnnotation(Pattern.class);
@@ -142,7 +142,7 @@ class SigningProfileControllerContractTest {
     @Test
     void theConnectorIsAPathVariableAndTheProfileAnOptionalQueryParameter() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
         List<Parameter> uuidParameters = Arrays
@@ -167,7 +167,7 @@ class SigningProfileControllerContractTest {
     @Test
     void contentSigningDiscoveryDocumentsTheSaveTimeRejection() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
         Set<String> documentedStatuses = Arrays
@@ -182,16 +182,16 @@ class SigningProfileControllerContractTest {
     @Test
     void theOperationIdNamesTheContentSigningContract() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
         Operation operation = contentSigning.getAnnotation(Operation.class);
 
         // then
-        assertEquals("listContentSigningFormattingConnectorAttributes", operation.operationId(),
+        assertEquals("listSignatureFormattingConnectorContentSigningAttributes", operation.operationId(),
                 "the generated client method name is contract");
-        assertTrue(operation.description().contains("does not narrow the returned descriptors"),
-                "the description must state that family does not filter, which callers cannot infer");
+        assertTrue(operation.description().contains("the descriptors of the given family"),
+                "the description must state that family selects the descriptors, which callers cannot infer");
     }
 
     @Test
