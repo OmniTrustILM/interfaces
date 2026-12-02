@@ -229,6 +229,33 @@ class SigningProfileControllerContractTest {
                 "Core renders a validation failure as an array of messages");
     }
 
+    @Test
+    void disableDocumentsItsValidationFailure() {
+        // given
+        Method disable = method("disableSigningProfile");
+
+        // when
+        ApiResponse unprocessable = documented(disable, "422");
+
+        // then
+        assertEquals("Unprocessable Content", unprocessable.description());
+        assertEquals(String.class, unprocessable.content()[0].array().schema().implementation(),
+                "Core renders a validation failure as an array of messages");
+    }
+
+    @Test
+    void bulkDisableReportsEachProfileItCannotDisable() {
+        // given
+        Method bulkDisable = method("bulkDisableSigningProfiles");
+
+        // when
+        String description = bulkDisable.getAnnotation(Operation.class).description();
+
+        // then
+        assertTrue(description.contains("a failure for each Signing Profile that cannot be disabled"),
+                "bulkDisableSigningProfiles omits its per-profile failures: " + description);
+    }
+
     private static ApiResponse documented(Method operation, String status) {
         return Arrays
                 .stream(operation.getAnnotation(ApiResponses.class).value())
