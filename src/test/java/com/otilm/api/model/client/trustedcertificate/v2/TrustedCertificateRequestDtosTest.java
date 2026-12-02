@@ -3,6 +3,7 @@ package com.otilm.api.model.client.trustedcertificate.v2;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
 import com.otilm.api.model.core.logging.Loggable;
+import com.otilm.api.model.core.secret.UploadedFile;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -14,6 +15,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -112,6 +114,28 @@ class TrustedCertificateRequestDtosTest {
         add.setCertificateUuids(List.of(UUID_1));
         assertTrue(add.toLogResourceObjectsUuids().isEmpty());
         assertEquals(List.of(UUID_1), add.toLogData());
+    }
+
+    @Test
+    void certificateContentIsHeldAsAnUploadedFile() throws Exception {
+        assertEquals(UploadedFile.class,
+                TrustedCertificateAddRequestDto.class.getDeclaredField("certificateContent").getType());
+    }
+
+    @Test
+    void refusesContentOverTheUploadLimit() {
+        TrustedCertificateAddRequestDto add = new TrustedCertificateAddRequestDto();
+        add.setPurposes(Set.of(TrustedCertificatePurpose.VALIDATION));
+        add.setCertificateContent(new UploadedFile(new byte[UploadedFile.MAXIMUM_LENGTH + 1]));
+        assertEquals(Set.of("certificateContentWithinLimit"), invalidPaths(add));
+    }
+
+    @Test
+    void readsTheContentFromABase64String() throws Exception {
+        TrustedCertificateAddRequestDto add = new ObjectMapper()
+                .readValue("{\"certificateContent\":\"Y2VydA==\",\"purposes\":[\"validation\"]}",
+                        TrustedCertificateAddRequestDto.class);
+        assertArrayEquals("cert".getBytes(), add.getCertificateContent().content());
     }
 
     @Test

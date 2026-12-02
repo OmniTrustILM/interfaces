@@ -243,6 +243,7 @@ class TrustedCertificateDtoTest {
                         Arguments.of(CertificateTrustDto.class, "platformState"),
                         Arguments.of(TrustedCertificatePlatformDto.class, "source"),
                         Arguments.of(TrustedCertificatePlatformDto.class, "sync"),
-                        Arguments.of(CertificateDetail.class, "trust"));
+                        Arguments.of(CertificateDetail.class, "trust"),
+                        Arguments.of(TrustedCertificateAddRequestDto.class, "certificateContent"));
     }
 }

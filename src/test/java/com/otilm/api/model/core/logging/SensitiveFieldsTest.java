@@ -32,6 +32,7 @@ import com.otilm.api.model.core.acme.AcmeEabKeyDto;
 import com.otilm.api.model.core.authority.BaseEndEntityRequestDto;
 import com.otilm.api.model.core.authority.CertificateSignRequestDto;
 import com.otilm.api.model.core.cryptography.key.KeyItemDetailDto;
+import com.otilm.api.model.core.secret.UploadedFile;
 import com.otilm.api.model.core.settings.authentication.OAuth2ProviderSettingsUpdateDto;
 import com.otilm.api.model.core.v2.ClientCertificateIssueRequestDto;
 import com.otilm.api.model.core.v2.ClientCertificateRegistrationDto;
@@ -170,7 +171,7 @@ class SensitiveFieldsTest {
     @Test
     void trustedCertificateUpload_staysOutOfToString() {
         TrustedCertificateAddRequestDto request = new TrustedCertificateAddRequestDto();
-        request.setCertificateContent("uploaded-file-with-a-private-key");
+        request.setCertificateContent(new UploadedFile("uploaded-file-with-a-private-key".getBytes()));
         request.setPurposes(Set.of(TrustedCertificatePurpose.VALIDATION));
 
         String rendered = request.toString();
