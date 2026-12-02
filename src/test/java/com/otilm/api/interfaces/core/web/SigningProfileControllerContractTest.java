@@ -32,9 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Pins the signing-profile routes the admin UI and Core build against, namely the formatting attribute discovery routes
- * and the ILM Native activation pair, against their annotation values. A changed path, verb, parameter or response
- * shape has to fail a build rather than surface as an empty form or a broken client.
+ * Pins the signing-profile routes the admin UI and Core build against to their annotation values. A changed path, verb,
+ * parameter or response shape has to fail a build rather than surface as an empty form or a broken client.
  */
 class SigningProfileControllerContractTest {
 
@@ -227,6 +226,33 @@ class SigningProfileControllerContractTest {
         assertEquals("Unprocessable Content", unprocessable.description());
         assertEquals(String.class, unprocessable.content()[0].array().schema().implementation(),
                 "Core renders a validation failure as an array of messages");
+    }
+
+    @Test
+    void disableDocumentsItsValidationFailure() {
+        // given
+        Method disable = method("disableSigningProfile");
+
+        // when
+        ApiResponse unprocessable = documented(disable, "422");
+
+        // then
+        assertEquals("Unprocessable Content", unprocessable.description());
+        assertEquals(String.class, unprocessable.content()[0].array().schema().implementation(),
+                "Core renders a validation failure as an array of messages");
+    }
+
+    @Test
+    void bulkDisableReportsEachProfileItCannotDisable() {
+        // given
+        Method bulkDisable = method("bulkDisableSigningProfiles");
+
+        // when
+        String description = bulkDisable.getAnnotation(Operation.class).description();
+
+        // then
+        assertTrue(description.contains("a failure for each Signing Profile that cannot be disabled"),
+                "bulkDisableSigningProfiles omits its per-profile failures: " + description);
     }
 
     private static ApiResponse documented(Method operation, String status) {

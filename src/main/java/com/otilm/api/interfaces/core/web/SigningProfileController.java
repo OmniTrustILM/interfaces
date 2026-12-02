@@ -179,14 +179,21 @@ public interface SigningProfileController extends AuthProtectedController {
                     @ExampleObject(
                             value = "[\"c2f685d4-6a3e-11ec-90d6-0242ac120003\",\"b9b09548-a97c-4c6a-a06a-e4ee6fc2da98\"]")})) @RequestBody List<UUID> uuids);
 
-    @Operation(operationId = "disableSigningProfile", summary = "Disable Signing Profile")
-    @ApiResponses(value = {@ApiResponse(responseCode = "204", description = "Signing Profile disabled")})
+    @Operation(operationId = "disableSigningProfile", summary = "Disable Signing Profile",
+            description = "Disable the Signing Profile.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Signing Profile disabled"),
+            @ApiResponse(responseCode = "422", description = "Unprocessable Content",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
     @PatchMapping(path = "/{uuid}/disable", produces = {MediaType.APPLICATION_JSON_VALUE})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void disableSigningProfile(@Parameter(description = "Signing Profile UUID") @PathVariable UUID uuid)
             throws NotFoundException;
 
-    @Operation(operationId = "bulkDisableSigningProfiles", summary = "Disable multiple Signing Profiles")
+    @Operation(operationId = "bulkDisableSigningProfiles", summary = "Disable multiple Signing Profiles",
+            description = "Disable the selected Signing Profiles one by one, returning a failure for each Signing "
+                    + "Profile that cannot be disabled.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Signing Profiles disabled"),
             @ApiResponse(responseCode = "422", description = "Unprocessable Content",
