@@ -1,10 +1,15 @@
 package com.otilm.api.model.connector.cryptography.v2;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.otilm.api.model.client.attribute.RequestAttribute;
+import com.otilm.api.model.client.attribute.RequestAttributeV3;
 import com.otilm.api.model.client.cryptography.key.KeyRequestType;
 import com.otilm.api.model.common.attribute.common.MetadataAttribute;
 import com.otilm.api.model.common.attribute.common.content.AttributeContentType;
 import com.otilm.api.model.common.attribute.common.properties.MetadataAttributeProperties;
 import com.otilm.api.model.common.attribute.v3.MetadataAttributeV3;
+import com.otilm.api.model.common.attribute.v3.content.IntegerAttributeContentV3;
 import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyEntryStatus;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyHandleV2Dto;
@@ -17,6 +22,7 @@ import com.otilm.api.model.connector.cryptography.v2.key.ResolveKeysResponseV2Dt
 import com.otilm.api.testsupport.ValidatorFixture;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +43,7 @@ class ResolveKeysResponseValidationTest {
     @AutoClose
     private static final ValidatorFixture VALIDATORS = new ValidatorFixture();
     private static final OperationResponseValidator VALIDATOR = new OperationResponseValidator(VALIDATORS.validator());
+    private static final ObjectMapper MAPPER = JsonMapper.builder().findAndAddModules().build();
 
     private static List<MetadataAttribute> handle(String keyId) {
         MetadataAttributeV3 attribute = new MetadataAttributeV3();
@@ -90,6 +97,13 @@ class ResolveKeysResponseValidationTest {
 
     private static KeyResolutionV2Dto found(String identifier) {
         return resolution(identifier, KeyEntryStatus.AVAILABLE, listed("0a"));
+    }
+
+    /** An RSA modulus length that no create form offers. A resolution still reports it. */
+    private static List<RequestAttribute> createFormValues() {
+        return List
+                .of(new RequestAttributeV3(UUID.fromString("aa7df6ff-1d64-4a1a-96d6-6c7aeadfbdf3"), "rsaKeySize",
+                        AttributeContentType.INTEGER, List.of(new IntegerAttributeContentV3(8192))));
     }
 
     private static ResolveKeysResponseV2Dto response(KeyResolutionV2Dto... results) {
@@ -267,6 +281,38 @@ class ResolveKeysResponseValidationTest {
         // then
         assertInvalid(result, "Connector response validation failed: results[0].keyDataOnlyForAMatchedKey: "
                 + "keyData must be absent when status is notFound or invalidHandle");
+    }
+
+    @Test
+    void validateResolveKeys_acceptsCreateFormValuesReadBackFromJson() throws Exception {
+        // given
+        KeyResolutionV2Dto described = found("0");
+        described.setCreateKeyAttributes(createFormValues());
+        String json = MAPPER.writeValueAsString(response(described));
+
+        // when
+        ResolveKeysResponseV2Dto readBack = MAPPER.readValue(json, ResolveKeysResponseV2Dto.class);
+        OperationValidationResult result = VALIDATOR.validateResolveKeys(request("0"), readBack);
+
+        // then
+        assertTrue(result.isValid());
+        RequestAttributeV3 value = (RequestAttributeV3) readBack.getResults().get(0).getCreateKeyAttributes().get(0);
+        assertEquals("rsaKeySize", value.getName());
+        assertEquals(8192, value.getContent().get(0).getData());
+    }
+
+    @Test
+    void validateResolveKeys_refusesANullCreateFormValue() {
+        // given
+        KeyResolutionV2Dto described = found("0");
+        described.setCreateKeyAttributes(Arrays.asList((RequestAttribute) null));
+
+        // when
+        OperationValidationResult result = VALIDATOR.validateResolveKeys(request("0"), response(described));
+
+        // then
+        assertInvalid(result, "Connector response validation failed: results[0].createKeyAttributes[0].<list element>: "
+                + "createKeyAttributes must not contain null items");
     }
 
     private static void assertInvalid(OperationValidationResult result, String expectedMessage) {
