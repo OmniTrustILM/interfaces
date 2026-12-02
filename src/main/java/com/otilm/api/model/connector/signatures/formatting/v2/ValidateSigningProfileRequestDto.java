@@ -1,0 +1,26 @@
+package com.otilm.api.model.connector.signatures.formatting.v2;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import java.util.Set;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
+
+@Getter
+@Setter
+@ToString(callSuper = true)
+@Schema(name = "ValidateSigningProfileRequest",
+        description = "Signing Profile values the connector judges as a whole before the profile is saved")
+public class ValidateSigningProfileRequestDto extends SignatureFormattingRequestDto {
+
+    private static final String NO_BLANK_ALLOWED_NAMES = "allowedRequestAttributes must not contain blank names";
+
+    @NotNull(message = "allowedRequestAttributes may be an empty set, but must be present")
+    @Schema(description = "Names of the groups and ungrouped request attributes a signing request may set, as the "
+            + "Signing Profile allows them. A required request attribute always has a profile value, which an allowed "
+            + "request may override; an optional value the profile leaves unset can come only from an allowed request. "
+            + "May be an empty set, but must be present.", requiredMode = Schema.RequiredMode.REQUIRED)
+    private Set<@NotBlank(message = NO_BLANK_ALLOWED_NAMES) String> allowedRequestAttributes;
+}

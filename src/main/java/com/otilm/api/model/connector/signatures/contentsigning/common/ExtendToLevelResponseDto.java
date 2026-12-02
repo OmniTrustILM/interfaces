@@ -7,6 +7,7 @@ import com.otilm.api.model.connector.common.v2.validation.AsynchronousResponse;
 import com.otilm.api.model.connector.common.v2.validation.SynchronousResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Null;
@@ -16,15 +17,16 @@ import lombok.Setter;
 import lombok.ToString;
 
 /**
- * Result of {@code extendToLevel}: the extended document and an account of what was fetched to build it.
+ * Result of {@code extendToLevel}: the extended document, its media type and an account of what was fetched to build
+ * it.
  */
 @Getter
 @Setter
 @ToString
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(name = "ExtendToLevelResponse",
-        description = "The extended document and the manifest of artifacts fetched to produce it. Populated on a "
-                + "synchronous 200; on an asynchronous 202 the document and manifest are absent and "
+        description = "The extended document, its media type and the manifest of artifacts fetched to produce it. "
+                + "Populated on a synchronous 200; on an asynchronous 202 all three are absent and "
                 + "extendOperationMeta carries the tracking handle instead.")
 public class ExtendToLevelResponseDto {
 
@@ -35,6 +37,12 @@ public class ExtendToLevelResponseDto {
             + "Populated on a synchronous 200; null on an asynchronous 202.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private byte[] extendedDocument;
+
+    @Null(message = "mediaType must be absent for asynchronous execution", groups = AsynchronousResponse.class)
+    @NotBlank(message = "mediaType is required for synchronous execution", groups = SynchronousResponse.class)
+    @Schema(description = "Media type of `extendedDocument`. Populated on a synchronous 200; absent on an "
+            + "asynchronous 202.", examples = {"application/pdf"}, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private String mediaType;
 
     @Null(message = "fetchManifest must be absent for asynchronous execution", groups = AsynchronousResponse.class)
     @NotNull(message = "fetchManifest may be an empty list, but must be present for synchronous execution",

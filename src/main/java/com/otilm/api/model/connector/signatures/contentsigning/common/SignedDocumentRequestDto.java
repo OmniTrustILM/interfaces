@@ -1,6 +1,7 @@
 package com.otilm.api.model.connector.signatures.contentsigning.common;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.otilm.api.model.connector.signatures.formatting.v2.SignatureFormattingRequestDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -21,7 +22,7 @@ import lombok.ToString;
 @ToString(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(name = "SignedDocumentRequest", description = "Request carrying the signed document an operation is to act on")
-public class SignedDocumentRequestDto extends ContentSigningFormattingRequestDto {
+public class SignedDocumentRequestDto extends SignatureFormattingRequestDto {
 
     @ToString.Exclude
     @NotNull(message = "signedDocument is required")

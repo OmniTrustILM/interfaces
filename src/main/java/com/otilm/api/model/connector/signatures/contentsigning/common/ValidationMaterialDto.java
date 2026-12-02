@@ -8,13 +8,8 @@ import lombok.Setter;
 import lombok.ToString;
 
 /**
- * Validation material obtained outside the connector and handed to it complete, so it embeds what it is given and
- * fetches only the gaps.
- *
- * <p>
- * This is the reserved seam for a deployment that sources revocation material from the platform or a dedicated fetch
- * service rather than from the connector's own loaders. No platform caller fills it today.
- * </p>
+ * Validation material obtained outside the connector, which uses it in preference to fetching and fetches only the
+ * gaps.
  *
  * <p>
  * Every list must be present even when empty: an absent list would let a connector read "nothing was found" as "nobody
@@ -41,7 +36,7 @@ public class ValidationMaterialDto {
     private List<@NotNull(message = "crls must not contain null items") byte[]> crls;
 
     @NotNull(message = "ocspResponses may be an empty list, but must be present")
-    @Schema(description = "DER-encoded OCSP responses, base64-encoded in JSON. May be an empty list, but must be "
-            + "present.", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "DER-encoded OCSP responses, each a complete RFC 6960 OCSPResponse, base64-encoded in "
+            + "JSON. May be an empty list, but must be present.", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<@NotNull(message = "ocspResponses must not contain null items") byte[]> ocspResponses;
 }

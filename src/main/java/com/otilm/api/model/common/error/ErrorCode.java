@@ -40,14 +40,14 @@ public enum ErrorCode {
     // rather than surfacing the failure to the API caller. Not client-retryable (retryable=false).
     ATTRIBUTE_DEFINITION_NOT_FOUND(ProblemTypeCategory.CONNECTOR, null, "Attribute definition not found",
             HttpStatus.NOT_FOUND, false),
+    PARAMETER_UNSUPPORTED(ProblemTypeCategory.CONNECTOR, null,
+            "Requested parameter or signature family is not supported by this connector",
+            HttpStatus.UNPROCESSABLE_CONTENT, false),
 
-    // Document handling — raised by the content-signing formatting contract.
+    // Document handling — raised by the content-signing contract.
     DOCUMENT_MALFORMED(ProblemTypeCategory.CONNECTOR, null, "Document cannot be parsed as the declared format",
             HttpStatus.UNPROCESSABLE_CONTENT, false),
     SIGNATURE_NOT_FOUND(ProblemTypeCategory.CONNECTOR, null, "Document contains no signature this operation can act on",
-            HttpStatus.UNPROCESSABLE_CONTENT, false),
-    PARAMETER_UNSUPPORTED(ProblemTypeCategory.CONNECTOR, null,
-            "Requested parameter or signature family is not supported by this connector",
             HttpStatus.UNPROCESSABLE_CONTENT, false),
     SIGNATURE_PLACEMENT_REJECTED(ProblemTypeCategory.CONNECTOR, null,
             "Document cannot hold the visible signature at the requested place", HttpStatus.UNPROCESSABLE_CONTENT,
@@ -56,6 +56,11 @@ public enum ErrorCode {
             HttpStatus.UNPROCESSABLE_CONTENT, false),
     ATTRIBUTES_REJECTED(ProblemTypeCategory.CONNECTOR, null,
             "Request attribute is undeclared or invalid, or the merged values are incomplete or contradictory",
+            HttpStatus.UNPROCESSABLE_CONTENT, false),
+    SIGNATURE_LEVEL_NOT_REACHED(ProblemTypeCategory.CONNECTOR, null,
+            "Signature has not reached the level this operation requires", HttpStatus.UNPROCESSABLE_CONTENT, false),
+    VALIDATION_MATERIAL_UNAVAILABLE(ProblemTypeCategory.CONNECTOR, null,
+            "Current revocation data cannot be obtained for a certificate the signature depends on",
             HttpStatus.UNPROCESSABLE_CONTENT, false),
 
     // Replayed-context divergence. Distinct from VALIDATION_FAILED: the body is well formed, so no field
