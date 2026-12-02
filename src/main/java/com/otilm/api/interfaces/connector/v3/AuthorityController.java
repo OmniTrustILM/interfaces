@@ -2,8 +2,8 @@ package com.otilm.api.interfaces.connector.v3;
 
 import com.otilm.api.interfaces.connector.common.v2.AuthProtectedConnectorController;
 import com.otilm.api.model.client.attribute.RequestAttribute;
-import com.otilm.api.model.common.ErrorMessageDto;
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
+import com.otilm.api.model.common.error.ProblemDetailExtended;
 import com.otilm.api.model.connector.v3.authority.AuthorityConnectionResponseDto;
 import com.otilm.api.model.connector.v3.authority.CaCertificatesRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CaCertificatesResponseDto;
@@ -86,10 +86,12 @@ public interface AuthorityController extends AuthProtectedConnectorController {
                     description = "Supported certificate types retrieved; an empty array means X.509 only"),
             @ApiResponse(responseCode = "404",
                     description = "Endpoint not served by this connector — Core treats the authority as issuing X.509 only",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetailExtended.class))),
             @ApiResponse(responseCode = "501",
                     description = "Connector declines the operation (ErrorCode.OPERATION_NOT_SUPPORTED) — Core treats the authority as issuing X.509 only",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetailExtended.class)))})
     @PostMapping(path = "/certificateTypes", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     List<@NotNull SupportedCertificateTypeDtoV3> listCertificateTypes(
