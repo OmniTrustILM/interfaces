@@ -284,6 +284,20 @@ class ResolveKeysResponseValidationTest {
     }
 
     @Test
+    void validateResolveKeys_refusesCreateFormValuesOnANotFoundResult() {
+        // given
+        KeyResolutionV2Dto notFound = absent("0", KeyEntryStatus.NOT_FOUND);
+        notFound.setCreateKeyAttributes(createFormValues());
+
+        // when
+        OperationValidationResult result = VALIDATOR.validateResolveKeys(request("0"), response(notFound));
+
+        // then
+        assertInvalid(result, "Connector response validation failed: results[0].createKeyAttributesOnlyForAMatchedKey: "
+                + "createKeyAttributes must be absent when status is notFound or invalidHandle");
+    }
+
+    @Test
     void validateResolveKeys_acceptsCreateFormValuesReadBackFromJson() throws Exception {
         // given
         KeyResolutionV2Dto described = found("0");

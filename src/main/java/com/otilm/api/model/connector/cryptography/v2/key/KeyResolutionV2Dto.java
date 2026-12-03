@@ -1,8 +1,10 @@
 package com.otilm.api.model.connector.cryptography.v2.key;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.otilm.api.model.connector.cryptography.v2.operations.data.IdentifiedDataV2Dto;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -29,4 +31,11 @@ public final class KeyResolutionV2Dto extends KeyEntryV2Dto implements Identifie
             + "`secret`, `credential` or `resource` content.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<@NotNull(
             message = "createKeyAttributes must not contain null items") RequestAttribute> createKeyAttributes;
+
+    @JsonIgnore
+    @Schema(hidden = true)
+    @AssertTrue(message = "createKeyAttributes must be absent when status is notFound or invalidHandle")
+    public boolean isCreateKeyAttributesOnlyForAMatchedKey() {
+        return getStatus() == null || getStatus().matchesKey() || createKeyAttributes == null;
+    }
 }
