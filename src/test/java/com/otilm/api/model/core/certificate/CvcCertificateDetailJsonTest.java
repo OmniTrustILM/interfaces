@@ -246,6 +246,36 @@ class CvcCertificateDetailJsonTest {
     }
 
     @Test
+    void writesTheNamesOfTheTerminalTypeAndTheAccessRights_whenTheCertificateHasThem() throws Exception {
+        // given
+        CvcCertificateDetail detail = cvcDetail();
+        detail.setTerminalTypeName("Inspection system");
+        detail.setAccessRightNames(List.of("Read DG3 (fingerprint)", "Read DG4 (iris)"));
+
+        // when
+        JsonNode json = mapper.readTree(mapper.writeValueAsString(detail));
+
+        // then
+        assertEquals("Inspection system", json.get("terminalTypeName").asText());
+        assertEquals("Read DG3 (fingerprint)", json.get("accessRightNames").get(0).asText());
+        assertEquals("Read DG4 (iris)", json.get("accessRightNames").get(1).asText());
+        assertEquals("03", json.get("accessRights").asText());
+    }
+
+    @Test
+    void writesNoNames_whenTheCertificateHasNoKnownTerminalType() throws Exception {
+        // given
+        CvcCertificateDetail detail = cvcDetail();
+
+        // when
+        JsonNode json = mapper.readTree(mapper.writeValueAsString(detail));
+
+        // then
+        assertTrue(json.get("terminalTypeName").isNull());
+        assertTrue(json.get("accessRightNames").isNull());
+    }
+
+    @Test
     void fixesTheCertificateTypeOfEachBranch_whenTheUnionsAreDescribed() throws Exception {
         // given
         List<Class<?>> branches = List

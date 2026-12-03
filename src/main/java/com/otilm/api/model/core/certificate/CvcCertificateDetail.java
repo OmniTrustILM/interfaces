@@ -7,6 +7,7 @@ import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -32,9 +33,19 @@ public class CvcCertificateDetail extends CertificateDetail {
             + "for each", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String terminalType;
 
+    @Schema(description = "Name of the terminal type: Inspection system, Authentication terminal or Signature "
+            + "terminal. Absent for a terminal type this platform does not know",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private String terminalTypeName;
+
     @Schema(description = "Access rights of the certificate holder as the certificate states them, hexadecimal",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String accessRights;
+
+    @Schema(description = "The rights the access rights grant, by name, in the order of their bits. Absent for a "
+            + "terminal type this platform does not know; a bit with no defined meaning is not listed",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private List<String> accessRightNames;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     @JsonDeserialize(using = LocalDateDeserializer.class)
