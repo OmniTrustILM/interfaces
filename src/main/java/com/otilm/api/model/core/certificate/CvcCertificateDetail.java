@@ -1,6 +1,7 @@
 package com.otilm.api.model.core.certificate;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
@@ -36,6 +37,7 @@ public class CvcCertificateDetail extends CertificateDetail {
     @Schema(description = "Name of the terminal type: Inspection system, Authentication terminal or Signature "
             + "terminal. Absent for a terminal type this platform does not know",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String terminalTypeName;
 
     @Schema(description = "Access rights of the certificate holder as the certificate states them, hexadecimal",
@@ -45,6 +47,7 @@ public class CvcCertificateDetail extends CertificateDetail {
     @Schema(description = "The rights the access rights grant, by name, in the order of their bits. Absent for a "
             + "terminal type this platform does not know; a bit with no defined meaning is not listed",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<String> accessRightNames;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")

@@ -271,8 +271,8 @@ class CvcCertificateDetailJsonTest {
         JsonNode json = mapper.readTree(mapper.writeValueAsString(detail));
 
         // then
-        assertTrue(json.get("terminalTypeName").isNull());
-        assertTrue(json.get("accessRightNames").isNull());
+        assertFalse(json.has("terminalTypeName"));
+        assertFalse(json.has("accessRightNames"));
     }
 
     @Test
