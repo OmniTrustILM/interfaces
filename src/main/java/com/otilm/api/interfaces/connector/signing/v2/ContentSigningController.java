@@ -167,7 +167,8 @@ public interface ContentSigningController extends AuthProtectedConnectorControll
                             + "`DOCUMENT_SIGNING_FORBIDDEN` — the document's permissions forbid adding the timestamp.\n- "
                             + "`CONTEXT_MISMATCH` — the token covers an imprint other than the one this document "
                             + "produces.\n- `PARAMETER_UNSUPPORTED` — the requested family or detachedContent is "
-                            + "unsupported by the connector.\n- `VALIDATION_FAILED` — the body is readable but breaks "
+                            + "unsupported by the connector, or the token is signed under an algorithm the family "
+                            + "does not declare.\n- `VALIDATION_FAILED` — the body is readable but breaks "
                             + "a field rule, such as an absent or malformed family.",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class)))})
