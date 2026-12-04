@@ -1,5 +1,8 @@
 package com.otilm.api.model.connector.signatures.formatting.v2.declaration;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.otilm.api.model.common.enums.cryptography.DigestAlgorithm;
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
 import com.otilm.api.model.common.signature.DocumentTransferMode;
 import com.otilm.api.model.common.validation.SignatureFamilyFormat;
@@ -27,6 +30,7 @@ import lombok.ToString;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
+@JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(name = "SignatureFamilyDeclaration", description = "Signature family a formatting connector serves")
 public class SignatureFamilyDeclarationDto {
 
@@ -61,4 +65,18 @@ public class SignatureFamilyDeclarationDto {
     @Schema(description = "Signature algorithms the family supports, at least one; absent when the family accepts "
             + "every algorithm the platform can sign with", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Set<@NotNull SignatureAlgorithm> signatureAlgorithms;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Size(min = 1, message = "must not be empty when present")
+    @Schema(description = "Supported signature algorithms for timestamp tokens which the family embeds. Absent "
+            + "when the family leaves them unspecified.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private Set<@NotNull SignatureAlgorithm> timestampSignatureAlgorithms;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Size(min = 1, message = "must not be empty when present")
+    @Schema(description = "Supported digest algorithms for timestamp tokens which the family uses to compute "
+            + "imprints over. It must include every digest under which the family may compute a signature or "
+            + "archive timestamp imprint. Absent when the family leaves them unspecified.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private Set<@NotNull DigestAlgorithm> timestampImprintDigestAlgorithms;
 }

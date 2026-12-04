@@ -1,5 +1,6 @@
 package com.otilm.api.model.connector.signatures.formatting.v2.declaration;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.otilm.api.model.connector.signatures.formatting.v2.declaration.validation.UniqueFamilyCodes;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -16,6 +17,7 @@ import lombok.ToString;
 @Setter
 @ToString
 @NoArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(name = "SignatureFormattingDeclaration",
         description = "Declaration of families served by a signature formatting connector; an object, so it can gain "
                 + "connector-wide facts without a break")

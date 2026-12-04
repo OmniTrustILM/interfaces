@@ -1,5 +1,6 @@
 package com.otilm.api.model.connector.signatures.formatting.v2.declaration;
 
+import com.otilm.api.model.common.enums.cryptography.DigestAlgorithm;
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
 import com.otilm.api.model.common.signature.DocumentTransferMode;
 import com.otilm.api.model.common.signature.SignatureLevel;
@@ -154,6 +155,51 @@ class SignatureFormattingDeclarationDtoValidationTest {
 
         assertEquals(List.of("families[0].signatureAlgorithms: must not be empty when present"),
                 violations(declarationOf(unsignable)));
+    }
+
+    @Test
+    void anEmptyTimestampSignatureAlgorithmEntryIsInvalid() {
+        SignatureFamilyDeclarationDto family = pades(SignatureLevel.TIMESTAMPED);
+        family.setTimestampSignatureAlgorithms(new HashSet<>(Arrays.asList(SignatureAlgorithm.SHA256_WITH_RSA, null)));
+
+        assertEquals(List.of("families[0].timestampSignatureAlgorithms[].<iterable element>: must not be null"),
+                violations(declarationOf(family)));
+    }
+
+    @Test
+    void anEmptySetOfTimestampSignatureAlgorithmsIsInvalid() {
+        SignatureFamilyDeclarationDto family = pades(SignatureLevel.TIMESTAMPED);
+        family.setTimestampSignatureAlgorithms(Set.of());
+
+        assertEquals(List.of("families[0].timestampSignatureAlgorithms: must not be empty when present"),
+                violations(declarationOf(family)));
+    }
+
+    @Test
+    void anEmptyTimestampImprintDigestAlgorithmEntryIsInvalid() {
+        SignatureFamilyDeclarationDto family = pades(SignatureLevel.TIMESTAMPED);
+        family.setTimestampImprintDigestAlgorithms(new HashSet<>(Arrays.asList(DigestAlgorithm.SHA_512, null)));
+
+        assertEquals(List.of("families[0].timestampImprintDigestAlgorithms[].<iterable element>: must not be null"),
+                violations(declarationOf(family)));
+    }
+
+    @Test
+    void anEmptySetOfTimestampImprintDigestAlgorithmsIsInvalid() {
+        SignatureFamilyDeclarationDto family = pades(SignatureLevel.TIMESTAMPED);
+        family.setTimestampImprintDigestAlgorithms(Set.of());
+
+        assertEquals(List.of("families[0].timestampImprintDigestAlgorithms: must not be empty when present"),
+                violations(declarationOf(family)));
+    }
+
+    @Test
+    void aSignedOnlyFamilyDeclaringTimestampTokenSetsIsValid() {
+        SignatureFamilyDeclarationDto family = mrtd();
+        family.setTimestampSignatureAlgorithms(Set.of(SignatureAlgorithm.SHA256_WITH_RSA));
+        family.setTimestampImprintDigestAlgorithms(Set.of(DigestAlgorithm.SHA_512));
+
+        assertEquals(List.of(), violations(declarationOf(family)));
     }
 
     @Test
