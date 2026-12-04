@@ -5,6 +5,9 @@ import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.otilm.api.model.common.attribute.v3.MetadataAttributeV3;
 import com.otilm.api.model.connector.v3.authority.AuthorityConnectionResponseDto;
 import com.otilm.api.model.connector.v3.authority.CertificateTypesRequestDtoV3;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareRequestDtoV3;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.ListedCertificateType;
 import com.otilm.api.model.connector.v3.authority.SupportedCertificateTypeDtoV3;
 import com.otilm.api.model.core.certificate.CertificateType;
@@ -14,6 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -153,5 +157,70 @@ class AuthorityApiClientMqTest {
 
         // then
         Assertions.assertEquals(List.of(), result);
+    }
+
+    @Test
+    void prepareCvcaRollover_delegates() throws ConnectorException {
+        // given
+        CvcaRolloverPrepareRequestDtoV3 request = new CvcaRolloverPrepareRequestDtoV3();
+        CvcaRolloverPrepareResponseDto expected = new CvcaRolloverPrepareResponseDto();
+        proxyClient.respondWith(expected);
+
+        // when
+        CvcaRolloverPrepareResponseDto result = client.prepareCvcaRollover(connector, request);
+
+        // then
+        Assertions.assertSame(expected, result);
+        RecordingProxyClient.Invocation invocation = proxyClient.invocation();
+        Assertions.assertEquals("/v3/authorityProvider/authorities/cvcaRollover/prepare", invocation.path());
+        Assertions.assertEquals("POST", invocation.method());
+        Assertions.assertSame(request, invocation.body());
+        Assertions.assertEquals(CvcaRolloverPrepareResponseDto.class, invocation.responseType());
+    }
+
+    @Test
+    void prepareCvcaRollover_failsWhenTheConnectorAnswersWithoutABody() {
+        // given
+        CvcaRolloverPrepareRequestDtoV3 request = new CvcaRolloverPrepareRequestDtoV3();
+        proxyClient.respondWith(null);
+
+        // when
+        Executable preparing = () -> client.prepareCvcaRollover(connector, request);
+
+        // then
+        Assertions.assertThrows(ConnectorException.class, preparing);
+    }
+
+    @Test
+    void activateCvcaRollover_delegates() throws ConnectorException {
+        // given
+        CvcaRolloverRequestDtoV3 request = new CvcaRolloverRequestDtoV3();
+        proxyClient.respondWithEntity(ResponseEntity.noContent().build());
+
+        // when
+        ResponseEntity<Void> response = client.activateCvcaRollover(connector, request);
+
+        // then
+        Assertions.assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
+        RecordingProxyClient.Invocation invocation = proxyClient.invocation();
+        Assertions.assertEquals("/v3/authorityProvider/authorities/cvcaRollover/activate", invocation.path());
+        Assertions.assertEquals("POST", invocation.method());
+        Assertions.assertSame(request, invocation.body());
+    }
+
+    @Test
+    void cancelCvcaRollover_delegates() throws ConnectorException {
+        // given
+        CvcaRolloverRequestDtoV3 request = new CvcaRolloverRequestDtoV3();
+        proxyClient.respondWithEntity(ResponseEntity.noContent().build());
+
+        // when
+        ResponseEntity<Void> response = client.cancelCvcaRollover(connector, request);
+
+        // then
+        Assertions.assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
+        RecordingProxyClient.Invocation invocation = proxyClient.invocation();
+        Assertions.assertEquals("/v3/authorityProvider/authorities/cvcaRollover/cancel", invocation.path());
+        Assertions.assertSame(request, invocation.body());
     }
 }

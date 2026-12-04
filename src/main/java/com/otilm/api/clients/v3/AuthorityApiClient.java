@@ -13,6 +13,9 @@ import com.otilm.api.model.connector.v3.authority.CaCertificatesResponseDto;
 import com.otilm.api.model.connector.v3.authority.CertificateTypesRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareRequestDtoV3;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.ListedCertificateType;
 import com.otilm.api.model.connector.v3.authority.SupportedCertificateTypeDtoV3;
 import com.otilm.api.model.connector.v3.authority.SupportedCertificateTypes;
@@ -51,6 +54,7 @@ public class AuthorityApiClient extends BaseApiClient implements AuthoritySyncAp
     private static final String AUTHORITY_CRL_CONTEXT = AUTHORITY_BASE_CONTEXT + "/crl";
     private static final String AUTHORITY_CA_CERTIFICATES_CONTEXT = AUTHORITY_BASE_CONTEXT + "/caCertificates";
     private static final String AUTHORITY_CERTIFICATE_TYPES_CONTEXT = AUTHORITY_BASE_CONTEXT + "/certificateTypes";
+    private static final String AUTHORITY_CVCA_ROLLOVER_CONTEXT = AUTHORITY_BASE_CONTEXT + "/cvcaRollover";
 
     private static final ParameterizedTypeReference<List<RequestAttribute>> ATTRIBUTE_LIST_TYPE_REF = new ParameterizedTypeReference<>() {
     };
@@ -133,5 +137,40 @@ public class AuthorityApiClient extends BaseApiClient implements AuthoritySyncAp
                 .toEntity(LISTED_CERTIFICATE_TYPES), "listCertificateTypes"), request, connector);
         List<ListedCertificateType> listed = response.getBody() != null ? response.getBody() : List.of();
         return SupportedCertificateTypes.requireValid(listed, connector);
+    }
+
+    @Override
+    public CvcaRolloverPrepareResponseDto prepareCvcaRollover(ApiClientConnectorInfo connector,
+            CvcaRolloverPrepareRequestDtoV3 requestDto) throws ConnectorException {
+        WebClient.RequestBodyUriSpec request = prepareRequest(HttpMethod.POST, connector, true);
+
+        return processRequest(r -> requireBody(r
+                .uri(connector.getUrl() + AUTHORITY_CVCA_ROLLOVER_CONTEXT + "/prepare")
+                .body(Mono.just(requestDto), CvcaRolloverPrepareRequestDtoV3.class)
+                .retrieve()
+                .toEntity(CvcaRolloverPrepareResponseDto.class), "prepareCvcaRollover"), request, connector);
+    }
+
+    @Override
+    public ResponseEntity<Void> activateCvcaRollover(ApiClientConnectorInfo connector,
+            CvcaRolloverRequestDtoV3 requestDto) throws ConnectorException {
+        return sendRolloverRequest(connector, "/activate", requestDto, "activateCvcaRollover");
+    }
+
+    @Override
+    public ResponseEntity<Void> cancelCvcaRollover(ApiClientConnectorInfo connector,
+            CvcaRolloverRequestDtoV3 requestDto) throws ConnectorException {
+        return sendRolloverRequest(connector, "/cancel", requestDto, "cancelCvcaRollover");
+    }
+
+    private ResponseEntity<Void> sendRolloverRequest(ApiClientConnectorInfo connector, String operation,
+            CvcaRolloverRequestDtoV3 requestDto, String name) throws ConnectorException {
+        WebClient.RequestBodyUriSpec request = prepareRequest(HttpMethod.POST, connector, true);
+
+        return processRequest(r -> requireResponse(r
+                .uri(connector.getUrl() + AUTHORITY_CVCA_ROLLOVER_CONTEXT + operation)
+                .body(Mono.just(requestDto), CvcaRolloverRequestDtoV3.class)
+                .retrieve()
+                .toBodilessEntity(), name), request, connector);
     }
 }

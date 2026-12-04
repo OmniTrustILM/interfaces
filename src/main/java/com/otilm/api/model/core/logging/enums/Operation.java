@@ -128,6 +128,13 @@ public enum Operation implements IPlatformEnum {
             "Cancel an in-flight operation: an asynchronous certificate issuance or revocation "
                     + "(PENDING_ISSUE -> FAILED, PENDING_REVOKE -> ISSUED), or a discovery run, which is "
                     + "abandoned for good."),
+    PREPARE_CVCA_ROLLOVER("prepareCvcaRollover", "Prepare CVCA key rollover",
+            "Stage a new key for a CVCA: the certificate of the new key and the link certificate are added to the "
+                    + "inventory while the current key keeps signing."),
+    ACTIVATE_CVCA_ROLLOVER("activateCvcaRollover", "Activate CVCA key rollover",
+            "Make the prepared key of a CVCA the one that signs."),
+    CANCEL_CVCA_ROLLOVER("cancelCvcaRollover", "Cancel CVCA key rollover",
+            "Discard the prepared key of a CVCA; the current key keeps signing."),
     GET_ASSOCIATIONS("getAssociations", "Get associations"),
     LIST_VERSIONS("listVersions", "List versions"),
     GET_PROXY_INSTALLATION("getProxyInstallation", "Get proxy installation instructions"),
