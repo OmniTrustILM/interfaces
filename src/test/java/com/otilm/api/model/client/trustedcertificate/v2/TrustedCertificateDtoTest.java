@@ -74,7 +74,8 @@ class TrustedCertificateDtoTest {
 
         // then
         assertEquals(inventoryCertificateUuid, dto.getCertificateUuid());
-        assertEquals(EnumSet.allOf(TrustedCertificatePurpose.class), dto.getPurposes());
+        assertEquals(EnumSet.of(TrustedCertificatePurpose.VALIDATION, TrustedCertificatePurpose.PLATFORM),
+                dto.getPurposes());
     }
 
     @Test
