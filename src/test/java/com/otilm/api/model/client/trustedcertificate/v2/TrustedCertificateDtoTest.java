@@ -60,6 +60,37 @@ class TrustedCertificateDtoTest {
     }
 
     @Test
+    void bundleCertificateKeepsItsInventoryCertificateAndPurposes() throws Exception {
+        // given
+        String inventoryCertificateUuid = "c1";
+        String json = """
+                {"fingerprint":"ab12","certificateUuid":"%s","purposes":["validation","platform"]}"""
+                .formatted(inventoryCertificateUuid);
+
+        // when
+        PlatformBundleCertificateDto dto = new ObjectMapper()
+                .findAndRegisterModules()
+                .readValue(json, PlatformBundleCertificateDto.class);
+
+        // then
+        assertEquals(inventoryCertificateUuid, dto.getCertificateUuid());
+        assertEquals(EnumSet.allOf(TrustedCertificatePurpose.class), dto.getPurposes());
+    }
+
+    @Test
+    void bundleCertificateSchemaPublishesTheInventoryCertificateAndPurposesAsOptional() {
+        // when
+        var schemas = ModelConverters.getInstance().readAll(PlatformBundleCertificateDto.class);
+
+        // then
+        var schema = schemas.get("PlatformBundleCertificateDto");
+        assertTrue(schema.getProperties().keySet().containsAll(Set.of("certificateUuid", "purposes")),
+                schema.getProperties().keySet().toString());
+        assertFalse(schema.getRequired().contains("certificateUuid"), schema.getRequired().toString());
+        assertFalse(schema.getRequired().contains("purposes"), schema.getRequired().toString());
+    }
+
+    @Test
     void itemIsPublishedUnderItsOwnSchemaName() {
         assertEquals("TrustedCertificateDtoV2", TrustedCertificateDto.class.getAnnotation(Schema.class).name());
     }
