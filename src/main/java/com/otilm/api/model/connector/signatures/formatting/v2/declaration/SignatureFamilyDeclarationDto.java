@@ -74,9 +74,8 @@ public class SignatureFamilyDeclarationDto {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @Size(min = 1, message = "must not be empty when present")
-    @Schema(description = "Supported digest algorithms for timestamp tokens which the family uses to compute "
-            + "imprints over. It must include every digest under which the family may compute a signature or "
-            + "archive timestamp imprint. Absent when the family leaves them unspecified.",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Digest algorithms the family uses for timestamp imprints. The family must list exactly "
+            + "the digests it may use, as a timestamp source must accept each of them. Absent when the family "
+            + "leaves them unspecified.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Set<@NotNull DigestAlgorithm> timestampImprintDigestAlgorithms;
 }
