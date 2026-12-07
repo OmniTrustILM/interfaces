@@ -10,6 +10,7 @@ import com.otilm.api.model.core.acme.AcmeIdentifierAuthorizationMode;
 import com.otilm.api.model.core.acme.AcmeIdentifierMatchType;
 import com.otilm.api.model.core.cbom.CbomAssetSyncState;
 import com.otilm.api.model.core.cbom.CbomSyncSkipState;
+import com.otilm.api.model.core.certificate.CvcTerminalType;
 import com.otilm.api.model.core.certificate.RenewalWindowSource;
 import com.otilm.api.model.core.cryptoasset.CryptographicAssetType;
 import com.otilm.api.model.core.cryptoasset.PqcExplanationStepOutcome;
@@ -47,6 +48,14 @@ class PlatformEnumTest {
         assertEquals(PlatformEnum.PROTOCOL_CHALLENGE_SOURCE, entry);
         assertEquals(ProtocolChallengeSource.class, entry.getEnumClass());
         assertEquals("ProtocolChallengeSource", entry.getCode());
+    }
+
+    @Test
+    void cvcTerminalTypeIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(CvcTerminalType.class);
+        assertNotNull(entry);
+        assertEquals(PlatformEnum.CVC_TERMINAL_TYPE, entry);
+        assertEquals("CvcTerminalType", entry.getCode());
     }
 
     @Test

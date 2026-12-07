@@ -54,6 +54,7 @@ import com.otilm.api.model.core.certificate.CertificateSubjectType;
 import com.otilm.api.model.core.certificate.CertificateType;
 import com.otilm.api.model.core.certificate.CertificateValidationCheck;
 import com.otilm.api.model.core.certificate.CertificateValidationStatus;
+import com.otilm.api.model.core.certificate.CvcTerminalType;
 import com.otilm.api.model.core.certificate.QcType;
 import com.otilm.api.model.core.certificate.RenewalWindowSource;
 import com.otilm.api.model.core.cmp.CmpProfileVariant;
@@ -138,6 +139,7 @@ public enum PlatformEnum implements IPlatformEnum {
     DISCOVERY_WINDOW_MODE(DiscoveryWindowMode.class, "Discovery window mode"),
     PROTOCOL(CertificateProtocol.class, "Protocol used to issue certificate"),
     CERTIFICATE_SUBJECT_TYPE(CertificateSubjectType.class, "Subject Type of certificate"),
+    CVC_TERMINAL_TYPE(CvcTerminalType.class, "Terminal type of a card verifiable certificate"),
     CERTIFICATE_KEY_USAGE(CertificateKeyUsage.class, "Key Usage of Certificate"),
     CERTIFICATE_RELATION_TYPE(CertificateRelationType.class,
             "Type of relation between successor and predecessor certificate"),
