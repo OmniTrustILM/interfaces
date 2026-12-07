@@ -52,15 +52,12 @@ public enum ErrorCode {
     SIGNATURE_PLACEMENT_REJECTED(ProblemTypeCategory.CONNECTOR, null,
             "Document cannot hold the visible signature at the requested place", HttpStatus.UNPROCESSABLE_CONTENT,
             false),
+    SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED(ProblemTypeCategory.CONNECTOR, null,
+            "Signature cannot hold its timestamp at the requested placement", HttpStatus.UNPROCESSABLE_CONTENT, false),
     DOCUMENT_SIGNING_FORBIDDEN(ProblemTypeCategory.CONNECTOR, null, "Document forbids the requested signature",
             HttpStatus.UNPROCESSABLE_CONTENT, false),
     ATTRIBUTES_REJECTED(ProblemTypeCategory.CONNECTOR, null,
             "Request attribute is undeclared or invalid, or the merged values are incomplete or contradictory",
-            HttpStatus.UNPROCESSABLE_CONTENT, false),
-    SIGNATURE_LEVEL_NOT_REACHED(ProblemTypeCategory.CONNECTOR, null,
-            "Signature has not reached the level this operation requires", HttpStatus.UNPROCESSABLE_CONTENT, false),
-    VALIDATION_MATERIAL_UNAVAILABLE(ProblemTypeCategory.CONNECTOR, null,
-            "Current revocation data cannot be obtained for a certificate the signature depends on",
             HttpStatus.UNPROCESSABLE_CONTENT, false),
 
     // Replayed-context divergence. Distinct from VALIDATION_FAILED: the body is well formed, so no field

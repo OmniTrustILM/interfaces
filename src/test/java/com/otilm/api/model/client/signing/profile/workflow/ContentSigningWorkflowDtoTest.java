@@ -34,7 +34,7 @@ class ContentSigningWorkflowDtoTest {
         ContentSigningWorkflowRequestDto dto = new ContentSigningWorkflowRequestDto();
         dto.setSignatureFormattingConnectorUuid(UUID.randomUUID());
         dto.setFamily("pades");
-        dto.setLevel(SignatureLevel.ARCHIVAL);
+        dto.setLevel(SignatureLevel.TIMESTAMPED);
         dto.setTimestampSource(new InternalTimestampSourceRequestDto(UUID.randomUUID()));
         dto.setRequireNonRepudiation(true);
         dto.setRequiredExtendedKeyUsageOids(Set.of("1.3.6.1.5.5.7.3.36"));
@@ -94,7 +94,7 @@ class ContentSigningWorkflowDtoTest {
         ContentSigningWorkflowRequestDto workflow = assertInstanceOf(ContentSigningWorkflowRequestDto.class, decoded);
         assertEquals(SigningWorkflowType.CONTENT_SIGNING, workflow.getType());
         assertEquals("pades", workflow.getFamily());
-        assertEquals(SignatureLevel.ARCHIVAL, workflow.getLevel());
+        assertEquals(SignatureLevel.TIMESTAMPED, workflow.getLevel());
         assertEquals(TimestampSourceType.INTERNAL, workflow.getTimestampSource().getType());
         assertEquals(original.getTimestampSource(), workflow.getTimestampSource());
         assertEquals(Boolean.TRUE, workflow.getRequireNonRepudiation());
@@ -134,7 +134,7 @@ class ContentSigningWorkflowDtoTest {
         String json = mapper.writeValueAsString(fullyConfiguredRequest());
 
         assertTrue(json.contains("\"family\":\"pades\""), json);
-        assertTrue(json.contains("\"level\":\"archival\""), json);
+        assertTrue(json.contains("\"level\":\"timestamped\""), json);
         assertFalse(json.contains("maxLevel"), json);
     }
 

@@ -8,10 +8,6 @@ import com.otilm.api.model.connector.signatures.contentsigning.common.ComputeDtb
 import com.otilm.api.model.connector.signatures.contentsigning.common.ComputeDtbsResponseDto;
 import com.otilm.api.model.connector.signatures.contentsigning.common.EmbedSignatureValueRequestDto;
 import com.otilm.api.model.connector.signatures.contentsigning.common.EmbedTimestampRequestDto;
-import com.otilm.api.model.connector.signatures.contentsigning.common.ExtendOperationStatusResponseDto;
-import com.otilm.api.model.connector.signatures.contentsigning.common.ExtendOperationTrackingRequestDto;
-import com.otilm.api.model.connector.signatures.contentsigning.common.ExtendToLevelRequestDto;
-import com.otilm.api.model.connector.signatures.contentsigning.common.ExtendToLevelResponseDto;
 import com.otilm.api.model.connector.signatures.contentsigning.common.SignedDocumentRequestDto;
 import com.otilm.api.model.connector.signatures.contentsigning.common.SignedDocumentResponseDto;
 import com.otilm.api.model.connector.signatures.contentsigning.common.TimestampImprintResponseDto;
@@ -85,19 +81,6 @@ class ContentSigningApiClientMqTest {
                         request, TimestampImprintResponseDto.class);
     }
 
-    /** Identical signature to the signature-timestamp imprint, so the route is the only thing separating them. */
-    @Test
-    void computeArchiveTimestampImprint_delegatesPostToItsOwnRoute() throws ConnectorException {
-        SignedDocumentRequestDto request = new SignedDocumentRequestDto();
-        proxyClient.syncResponse = new TimestampImprintResponseDto();
-
-        client.computeArchiveTimestampImprint(connector, request);
-
-        proxyClient
-                .assertCalled(connector, ContentSigningPaths.BASE + "/computeArchiveTimestampImprint", "POST", request,
-                        TimestampImprintResponseDto.class);
-    }
-
     @Test
     void embedSignatureTimestamp_delegatesPost() throws ConnectorException {
         EmbedTimestampRequestDto request = new EmbedTimestampRequestDto();
@@ -108,83 +91,6 @@ class ContentSigningApiClientMqTest {
         proxyClient
                 .assertCalled(connector, ContentSigningPaths.BASE + "/embedSignatureTimestamp", "POST", request,
                         SignedDocumentResponseDto.class);
-    }
-
-    /**
-     * Shares its signature with {@code embedSignatureTimestamp}; only the route separates TIMESTAMPED from ARCHIVAL.
-     */
-    @Test
-    void embedArchiveTimestamp_delegatesPostToItsOwnRoute() throws ConnectorException {
-        EmbedTimestampRequestDto request = new EmbedTimestampRequestDto();
-        proxyClient.syncResponse = new SignedDocumentResponseDto();
-
-        client.embedArchiveTimestamp(connector, request);
-
-        proxyClient
-                .assertCalled(connector, ContentSigningPaths.BASE + "/embedArchiveTimestamp", "POST", request,
-                        SignedDocumentResponseDto.class);
-    }
-
-    @Test
-    void extendToLevel_delegatesPost() throws ConnectorException {
-        ExtendToLevelRequestDto request = new ExtendToLevelRequestDto();
-        proxyClient.syncResponse = new ExtendToLevelResponseDto();
-
-        client.extendToLevel(connector, request);
-
-        proxyClient
-                .assertCalled(connector, ContentSigningPaths.BASE + "/extendToLevel", "POST", request,
-                        ExtendToLevelResponseDto.class);
-    }
-
-    /** The body guarantee is the same on both transports, or a null body reaches Core from one of them only. */
-    @Test
-    void extendToLevel_rejectsAnEmptyBody() {
-        proxyClient.syncResponse = null;
-
-        Assertions
-                .assertThrows(ConnectorException.class,
-                        () -> client.extendToLevel(connector, new ExtendToLevelRequestDto()));
-    }
-
-    /** The MQ transport must draw the same 200/202 distinction as REST, or the two clients disagree on the wire. */
-    @Test
-    void extendToLevel_keepsAnAcceptedStatusDistinctFromAResult() throws ConnectorException {
-        proxyClient.syncResponse = new ExtendToLevelResponseDto();
-        proxyClient.syncStatus = HttpStatus.ACCEPTED;
-
-        ResponseEntity<ExtendToLevelResponseDto> result = client
-                .extendToLevel(connector, new ExtendToLevelRequestDto());
-
-        Assertions.assertEquals(HttpStatus.ACCEPTED, result.getStatusCode());
-    }
-
-    @Test
-    void getExtendToLevelStatus_delegatesToTheStatusCompanion() throws ConnectorException {
-        ExtendOperationTrackingRequestDto request = new ExtendOperationTrackingRequestDto();
-        proxyClient.syncResponse = new ExtendOperationStatusResponseDto();
-
-        client.getExtendToLevelStatus(connector, request);
-
-        proxyClient
-                .assertCalled(connector, ContentSigningPaths.BASE + "/extendToLevel/status", "POST", request,
-                        ExtendOperationStatusResponseDto.class);
-    }
-
-    /** Cancellation answers 204, so requiring a body here would turn a successful abort into a failure. */
-    @Test
-    void cancelExtendToLevel_delegatesAndToleratesAnAbsentBody() throws ConnectorException {
-        ExtendOperationTrackingRequestDto request = new ExtendOperationTrackingRequestDto();
-        proxyClient.syncResponse = null;
-
-        ResponseEntity<Void> response = client.cancelExtendToLevel(connector, request);
-
-        Assertions
-                .assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode(),
-                        "a proxy that reports 200 must still surface cancellation's contract status");
-        proxyClient
-                .assertCalled(connector, ContentSigningPaths.BASE + "/extendToLevel/cancel", "POST", request,
-                        Void.class);
     }
 
     /** An absent body is a non-conformant response, not an empty result, and must not reach the caller as null. */

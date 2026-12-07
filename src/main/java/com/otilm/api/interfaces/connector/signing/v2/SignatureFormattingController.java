@@ -32,13 +32,13 @@ import org.springframework.web.bind.annotation.RequestParam;
                 + "contentSigning feature flag on /v2/info. The connector serves its signing operations under the "
                 + "Content Signing v2 contract. The declaration route lists the families the connector serves, and "
                 + "every route that takes a family MUST reject any other well-formed family with 422 (errorCode "
-                + "`PARAMETER_UNSUPPORTED`).\n\nEach of the seven signature-level operations has an attribute schema "
-                + "per family, read from this contract's /{operation}/attributes route. The status and cancel routes "
-                + "of an asynchronous extension take the tracking handle alone. A schema lists profile attributes and "
-                + "request attributes. The platform collects those schemas when a Signing Profile is configured and "
-                + "replays the operator's values in formattingAttributes on every call; computeDtbs also receives the "
-                + "signing request's values in requestAttributes. When saving a signing profile, the platform sends "
-                + "the operator's values to validateProfile. The connector judges them there as a whole set.\n\nA "
+                + "`PARAMETER_UNSUPPORTED`).\n\nEach signature-level operation has an attribute schema per family, "
+                + "read from this contract's /{operation}/attributes route. A schema lists "
+                + "profile attributes and request attributes. The platform collects those schemas when a Signing "
+                + "Profile is configured and replays the operator's values in formattingAttributes on every call; "
+                + "computeDtbs also receives the signing request's values in requestAttributes. "
+                + "When saving a signing profile, the platform sends the operator's values to validateProfile. "
+                + "The connector judges them there as a whole set.\n\nA "
                 + "Signing Profile holds one flat set of attribute values, not one set per operation. The platform "
                 + "merges the schemas of every operation that profile can reach into a single set, keyed by attribute "
                 + "name. It sends that whole set to every operation. Which operations are reachable depends on the "
@@ -113,7 +113,9 @@ public interface SignatureFormattingController extends AuthProtectedConnectorCon
     @ApiResponses({
             @ApiResponse(responseCode = "200",
                     description = "Profile judged; `errors` lists its problems and is empty for a valid profile"),
-            @ApiResponse(responseCode = "400", description = "Request body cannot be read (errorCode BAD_REQUEST)",
+            @ApiResponse(responseCode = "400",
+                    description = "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON "
+                            + "and values outside the published enum values",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class))),
             @ApiResponse(responseCode = "422",

@@ -7,8 +7,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 /**
- * Request to embed a timestamp token the platform obtained, shared by the signature timestamp and the archive
- * timestamp.
+ * Request to embed a signature timestamp token the platform obtained.
  *
  * <p>
  * The token is always issued platform-side, against the timestamping profile the signing profile references, so the

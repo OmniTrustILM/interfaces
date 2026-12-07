@@ -12,14 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Pins the routes both clients dial against the routes {@link ContentSigningController} declares. Several operations
- * share a Java signature, so a client addressing the wrong one would satisfy any test that only checked the response.
- */
+/** Pins the routes both clients dial against the routes {@link ContentSigningController} declares. */
 class ContentSigningPathsTest {
-
-    /** {@code /extendToLevel/status} and {@code /extendToLevel/cancel}, which carry no operation code of their own. */
-    private static final int ENVELOPE_COMPANION_ROUTES = 2;
 
     @Test
     void theBasePathMatchesTheController() {
@@ -47,28 +41,6 @@ class ContentSigningPathsTest {
                 ContentSigningPaths.operation(SignatureFormattingOperation.COMPUTE_DTBS));
     }
 
-    /**
-     * The extension's status and cancel routes are envelope companions rather than ladder operations, so they have no
-     * enum code — but they are still routes both clients dial, so they are pinned here.
-     */
-    @Test
-    void theEnvelopeCompanionsExtendTheExtensionRoute() {
-        String extendToLevel = ContentSigningPaths.operation(SignatureFormattingOperation.EXTEND_TO_LEVEL);
-
-        assertEquals(extendToLevel + "/status", ContentSigningPaths.EXTEND_TO_LEVEL_STATUS);
-        assertEquals(extendToLevel + "/cancel", ContentSigningPaths.EXTEND_TO_LEVEL_CANCEL);
-
-        assertEquals(ContentSigningPaths.EXTEND_TO_LEVEL_STATUS, companionRoute("getExtendToLevelStatus"));
-        assertEquals(ContentSigningPaths.EXTEND_TO_LEVEL_CANCEL, companionRoute("cancelExtendToLevel"));
-    }
-
-    private static String companionRoute(String methodName) {
-        PostMapping mapping = controllerMethod(methodName).getAnnotation(PostMapping.class);
-
-        assertNotNull(mapping, "missing @PostMapping on " + methodName);
-        return ContentSigningPaths.BASE + mapping.path()[0];
-    }
-
     @Test
     void theControllerDeclaresNoRouteTheEnumDoesNotName() {
         long postRoutes = Arrays
@@ -76,8 +48,8 @@ class ContentSigningPathsTest {
                 .filter(m -> m.getAnnotation(PostMapping.class) != null)
                 .count();
 
-        assertEquals(SignatureFormattingOperation.values().length + ENVELOPE_COMPANION_ROUTES, postRoutes,
-                "the controller posts to a route outside the enum codes and the envelope companions");
+        assertEquals(SignatureFormattingOperation.values().length, postRoutes,
+                "the controller posts to a route outside the enum codes");
         assertTrue(postRoutes > 0);
     }
 

@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,44 +32,12 @@ class ContentSigningControllerContractTest {
 
     private static final String BASE_PATH = "/v2/signatureProvider/contentSigning";
 
-    /** The seven ladder operations, each of which owns an attribute companion and an enum code. */
+    /** The ladder operations, each of which owns an attribute companion and an enum code. */
     private static final Map<String, String> EXPECTED_OPERATION_PATHS = Map
             .ofEntries(Map.entry("computeDtbs", "/computeDtbs"),
                     Map.entry("embedSignatureValue", "/embedSignatureValue"),
                     Map.entry("computeSignatureTimestampImprint", "/computeSignatureTimestampImprint"),
-                    Map.entry("embedSignatureTimestamp", "/embedSignatureTimestamp"),
-                    Map.entry("computeArchiveTimestampImprint", "/computeArchiveTimestampImprint"),
-                    Map.entry("embedArchiveTimestamp", "/embedArchiveTimestamp"),
-                    Map.entry("extendToLevel", "/extendToLevel"));
-
-    /** The envelope companions of the one operation that carries a lifecycle. They are not ladder operations. */
-    private static final Map<String, String> EXPECTED_COMPANION_PATHS = Map
-            .of("getExtendToLevelStatus", "/extendToLevel/status", "cancelExtendToLevel", "/extendToLevel/cancel");
-
-    private static final Map<String, String> EXPECTED_POST_PATHS = allPostPaths();
-
-    /** Cancellation answers 204 with no body, so it is the one route that produces nothing. */
-    private static final Set<String> BODYLESS_RESPONSES = Set.of("cancelExtendToLevel");
-
-    /**
-     * The documented success of every operation that returns its result directly. Only the extension has a lifecycle,
-     * so only it may document a 202, and only cancellation answers 204.
-     */
-    private static final Map<String, String> EXPECTED_SUCCESS_CODES = expectedSuccessCodes();
-
-    private static Map<String, String> allPostPaths() {
-        Map<String, String> paths = new HashMap<>(EXPECTED_OPERATION_PATHS);
-        paths.putAll(EXPECTED_COMPANION_PATHS);
-        return Map.copyOf(paths);
-    }
-
-    private static Map<String, String> expectedSuccessCodes() {
-        Map<String, String> codes = new HashMap<>();
-        EXPECTED_OPERATION_PATHS.keySet().forEach(name -> codes.put(name, "200"));
-        codes.put("getExtendToLevelStatus", "200");
-        codes.put("cancelExtendToLevel", "204");
-        return Map.copyOf(codes);
-    }
+                    Map.entry("embedSignatureTimestamp", "/embedSignatureTimestamp"));
 
     /** The operation description is where a connector author learns who chooses the algorithm, so it is pinned. */
     @Test
@@ -150,55 +117,20 @@ class ContentSigningControllerContractTest {
         }
     }
 
-    /** A connector without ARCHIVAL answers the archive pair as it answers extendToLevel without LONG_TERM. */
+    /** The compute call refuses before a token is spent, and the embed call refuses a token that does not fit. */
     @Test
-    void theArchiveTimestampPairDocumentsTheUndeclaredLevel() {
-        for (String methodName : List.of("computeArchiveTimestampImprint", "embedArchiveTimestamp")) {
-            assertTrue(unprocessableEntry(methodName, "PARAMETER_UNSUPPORTED").contains("ARCHIVAL"),
-                    methodName + " does not refuse a family the connector declares no ARCHIVAL level for");
+    void theSignatureTimestampPairRefusesASignatureThatCannotHoldItsTimestamp() {
+        for (String methodName : List.of("computeSignatureTimestampImprint", "embedSignatureTimestamp")) {
+            assertTrue(unprocessableEntry(methodName, "SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED").contains("placement"),
+                    methodName + " does not document SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED as a 422 code");
         }
-    }
-
-    @Test
-    void theArchiveTimestampPairRefusesADocumentBelowLongTerm() {
-        for (String methodName : List.of("computeArchiveTimestampImprint", "embedArchiveTimestamp")) {
-            assertTrue(unprocessableEntry(methodName, "SIGNATURE_LEVEL_NOT_REACHED").contains("LONG_TERM"),
-                    methodName + " does not refuse a document below LONG_TERM level");
-        }
-    }
-
-    @Test
-    void extendToLevelRefusesADocumentBelowTimestamped() {
-        assertTrue(unprocessableEntry("extendToLevel", "SIGNATURE_LEVEL_NOT_REACHED").contains("TIMESTAMPED"),
-                "extendToLevel does not refuse a document below TIMESTAMPED level");
     }
 
     /** A token over a foreign imprint means the document drifted after its compute step. */
     @Test
-    void theTimestampEmbedsRefuseATokenOverAnotherImprintAsDrift() {
-        for (String methodName : List.of("embedSignatureTimestamp", "embedArchiveTimestamp")) {
-            assertTrue(unprocessableEntry(methodName, "CONTEXT_MISMATCH").contains("imprint"),
-                    methodName + " does not refuse a token issued over another imprint as CONTEXT_MISMATCH");
-        }
-    }
-
-    @Test
-    void extendToLevelTellsAFailingSourceFromUnobtainableMaterial() {
-        assertTrue(unprocessableEntry("extendToLevel", "VALIDATION_MATERIAL_UNAVAILABLE").contains("revocation"),
-                "extendToLevel does not document unobtainable revocation data as a 422 code");
-        assertTrue(responseDescription("extendToLevel", "502").contains("`UPSTREAM_ERROR`"),
-                "extendToLevel does not document a failing source as UPSTREAM_ERROR");
-        assertTrue(responseDescription("extendToLevel", "504").contains("`GATEWAY_TIMEOUT`"),
-                "extendToLevel does not document a silent source as GATEWAY_TIMEOUT");
-    }
-
-    /** Only an extension after the archive pair embeds the new archive timestamp's own validation material. */
-    @Test
-    void theArchivalLadderEndsWithAnExtension() {
-        assertTrue(operationDescription("embedArchiveTimestamp").contains("extendToLevel"),
-                "embedArchiveTimestamp does not say where the new timestamp's validation material comes from");
-        assertTrue(operationDescription("extendToLevel").contains("To renew an ARCHIVAL signature"),
-                "extendToLevel does not define how an ARCHIVAL signature is renewed");
+    void theTimestampEmbedRefusesATokenOverAnotherImprintAsDrift() {
+        assertTrue(unprocessableEntry("embedSignatureTimestamp", "CONTEXT_MISMATCH").contains("imprint"),
+                "embedSignatureTimestamp does not refuse a token issued over another imprint as CONTEXT_MISMATCH");
     }
 
     /** The body reads a malformed family code as a string, so bean validation refuses it as a field rule. */
@@ -209,14 +141,6 @@ class ContentSigningControllerContractTest {
                     methodName + " documents a malformed family as an unreadable body");
             assertTrue(unprocessableDescription(methodName).contains("malformed family"),
                     methodName + " does not document a malformed family as a field rule");
-        }
-    }
-
-    @Test
-    void theTrackingRoutesReadOnlyTheHandle() {
-        for (String methodName : EXPECTED_COMPANION_PATHS.keySet()) {
-            assertFalse(unprocessableDescription(methodName).contains("family"),
-                    methodName + " documents a family rule on a route that reads only the tracking handle");
         }
     }
 
@@ -256,7 +180,7 @@ class ContentSigningControllerContractTest {
 
     @Test
     void everyOperationIsMappedToItsExpectedPath() {
-        for (Map.Entry<String, String> expected : EXPECTED_POST_PATHS.entrySet()) {
+        for (Map.Entry<String, String> expected : EXPECTED_OPERATION_PATHS.entrySet()) {
             PostMapping mapping = method(expected.getKey()).getAnnotation(PostMapping.class);
             assertNotNull(mapping, "missing @PostMapping on " + expected.getKey());
             assertArrayEquals(new String[]{expected.getValue()}, mapping.path(), expected.getKey());
@@ -265,21 +189,14 @@ class ContentSigningControllerContractTest {
 
     @Test
     void everyOperationSpeaksJson() {
-        for (String name : EXPECTED_POST_PATHS.keySet()) {
+        for (String name : EXPECTED_OPERATION_PATHS.keySet()) {
             PostMapping mapping = method(name).getAnnotation(PostMapping.class);
             assertArrayEquals(new String[]{MediaType.APPLICATION_JSON_VALUE}, mapping.consumes(), name + " consumes");
-            String[] expectedProduces = BODYLESS_RESPONSES.contains(name)
-                    ? new String[]{}
-                    : new String[]{MediaType.APPLICATION_JSON_VALUE};
-            assertArrayEquals(expectedProduces, mapping.produces(), name + " produces");
+            assertArrayEquals(new String[]{MediaType.APPLICATION_JSON_VALUE}, mapping.produces(), name + " produces");
         }
     }
 
-    /**
-     * Every operation returns its result directly, so every documented success is a plain 200 with a body — except
-     * cancellation, which has nothing to return. A 202 anywhere but the extension would mean an operation had quietly
-     * acquired a lifecycle.
-     */
+    /** Every operation returns its result directly, so every documented success is a plain 200 with a body. */
     @Test
     void everyOperationAnswersSynchronously() {
         for (Method m : ContentSigningController.class.getDeclaredMethods()) {
@@ -289,33 +206,19 @@ class ContentSigningControllerContractTest {
                     .filter(code -> code.startsWith("2"))
                     .toList();
             assertTrue(!documented.isEmpty(), "no 2xx documented on " + m.getName());
-            assertEquals(EXPECTED_SUCCESS_CODES.get(m.getName()), documented.get(0),
-                    m.getName() + " documents an unexpected primary success code");
+            assertEquals(List.of("200"), documented, m.getName() + " documents an unexpected success code");
 
             ResponseStatus status = m.getAnnotation(ResponseStatus.class);
             if (status != null) {
-                assertEquals(HttpStatus.valueOf(Integer.parseInt(EXPECTED_SUCCESS_CODES.get(m.getName()))),
-                        status.value(),
+                assertEquals(HttpStatus.OK, status.value(),
                         m.getName() + " declares a @ResponseStatus that contradicts its documented success code");
             }
         }
     }
 
-    /** The extension is the only operation allowed to promise a later answer, and only ever as a second option. */
-    @Test
-    void onlyTheExtensionDocumentsAnAsynchronousAccept() {
-        for (Method m : ContentSigningController.class.getDeclaredMethods()) {
-            boolean documents202 = Arrays
-                    .stream(m.getAnnotation(ApiResponses.class).value())
-                    .anyMatch(response -> "202".equals(response.responseCode()));
-            assertEquals("extendToLevel".equals(m.getName()), documents202,
-                    m.getName() + " disagrees with the contract on whether it may answer 202");
-        }
-    }
-
     @Test
     void theContractDeclaresExactlyTheExpectedOperations() {
-        assertEquals(EXPECTED_POST_PATHS.size(), ContentSigningController.class.getDeclaredMethods().length,
+        assertEquals(EXPECTED_OPERATION_PATHS.size(), ContentSigningController.class.getDeclaredMethods().length,
                 "ContentSigningController declares operations this test does not pin");
     }
 
@@ -334,7 +237,7 @@ class ContentSigningControllerContractTest {
     /** One body shape serves every family code. */
     @Test
     void everyOperationTakesAConcreteRequest() {
-        for (String name : EXPECTED_POST_PATHS.keySet()) {
+        for (String name : EXPECTED_OPERATION_PATHS.keySet()) {
             Class<?> body = method(name).getParameterTypes()[0];
             assertFalse(Modifier.isAbstract(body.getModifiers()),
                     name + " takes " + body.getSimpleName() + ", which is abstract");
@@ -352,7 +255,7 @@ class ContentSigningControllerContractTest {
     @Test
     void everyDeclaredMethodIsPinnedByName() {
         for (Method m : ContentSigningController.class.getDeclaredMethods()) {
-            assertTrue(EXPECTED_POST_PATHS.containsKey(m.getName()), "unpinned method " + m.getName());
+            assertTrue(EXPECTED_OPERATION_PATHS.containsKey(m.getName()), "unpinned method " + m.getName());
         }
     }
 }

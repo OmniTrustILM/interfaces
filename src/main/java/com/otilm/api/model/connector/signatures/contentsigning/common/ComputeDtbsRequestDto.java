@@ -2,6 +2,7 @@ package com.otilm.api.model.connector.signatures.contentsigning.common;
 
 import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
+import com.otilm.api.model.common.signature.SignatureLevel;
 import com.otilm.api.model.connector.signatures.formatting.v2.SignatureFormattingRequestDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -47,6 +48,13 @@ public class ComputeDtbsRequestDto extends SignatureFormattingRequestDto {
             + "PARAMETER_UNSUPPORTED, naming the algorithms it does support.",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private SignatureAlgorithm signatureAlgorithm;
+
+    @NotNull(message = "targetLevel is required")
+    @Schema(description = "Level the signing run is to reach, which is the signing profile's level. The connector "
+            + "must prepare the signature for it, such as by reserving room for the signature's timestamp token, and "
+            + "must refuse a level the family's declaration does not list (errorCode `PARAMETER_UNSUPPORTED`).",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    private SignatureLevel targetLevel;
 
     @ToString.Exclude
     @Schema(description = "Values the signing request sets for request attributes, each allowed by the Signing "

@@ -8,10 +8,6 @@ import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
 import com.otilm.api.model.common.enums.cryptography.DigestAlgorithm;
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
 import com.otilm.api.model.common.signature.SignatureLevel;
-import com.otilm.api.model.connector.common.v2.OperationExecutionMode;
-import com.otilm.api.model.connector.common.v2.OperationStatus;
-import com.otilm.api.model.connector.common.v2.validation.AsynchronousResponse;
-import com.otilm.api.model.connector.common.v2.validation.SynchronousResponse;
 import com.otilm.api.model.connector.signatures.formatting.v2.SignatureFormattingRequestDto;
 import com.otilm.api.model.connector.signatures.formatting.v2.ValidateSigningProfileRequestDto;
 import com.otilm.api.testsupport.ValidatorFixture;
@@ -56,6 +52,7 @@ class ContentSigningDtoTest {
         assertTrue(paths.contains("signerCertificateChain"), paths.toString());
         assertTrue(paths.contains("signingTime"), paths.toString());
         assertTrue(paths.contains("signatureAlgorithm"), paths.toString());
+        assertTrue(paths.contains("targetLevel"), paths.toString());
         assertTrue(paths.contains("formattingAttributes"), paths.toString());
     }
 
@@ -256,189 +253,6 @@ class ContentSigningDtoTest {
         assertTrue(paths(VALIDATOR.validate(new EmbedTimestampRequestDto())).contains("signedDocument"));
     }
 
-    /** Each required field is reported on its own path, so an empty request names all three rather than the first. */
-    @Test
-    void extendToLevelRequiresItsChainAndTarget() {
-        Set<String> paths = paths(VALIDATOR.validate(new ExtendToLevelRequestDto()));
-
-        assertTrue(paths.contains("certificateChain"), paths.toString());
-        assertTrue(paths.contains("targetLevel"), paths.toString());
-        assertTrue(paths.contains("executionMode"), paths.toString());
-    }
-
-    /**
-     * Both lists must be present even when empty. An absent list would let a connector read "nothing was resolved" as
-     * "nobody looked", which are different situations.
-     */
-    @Test
-    void extendToLevelRequiresEveryListOfItsChain() {
-        ExtendToLevelRequestDto dto = new ExtendToLevelRequestDto();
-        dto.setCertificateChain(new CertificateChainDto());
-
-        Set<String> paths = paths(VALIDATOR.validate(dto));
-
-        assertTrue(paths.contains("certificateChain.certificates"), paths.toString());
-        assertTrue(paths.contains("certificateChain.trustAnchors"), paths.toString());
-    }
-
-    @Test
-    void extendToLevelAcceptsEmptyChainLists() {
-        assertTrue(VALIDATOR.validate(validExtendToLevel()).isEmpty());
-    }
-
-    /**
-     * The anchor designation may legitimately be empty, in which case every certificate is untrusted. That must be an
-     * ordinary accepted request rather than something a connector has to special-case.
-     */
-    @Test
-    void extendToLevelAcceptsAnUndesignatedAnchorSlot() {
-        ExtendToLevelRequestDto dto = validExtendToLevel();
-        dto.getCertificateChain().setCertificates(List.of(new byte[]{1, 1, 1}));
-
-        assertTrue(VALIDATOR.validate(dto).isEmpty());
-    }
-
-    /** The pre-fetched set is the reserved supply-side seam, so omitting it must stay valid. */
-    @Test
-    void extendToLevelAcceptsAnAbsentPrefetchedMaterialSet() {
-        ExtendToLevelRequestDto dto = validExtendToLevel();
-        dto.setPrefetchedMaterial(null);
-
-        assertTrue(VALIDATOR.validate(dto).isEmpty());
-    }
-
-    /** Supplying the set at all commits to supplying all of it, for the same reason the chain lists are required. */
-    @Test
-    void extendToLevelRequiresEveryListOfASuppliedPrefetchedMaterialSet() {
-        ExtendToLevelRequestDto dto = validExtendToLevel();
-        dto.setPrefetchedMaterial(new ValidationMaterialDto());
-
-        Set<String> paths = paths(VALIDATOR.validate(dto));
-
-        assertTrue(paths.contains("prefetchedMaterial.certificates"), paths.toString());
-        assertTrue(paths.contains("prefetchedMaterial.crls"), paths.toString());
-        assertTrue(paths.contains("prefetchedMaterial.ocspResponses"), paths.toString());
-    }
-
-    @Test
-    void theChainRoundTripsThroughTheWire() throws Exception {
-        ExtendToLevelRequestDto dto = validExtendToLevel();
-        dto.getCertificateChain().setCertificates(List.of(new byte[]{1, 1, 1}));
-        dto.getCertificateChain().setTrustAnchors(List.of(new byte[]{2, 2, 2}));
-
-        String json = mapper.writeValueAsString(dto);
-        ExtendToLevelRequestDto deserialized = mapper.readValue(json, ExtendToLevelRequestDto.class);
-
-        assertTrue(json.contains("\"certificateChain\""), json);
-        assertTrue(json.contains("\"targetLevel\":\"long_term\""), json);
-        assertArrayEquals(new byte[]{2, 2, 2}, deserialized.getCertificateChain().getTrustAnchors().get(0));
-        assertArrayEquals(new byte[]{1, 1, 1}, deserialized.getCertificateChain().getCertificates().get(0));
-        assertEquals(SignatureLevel.LONG_TERM, deserialized.getTargetLevel());
-    }
-
-    /**
-     * The manifest is the platform's account of traffic it did not make itself, so a synchronous response must carry it
-     * even when there was nothing to fetch.
-     */
-    @Test
-    void aSynchronousExtendToLevelResponseCarriesItsDocumentAndManifest() {
-        ExtendToLevelResponseDto dto = new ExtendToLevelResponseDto();
-
-        Set<String> paths = paths(VALIDATOR.validate(dto, SynchronousResponse.class));
-
-        assertTrue(paths.contains("extendedDocument"), paths.toString());
-        assertTrue(paths.contains("fetchManifest"), paths.toString());
-    }
-
-    /** Every response that returns a document names its media type, so no caller carries one over from a prior step. */
-    @Test
-    void aSynchronousExtendToLevelResponseNamesTheMediaTypeOfItsDocument() {
-        ExtendToLevelResponseDto dto = new ExtendToLevelResponseDto();
-        dto.setExtendedDocument(new byte[]{1, 2, 3});
-        dto.setMediaType(" ");
-        dto.setFetchManifest(List.of());
-
-        assertTrue(paths(VALIDATOR.validate(dto, SynchronousResponse.class)).contains("mediaType"));
-    }
-
-    @Test
-    void aSynchronousExtendToLevelResponseAcceptsAnEmptyManifest() {
-        ExtendToLevelResponseDto dto = new ExtendToLevelResponseDto();
-        dto.setExtendedDocument(new byte[]{1, 2, 3});
-        dto.setMediaType("application/pdf");
-        dto.setFetchManifest(List.of());
-
-        assertTrue(VALIDATOR.validate(dto, SynchronousResponse.class).isEmpty());
-    }
-
-    /** A 202 promises a later result, so returning one now would contradict the handle it is returned with. */
-    @Test
-    void anAsynchronousExtendToLevelResponseCarriesOnlyItsHandle() {
-        ExtendToLevelResponseDto dto = new ExtendToLevelResponseDto();
-        dto.setExtendedDocument(new byte[]{1, 2, 3});
-        dto.setMediaType("application/pdf");
-        dto.setFetchManifest(List.of());
-
-        Set<String> paths = paths(VALIDATOR.validate(dto, AsynchronousResponse.class));
-
-        assertTrue(paths.contains("extendedDocument"), paths.toString());
-        assertTrue(paths.contains("mediaType"), paths.toString());
-        assertTrue(paths.contains("fetchManifest"), paths.toString());
-        assertTrue(paths.contains("extendOperationMeta"), paths.toString());
-    }
-
-    @Test
-    void theFetchManifestRoundTripsThroughTheWire() throws Exception {
-        FetchedArtifactDto artifact = new FetchedArtifactDto();
-        artifact.setSourceUrl("http://crl.example.com/issuing-ca.crl");
-        artifact.setKind(FetchedArtifactKind.CRL);
-        artifact.setSha256(SHA256_DIGEST);
-        artifact.setFetchedAt(OffsetDateTime.parse("2026-08-15T10:15:30Z"));
-        ExtendToLevelResponseDto original = new ExtendToLevelResponseDto();
-        original.setExtendedDocument(new byte[]{1, 2, 3});
-        original.setFetchManifest(List.of(artifact));
-
-        String json = mapper.writeValueAsString(original);
-        ExtendToLevelResponseDto deserialized = mapper.readValue(json, ExtendToLevelResponseDto.class);
-
-        assertTrue(json.contains("\"kind\":\"crl\""), json);
-        assertEquals(FetchedArtifactKind.CRL, deserialized.getFetchManifest().get(0).getKind());
-        assertEquals(artifact.getFetchedAt(), deserialized.getFetchManifest().get(0).getFetchedAt());
-    }
-
-    /** A handle the connector never minted cannot identify anything, so an empty one must be rejected. */
-    @Test
-    void extendOperationTrackingRequestRequiresItsHandle() {
-        assertTrue(paths(VALIDATOR.validate(new ExtendOperationTrackingRequestDto())).contains("operationMeta"));
-    }
-
-    private static ExtendToLevelRequestDto validExtendToLevel() {
-        ExtendToLevelRequestDto dto = new ExtendToLevelRequestDto();
-        dto.setFamily("cades");
-        dto.setFormattingAttributes(List.of());
-        dto.setSignedDocument(new byte[]{1, 2, 3});
-        dto.setTargetLevel(SignatureLevel.LONG_TERM);
-        dto.setExecutionMode(OperationExecutionMode.SYNCHRONOUS);
-        dto.setCertificateChain(emptyChain());
-        dto.setPrefetchedMaterial(emptyValidationMaterial());
-        return dto;
-    }
-
-    private static CertificateChainDto emptyChain() {
-        CertificateChainDto chain = new CertificateChainDto();
-        chain.setCertificates(List.of());
-        chain.setTrustAnchors(List.of());
-        return chain;
-    }
-
-    private static ValidationMaterialDto emptyValidationMaterial() {
-        ValidationMaterialDto material = new ValidationMaterialDto();
-        material.setCertificates(List.of());
-        material.setCrls(List.of());
-        material.setOcspResponses(List.of());
-        return material;
-    }
-
     @Test
     void computeDtbsResponseCarriesBothHalvesOfThePair() throws Exception {
         ComputeDtbsResponseDto original = new ComputeDtbsResponseDto();
@@ -567,8 +381,7 @@ class ContentSigningDtoTest {
 
         for (SignatureFormattingRequestDto dto : List
                 .of(new ComputeDtbsRequestDto(), new EmbedSignatureValueRequestDto(), new SignedDocumentRequestDto(),
-                        new EmbedTimestampRequestDto(), new ExtendToLevelRequestDto(),
-                        new ValidateSigningProfileRequestDto())) {
+                        new EmbedTimestampRequestDto(), new ValidateSigningProfileRequestDto())) {
             dto.setFormattingAttributes(List.of(attribute));
 
             String rendered = dto.toString();
@@ -589,122 +402,7 @@ class ContentSigningDtoTest {
         assertTrue(paths(VALIDATOR.validate(new ComputeDtbsRequestDto())).contains("family"));
         assertTrue(paths(VALIDATOR.validate(new EmbedSignatureValueRequestDto())).contains("family"));
         assertTrue(paths(VALIDATOR.validate(new SignedDocumentRequestDto())).contains("family"));
-        assertTrue(paths(VALIDATOR.validate(new ExtendToLevelRequestDto())).contains("family"));
         assertTrue(paths(VALIDATOR.validate(new ValidateSigningProfileRequestDto())).contains("family"));
-    }
-
-    /**
-     * An empty manifest is a distinct claim from an absent one — "the connector looked and found nothing to fetch"
-     * rather than "the connector did not look" — so the inclusion rule must not collapse the two.
-     */
-    @Test
-    void aSynchronousResultKeepsItsEmptyFetchManifest() throws Exception {
-        ExtendToLevelResponseDto dto = new ExtendToLevelResponseDto();
-        dto.setExtendedDocument(new byte[]{1, 2, 3});
-        dto.setFetchManifest(List.of());
-
-        assertTrue(mapper.readTree(mapper.writeValueAsString(dto)).has("fetchManifest"));
-    }
-
-    /** A 200 carries no tracking handle, so the asynchronous-only property still stays off the wire. */
-    @Test
-    void aSynchronousResultOmitsTheTrackingHandle() throws Exception {
-        ExtendToLevelResponseDto dto = new ExtendToLevelResponseDto();
-        dto.setExtendedDocument(new byte[]{1, 2, 3});
-        dto.setFetchManifest(List.of());
-
-        assertFalse(mapper.readTree(mapper.writeValueAsString(dto)).has("extendOperationMeta"));
-    }
-
-    /** A completed poll makes the same claim as a synchronous result, so it keeps an empty manifest too. */
-    @Test
-    void aCompletedPollKeepsItsEmptyFetchManifest() throws Exception {
-        ExtendOperationStatusResponseDto dto = new ExtendOperationStatusResponseDto();
-        dto.setStatus(OperationStatus.COMPLETED);
-        dto.setExtendedDocument(new byte[]{1, 2, 3});
-        dto.setFetchManifest(List.of());
-
-        assertTrue(mapper.readTree(mapper.writeValueAsString(dto)).has("fetchManifest"));
-    }
-
-    /** A terminal success with nothing in it leaves a poller with no result to act on. */
-    @Test
-    void aCompletedPollMustCarryItsResult() {
-        ExtendOperationStatusResponseDto dto = new ExtendOperationStatusResponseDto();
-        dto.setStatus(OperationStatus.COMPLETED);
-
-        assertTrue(paths(VALIDATOR.validate(dto)).contains("resultConsistentWithStatus"));
-    }
-
-    @Test
-    void aCompletedPollNamesTheMediaTypeOfItsDocument() {
-        ExtendOperationStatusResponseDto dto = new ExtendOperationStatusResponseDto();
-        dto.setStatus(OperationStatus.COMPLETED);
-        dto.setExtendedDocument(new byte[]{1, 2, 3});
-        dto.setFetchManifest(List.of());
-
-        assertTrue(paths(VALIDATOR.validate(dto)).contains("resultConsistentWithStatus"));
-    }
-
-    /** A failed run has to say why, or the poller learns only that something went wrong. */
-    @Test
-    void aFailedPollMustCarryItsReason() {
-        ExtendOperationStatusResponseDto dto = new ExtendOperationStatusResponseDto();
-        dto.setStatus(OperationStatus.FAILED);
-
-        assertTrue(paths(VALIDATOR.validate(dto)).contains("resultConsistentWithStatus"));
-    }
-
-    /** A result attached to a run still in flight contradicts the status it is attached to. */
-    @Test
-    void anInProgressPollCarriesNoResult() {
-        ExtendOperationStatusResponseDto dto = new ExtendOperationStatusResponseDto();
-        dto.setStatus(OperationStatus.IN_PROGRESS);
-        dto.setExtendedDocument(new byte[]{1, 2, 3});
-
-        assertTrue(paths(VALIDATOR.validate(dto)).contains("resultConsistentWithStatus"));
-    }
-
-    @Test
-    void aConsistentTerminalPollIsAccepted() {
-        ExtendOperationStatusResponseDto completed = new ExtendOperationStatusResponseDto();
-        completed.setStatus(OperationStatus.COMPLETED);
-        completed.setExtendedDocument(new byte[]{1, 2, 3});
-        completed.setMediaType("application/pdf");
-        completed.setFetchManifest(List.of());
-
-        ExtendOperationStatusResponseDto cancelled = new ExtendOperationStatusResponseDto();
-        cancelled.setStatus(OperationStatus.CANCELLED);
-        cancelled.setReason("cancelled by the operator");
-
-        assertFalse(paths(VALIDATOR.validate(completed)).contains("resultConsistentWithStatus"));
-        assertFalse(paths(VALIDATOR.validate(cancelled)).contains("resultConsistentWithStatus"));
-    }
-
-    /** The imprint and embed pair reaches TIMESTAMPED and ARCHIVAL; this operation serves LONG_TERM alone. */
-    @Test
-    void extendToLevelRefusesALevelItDoesNotServe() {
-        ExtendToLevelRequestDto dto = new ExtendToLevelRequestDto();
-        dto.setTargetLevel(SignatureLevel.ARCHIVAL);
-
-        assertTrue(paths(VALIDATOR.validate(dto)).contains("targetLevelServedByThisOperation"));
-    }
-
-    @Test
-    void extendToLevelAcceptsLongTerm() {
-        ExtendToLevelRequestDto dto = new ExtendToLevelRequestDto();
-        dto.setTargetLevel(SignatureLevel.LONG_TERM);
-
-        assertFalse(paths(VALIDATOR.validate(dto)).contains("targetLevelServedByThisOperation"));
-    }
-
-    /** The manifest entry identifies exact bytes, so a digest of the wrong width identifies nothing. */
-    @Test
-    void aFetchedArtifactDigestMustBeThirtyTwoBytes() {
-        FetchedArtifactDto artifact = new FetchedArtifactDto();
-        artifact.setSha256(new byte[]{1});
-
-        assertTrue(paths(VALIDATOR.validate(artifact)).contains("digestSha256Sized"));
     }
 
     private static ComputeDtbsRequestDto validComputeDtbs() {
@@ -715,6 +413,7 @@ class ContentSigningDtoTest {
         dto.setSignerCertificateChain(List.of(new byte[]{4, 5, 6}));
         dto.setSigningTime(OffsetDateTime.parse("2026-08-11T09:30:00Z"));
         dto.setSignatureAlgorithm(SignatureAlgorithm.SHA256_WITH_RSA);
+        dto.setTargetLevel(SignatureLevel.SIGNED);
         dto.setDocument(new InlineDocumentTransferDto(new byte[]{1, 2, 3}));
         return dto;
     }

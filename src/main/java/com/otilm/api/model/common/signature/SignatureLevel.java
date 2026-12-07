@@ -9,26 +9,21 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Arrays;
 
 /**
- * The rung a signature has reached on the level ladder, named by what the rung adds rather than by any one format's
- * letters. Values are declared lowest to highest, so they compare directly as a ceiling, and every rung contains the
- * one below it.
+ * A rung on the signature level ladder, named by what the rung adds rather than by any one format's letters. Values are
+ * declared lowest to highest, so they compare directly as a ceiling, and every rung contains the one below it.
  *
  * <p>
  * A formatting connector declares the name its family gives each rung. The platform shows that name wherever an
  * operator configures or reads a profile.
  * </p>
  */
-@Schema(enumAsRef = true,
-        description = "Level a signature has reached, ordered from SIGNED up to ARCHIVAL with each level containing "
-                + "the one before it")
+@Schema(enumAsRef = true, description = "Signature level, ordered from SIGNED up to TIMESTAMPED with each level "
+        + "containing the one before it")
 public enum SignatureLevel implements IPlatformEnum {
 
     SIGNED(Codes.SIGNED, "Signed", "A baseline signature"),
     TIMESTAMPED(Codes.TIMESTAMPED, "Timestamped",
-            "A signature timestamp proves the signature existed at a point in time"),
-    LONG_TERM(Codes.LONG_TERM, "Long Term",
-            "Embedded validation material, so the signature validates offline without the issuers"),
-    ARCHIVAL(Codes.ARCHIVAL, "Archival", "An archive timestamp extends validity past the algorithms' lifetime");
+            "A signature timestamp proves the signature existed at a point in time");
 
     public static class Codes {
 
@@ -37,8 +32,6 @@ public enum SignatureLevel implements IPlatformEnum {
 
         public static final String SIGNED = "signed";
         public static final String TIMESTAMPED = "timestamped";
-        public static final String LONG_TERM = "long_term";
-        public static final String ARCHIVAL = "archival";
     }
 
     private static final SignatureLevel[] VALUES;
