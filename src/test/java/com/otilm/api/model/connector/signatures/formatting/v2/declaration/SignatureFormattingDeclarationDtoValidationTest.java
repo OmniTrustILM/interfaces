@@ -110,14 +110,22 @@ class SignatureFormattingDeclarationDtoValidationTest {
         assertEquals(List.of("families[0].label: must not be blank"), violations(declarationOf(unlabelled)));
     }
 
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(strings = {"", " "})
-    void aLevelWithoutANameIsInvalid(String missingName) {
+    @Test
+    void aLevelWithoutANameIsValid() {
         SignatureFamilyDeclarationDto unnamedLevel = mrtd();
-        unnamedLevel.getLevels().getFirst().setName(missingName);
+        unnamedLevel.getLevels().getFirst().setName(null);
 
-        assertEquals(List.of("families[0].levels[0].name: must not be blank"), violations(declarationOf(unnamedLevel)));
+        assertEquals(List.of(), violations(declarationOf(unnamedLevel)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "\u2003"})
+    void aBlankLevelNameIsInvalid(String blankName) {
+        SignatureFamilyDeclarationDto blankLevel = mrtd();
+        blankLevel.getLevels().getFirst().setName(blankName);
+
+        assertEquals(List.of("families[0].levels[0].name: must not be blank when present"),
+                violations(declarationOf(blankLevel)));
     }
 
     @ParameterizedTest

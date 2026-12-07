@@ -12,11 +12,6 @@ import java.util.Arrays;
  * The rung a signature has reached on the level ladder, named by what the rung adds rather than by any one format's
  * letters. Values are declared lowest to highest, so they compare directly as a ceiling, and every rung contains the
  * one below it.
- *
- * <p>
- * A formatting connector declares the name its family gives each rung. The platform shows that name wherever an
- * operator configures or reads a profile.
- * </p>
  */
 @Schema(enumAsRef = true,
         description = "Level a signature has reached, ordered from SIGNED up to ARCHIVAL with each level containing "
