@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ReservedAttributeGroupsTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"__", "__requestAttributes", "__x"})
+    @ValueSource(strings = {"__", "__signingRequestAttributes", "__x"})
     void aGroupStartingWithThePrefixIsReserved(String group) {
         // when
         boolean reserved = ReservedAttributeGroups.isReserved(group);

@@ -34,22 +34,23 @@ import org.springframework.web.bind.annotation.RequestParam;
                 + "every route that takes a family MUST reject any other well-formed family with 422 (errorCode "
                 + "`PARAMETER_UNSUPPORTED`).\n\nEach of the seven signature-level operations has an attribute schema "
                 + "per family, read from this contract's /{operation}/attributes route. The status and cancel routes "
-                + "of an asynchronous extension take the tracking handle alone. A schema lists profile attributes and "
-                + "request attributes. The platform collects those schemas when a Signing Profile is configured and "
-                + "replays the operator's values in formattingAttributes on every call; computeDtbs also receives the "
-                + "signing request's values in requestAttributes. When saving a signing profile, the platform sends "
-                + "the operator's values to validateProfile. The connector judges them there as a whole set.\n\nA "
-                + "Signing Profile holds one flat set of attribute values, not one set per operation. The platform "
-                + "merges the schemas of every operation that profile can reach into a single set, keyed by attribute "
-                + "name. It sends that whole set to every operation. Which operations are reachable depends on the "
-                + "level the profile is configured up to.\n\nTwo consequences bind a connector. First, an operation "
-                + "MUST ignore any name in formattingAttributes that its own schema does not declare, rather than "
-                + "rejecting it: that name belongs to a sibling operation. The platform has already refused, at "
-                + "profile save, any name no reachable operation declares. Second, an attribute declared by more than "
-                + "one operation MUST carry an identical definition in every schema that lists it. The operator "
-                + "configures it once, and both operations receive that one value. For compute/embed twins that is the "
-                + "point rather than a limitation. An imprint computed under one digest algorithm must be embedded "
-                + "expecting the same one, and a single shared attribute makes that true by construction.")
+                + "of an asynchronous extension take the tracking handle alone. A schema lists signing profile "
+                + "attributes and signing request attributes. The platform collects those schemas when a Signing "
+                + "Profile is configured and replays the operator's values in formattingAttributes on every call; "
+                + "computeDtbs also receives the signing request's values in signingRequestAttributes. When saving a "
+                + "signing profile, the platform sends the operator's values to validateProfile. The connector judges "
+                + "them there as a whole set.\n\nA Signing Profile holds one flat set of attribute values, not one set "
+                + "per operation. The platform merges the schemas of every operation that profile can reach into a "
+                + "single set, keyed by attribute name. It sends that whole set to every operation. Which operations "
+                + "are reachable depends on the level the profile is configured up to.\n\nTwo consequences bind a "
+                + "connector. First, an operation MUST ignore any name in formattingAttributes that its own schema "
+                + "does not declare, rather than rejecting it: that name belongs to a sibling operation. The platform "
+                + "has already refused, at profile save, any name no reachable operation declares. Second, an "
+                + "attribute declared by more than one operation MUST carry an identical definition in every schema "
+                + "that lists it. The operator configures it once, and both operations receive that one value. For "
+                + "compute/embed twins that is the point rather than a limitation. An imprint computed under one "
+                + "digest algorithm must be embedded expecting the same one, and a single shared attribute makes that "
+                + "true by construction.")
 public interface SignatureFormattingController extends AuthProtectedConnectorController {
 
     @Operation(summary = "Get the formatting declaration",
@@ -65,15 +66,16 @@ public interface SignatureFormattingController extends AuthProtectedConnectorCon
 
     @Operation(summary = "List the attributes configuring an operation",
             description = "Returns the attribute definitions configuring how this connector performs the named "
-                    + "operation for the given family, split into profile attributes and request attributes. The "
-                    + "operator alone sets a profile attribute on the Signing Profile; a signing request may override "
-                    + "a request attribute's profile value where the profile allows it. Only computeDtbs lists request "
-                    + "attributes; every other operation returns an empty `requestAttributes`. A request attribute's "
-                    + "`properties.group` names its permission group: a Signing Profile allows a group as a whole, or "
-                    + "an ungrouped request attribute on its own. Every request attribute must be a data attribute "
-                    + "whose name appears only in `requestAttributes` across the operations a Signing Profile reaches, "
-                    + "no group may share a request attribute's name, and no attribute's `properties.group` may start "
-                    + "with `" + ReservedAttributeGroups.PREFIX
+                    + "operation for the given family, split into signing profile attributes and signing request "
+                    + "attributes. The operator alone sets a signing profile attribute on the Signing Profile; a "
+                    + "signing request may override a signing request attribute's profile value where the profile "
+                    + "allows it. Only computeDtbs lists signing request attributes; every other operation returns an "
+                    + "empty `signingRequestAttributes`. A signing request attribute's `properties.group` names its "
+                    + "permission group: a Signing Profile allows a group as a whole, or an ungrouped signing request "
+                    + "attribute on its own. Every signing request attribute must be a data attribute whose name "
+                    + "appears only in `signingRequestAttributes` across the operations a Signing Profile reaches, no "
+                    + "group may share a signing request attribute's name, and no attribute's `properties.group` may "
+                    + "start with `" + ReservedAttributeGroups.PREFIX
                     + "` (the platform reserves this prefix for its own attribute groups). The platform refuses a "
                     + "listing that breaks one of these rules. Families may share an attribute only when it has "
                     + "exactly the same meaning in each family. The platform collects these definitions when a "
@@ -103,12 +105,13 @@ public interface SignatureFormattingController extends AuthProtectedConnectorCon
             description = "Returns the connector's judgement of a Signing Profile's attribute values taken as a whole: "
                     + "the problems it finds, each naming one attribute, and the document transfer modes the values "
                     + "allow. The platform calls it before it saves a profile and refuses the save while any error "
-                    + "remains. It stores the allowed transfer modes with the profile.\n\n`allowedRequestAttributes` "
-                    + "names what a signing request may set, so the connector can tell whether a request may supply "
-                    + "an optional value the profile leaves unset. The platform calls it only with a value for every "
-                    + "required attribute, request attributes included. The connector MUST answer a profile it cannot "
-                    + "use with errors in a 200, keeping 422 for a request it cannot process, and every transfer mode "
-                    + "it names MUST be among the transfer modes the family declares.",
+                    + "remains. It stores the allowed transfer modes with the profile.\n\n"
+                    + "`allowedSigningRequestAttributes` names what a signing request may set, so the connector can "
+                    + "tell whether a request may supply an optional value the profile leaves unset. The platform "
+                    + "calls it only with a value for every required attribute, signing request attributes included. "
+                    + "The connector MUST answer a profile it cannot use with errors in a 200, keeping 422 for a "
+                    + "request it cannot process, and every transfer mode it names MUST be among the transfer modes "
+                    + "the family declares.",
             operationId = "validateFormattingProfile")
     @ApiResponses({
             @ApiResponse(responseCode = "200",
@@ -119,7 +122,7 @@ public interface SignatureFormattingController extends AuthProtectedConnectorCon
             @ApiResponse(responseCode = "422",
                     description = "- `PARAMETER_UNSUPPORTED` — the requested family is unsupported by the "
                             + "connector.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such "
-                            + "as an absent or malformed family or an absent `allowedRequestAttributes`.",
+                            + "as an absent or malformed family or an absent `allowedSigningRequestAttributes`.",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class)))})
     @PostMapping(path = "/validateProfile", consumes = MediaType.APPLICATION_JSON_VALUE,

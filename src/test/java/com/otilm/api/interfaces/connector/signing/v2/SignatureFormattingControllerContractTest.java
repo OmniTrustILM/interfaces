@@ -85,7 +85,7 @@ class SignatureFormattingControllerContractTest {
 
     /** The split decides which values a signing request may set. A bare array would lose it. */
     @Test
-    void theListingReturnsProfileAndRequestAttributesApart() {
+    void theListingReturnsSigningProfileAndSigningRequestAttributesApart() {
         assertEquals(SignatureFormattingAttributesDto.class, method("listFormattingAttributes").getReturnType());
     }
 
@@ -95,14 +95,15 @@ class SignatureFormattingControllerContractTest {
         String description = operationDescription("listFormattingAttributes");
 
         assertTrue(description.contains("`properties.group` names its permission group"),
-                "the listing does not say how a request attribute names its group");
+                "the listing does not say how a signing request attribute names its group");
         assertTrue(
                 description
-                        .contains("Every request attribute must be a data attribute whose name appears only in "
-                                + "`requestAttributes` across the operations a Signing Profile reaches"),
-                "the listing does not confine a request attribute to data attributes and to requestAttributes");
-        assertTrue(description.contains("no group may share a request attribute's name"),
-                "the listing does not keep group names apart from request-attribute names");
+                        .contains("Every signing request attribute must be a data attribute whose name appears only in "
+                                + "`signingRequestAttributes` across the operations a Signing Profile reaches"),
+                "the listing does not confine a signing request attribute to data attributes and to "
+                        + "signingRequestAttributes");
+        assertTrue(description.contains("no group may share a signing request attribute's name"),
+                "the listing does not keep group names apart from signing request attribute names");
     }
 
     /** A connector reports an unusable profile as errors in its 200 answer. */
@@ -110,7 +111,7 @@ class SignatureFormattingControllerContractTest {
     void validateProfileRefusesOnlyARequestItCannotProcess() {
         assertTrue(unprocessableEntry("validateFormattingProfile", "PARAMETER_UNSUPPORTED").contains("family"));
         assertTrue(unprocessableEntry("validateFormattingProfile", "VALIDATION_FAILED")
-                .contains("allowedRequestAttributes"));
+                .contains("allowedSigningRequestAttributes"));
         assertFalse(unprocessableDescription("validateFormattingProfile").contains("ATTRIBUTES_REJECTED"),
                 "validateFormattingProfile refuses a profile's values instead of reporting them as errors");
         assertTrue(operationDescription("validateFormattingProfile").contains("errors in a 200"));

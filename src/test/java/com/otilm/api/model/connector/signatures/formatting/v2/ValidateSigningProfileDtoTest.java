@@ -111,22 +111,22 @@ class ValidateSigningProfileDtoTest {
     }
 
     @Test
-    void aRequestRequiresItsAllowedRequestAttributes() {
+    void aRequestRequiresItsAllowedSigningRequestAttributes() {
         ValidateSigningProfileRequestDto request = validRequest();
-        request.setAllowedRequestAttributes(null);
+        request.setAllowedSigningRequestAttributes(null);
 
-        assertEquals(Set.of("allowedRequestAttributes"), paths(VALIDATOR.validate(request)));
+        assertEquals(Set.of("allowedSigningRequestAttributes"), paths(VALIDATOR.validate(request)));
     }
 
     @Test
     void aRequestRefusesABlankAllowedName() {
         ValidateSigningProfileRequestDto request = validRequest();
-        request.setAllowedRequestAttributes(Set.of(" "));
+        request.setAllowedSigningRequestAttributes(Set.of(" "));
 
         Set<String> paths = paths(VALIDATOR.validate(request));
 
         assertEquals(1, paths.size());
-        assertTrue(paths.iterator().next().startsWith("allowedRequestAttributes"), paths.toString());
+        assertTrue(paths.iterator().next().startsWith("allowedSigningRequestAttributes"), paths.toString());
     }
 
     @Test
@@ -134,14 +134,14 @@ class ValidateSigningProfileDtoTest {
         JsonNode json = mapper.valueToTree(validRequest());
 
         assertEquals("pades", json.path("family").asText());
-        assertEquals("signatureContext", json.path("allowedRequestAttributes").get(0).asText());
+        assertEquals("signatureContext", json.path("allowedSigningRequestAttributes").get(0).asText());
     }
 
     private static ValidateSigningProfileRequestDto validRequest() {
         ValidateSigningProfileRequestDto request = new ValidateSigningProfileRequestDto();
         request.setFamily("pades");
         request.setFormattingAttributes(List.of());
-        request.setAllowedRequestAttributes(Set.of("signatureContext"));
+        request.setAllowedSigningRequestAttributes(Set.of("signatureContext"));
         return request;
     }
 

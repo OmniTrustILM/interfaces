@@ -44,44 +44,44 @@ class ContentSigningWorkflowDtoTest {
     @Test
     void theRequestRoundTripsTheAllowList() throws Exception {
         ContentSigningWorkflowRequestDto original = fullyConfiguredRequest();
-        original.setAllowedRequestAttributes(new LinkedHashSet<>(List.of("signatureContext", "reason")));
+        original.setAllowedSigningRequestAttributes(new LinkedHashSet<>(List.of("signatureContext", "reason")));
 
         String json = mapper.writeValueAsString(original);
         WorkflowRequestDto decoded = mapper.readValue(json, WorkflowRequestDto.class);
 
         ContentSigningWorkflowRequestDto workflow = assertInstanceOf(ContentSigningWorkflowRequestDto.class, decoded);
-        assertEquals(Set.of("signatureContext", "reason"), workflow.getAllowedRequestAttributes());
+        assertEquals(Set.of("signatureContext", "reason"), workflow.getAllowedSigningRequestAttributes());
     }
 
     @Test
     void theResponseRoundTripsTheAllowList() throws Exception {
         ContentSigningWorkflowDto original = new ContentSigningWorkflowDto();
-        original.setAllowedRequestAttributes(new LinkedHashSet<>(List.of("signatureContext")));
+        original.setAllowedSigningRequestAttributes(new LinkedHashSet<>(List.of("signatureContext")));
 
         String json = mapper.writeValueAsString(original);
         WorkflowDto decoded = mapper.readValue(json, WorkflowDto.class);
 
         ContentSigningWorkflowDto workflow = assertInstanceOf(ContentSigningWorkflowDto.class, decoded);
-        assertEquals(Set.of("signatureContext"), workflow.getAllowedRequestAttributes());
+        assertEquals(Set.of("signatureContext"), workflow.getAllowedSigningRequestAttributes());
     }
 
     @Test
     void aBlankNameInTheAllowListIsRejected() {
         ContentSigningWorkflowRequestDto request = fullyConfiguredRequest();
-        request.setAllowedRequestAttributes(new LinkedHashSet<>(List.of("signatureContext", " ")));
+        request.setAllowedSigningRequestAttributes(new LinkedHashSet<>(List.of("signatureContext", " ")));
 
         Set<ConstraintViolation<ContentSigningWorkflowRequestDto>> violations = VALIDATOR.validate(request);
 
         assertEquals(1, violations.size(), violations.toString());
         ConstraintViolation<ContentSigningWorkflowRequestDto> violation = violations.iterator().next();
-        assertEquals("allowedRequestAttributes[].<iterable element>", violation.getPropertyPath().toString());
-        assertEquals("allowedRequestAttributes must not contain blank names", violation.getMessage());
+        assertEquals("allowedSigningRequestAttributes[].<iterable element>", violation.getPropertyPath().toString());
+        assertEquals("allowedSigningRequestAttributes must not contain blank names", violation.getMessage());
     }
 
     @Test
     void theAllowListStartsEmptyRatherThanNullOnBothSurfaces() {
-        assertEquals(Set.of(), new ContentSigningWorkflowRequestDto().getAllowedRequestAttributes());
-        assertEquals(Set.of(), new ContentSigningWorkflowDto().getAllowedRequestAttributes());
+        assertEquals(Set.of(), new ContentSigningWorkflowRequestDto().getAllowedSigningRequestAttributes());
+        assertEquals(Set.of(), new ContentSigningWorkflowDto().getAllowedSigningRequestAttributes());
     }
 
     @Test

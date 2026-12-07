@@ -55,7 +55,7 @@ public enum ErrorCode {
     DOCUMENT_SIGNING_FORBIDDEN(ProblemTypeCategory.CONNECTOR, null, "Document forbids the requested signature",
             HttpStatus.UNPROCESSABLE_CONTENT, false),
     ATTRIBUTES_REJECTED(ProblemTypeCategory.CONNECTOR, null,
-            "Request attribute is undeclared or invalid, or the merged values are incomplete or contradictory",
+            "Signing request attribute is undeclared or invalid, or the merged values are incomplete or contradictory",
             HttpStatus.UNPROCESSABLE_CONTENT, false),
     SIGNATURE_LEVEL_NOT_REACHED(ProblemTypeCategory.CONNECTOR, null,
             "Signature has not reached the level this operation requires", HttpStatus.UNPROCESSABLE_CONTENT, false),

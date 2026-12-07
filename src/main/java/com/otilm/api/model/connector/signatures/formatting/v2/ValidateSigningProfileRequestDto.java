@@ -15,12 +15,13 @@ import lombok.ToString;
         description = "Signing Profile values the connector judges as a whole before the profile is saved")
 public class ValidateSigningProfileRequestDto extends SignatureFormattingRequestDto {
 
-    private static final String NO_BLANK_ALLOWED_NAMES = "allowedRequestAttributes must not contain blank names";
+    private static final String NO_BLANK_ALLOWED_NAMES = "allowedSigningRequestAttributes must not contain blank names";
 
-    @NotNull(message = "allowedRequestAttributes may be an empty set, but must be present")
-    @Schema(description = "Names of the groups and ungrouped request attributes a signing request may set, as the "
-            + "Signing Profile allows them. A required request attribute always has a profile value, which an allowed "
-            + "request may override; an optional value the profile leaves unset can come only from an allowed request. "
-            + "May be an empty set, but must be present.", requiredMode = Schema.RequiredMode.REQUIRED)
-    private Set<@NotBlank(message = NO_BLANK_ALLOWED_NAMES) String> allowedRequestAttributes;
+    @NotNull(message = "allowedSigningRequestAttributes may be an empty set, but must be present")
+    @Schema(description = "Names of the signing request attribute groups and ungrouped signing request attributes "
+            + "which a signing request may set, as the Signing Profile allows them. A required signing request "
+            + "attribute always has a profile value, which an allowed request may override; an optional value the "
+            + "profile leaves unset can come only from an allowed request. May be an empty set, but must be present.",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    private Set<@NotBlank(message = NO_BLANK_ALLOWED_NAMES) String> allowedSigningRequestAttributes;
 }

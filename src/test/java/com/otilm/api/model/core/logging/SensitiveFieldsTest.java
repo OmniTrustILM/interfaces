@@ -154,7 +154,7 @@ class SensitiveFieldsTest {
     void nativeSigningPayloads_stayOutOfToString() {
         SignDocumentRequestDto request = new SignDocumentRequestDto();
         request.setItems(List.of(new SignDocumentItemDto("first", "document-bytes".getBytes(), null)));
-        request.setRequestAttributes(List.of(new RequestAttributeV3()));
+        request.setSigningRequestAttributes(List.of(new RequestAttributeV3()));
         SignDocumentResultDto result = new SignDocumentResultDto("first", null, "output-bytes".getBytes(),
                 "application/pdf");
 
@@ -163,7 +163,7 @@ class SensitiveFieldsTest {
 
         assertTrue(renderedRequest.contains("first"));
         assertFalse(renderedRequest.contains("document="));
-        assertFalse(renderedRequest.contains("requestAttributes="));
+        assertFalse(renderedRequest.contains("signingRequestAttributes="));
         assertTrue(renderedResult.contains("application/pdf"));
         assertFalse(renderedResult.contains("output="));
     }
