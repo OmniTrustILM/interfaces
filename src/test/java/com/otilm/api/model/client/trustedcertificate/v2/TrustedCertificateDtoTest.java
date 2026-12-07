@@ -79,7 +79,7 @@ class TrustedCertificateDtoTest {
     }
 
     @Test
-    void bundleCertificateSchemaPublishesTheInventoryCertificateAndPurposesAsOptional() {
+    void bundleCertificateSchemaPublishesTheInventoryCertificateAsOptionalAndPurposesAsRequired() {
         // when
         var schemas = ModelConverters.getInstance().readAll(PlatformBundleCertificateDto.class);
 
@@ -88,7 +88,7 @@ class TrustedCertificateDtoTest {
         assertTrue(schema.getProperties().keySet().containsAll(Set.of("certificateUuid", "purposes")),
                 schema.getProperties().keySet().toString());
         assertFalse(schema.getRequired().contains("certificateUuid"), schema.getRequired().toString());
-        assertFalse(schema.getRequired().contains("purposes"), schema.getRequired().toString());
+        assertTrue(schema.getRequired().contains("purposes"), schema.getRequired().toString());
     }
 
     @Test

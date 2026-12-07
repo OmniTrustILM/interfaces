@@ -39,7 +39,7 @@ public class PlatformBundleCertificateDto {
     private String certificateUuid;
 
     @Schema(description = "Purposes the certificate is trusted for: always platform, and validation when its inventory "
-            + "certificate is trusted for validation", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            + "certificate is trusted for validation", requiredMode = Schema.RequiredMode.REQUIRED)
     private Set<TrustedCertificatePurpose> purposes;
 
 }
