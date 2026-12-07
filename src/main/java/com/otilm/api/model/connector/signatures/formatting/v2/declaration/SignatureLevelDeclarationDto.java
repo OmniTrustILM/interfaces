@@ -1,5 +1,6 @@
 package com.otilm.api.model.connector.signatures.formatting.v2.declaration;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.otilm.api.model.common.signature.SignatureLevel;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -15,6 +16,7 @@ import lombok.ToString;
 @ToString
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(name = "SignatureLevelDeclaration", description = "Level a family reaches, with the name the family gives it")
 public class SignatureLevelDeclarationDto {
 
