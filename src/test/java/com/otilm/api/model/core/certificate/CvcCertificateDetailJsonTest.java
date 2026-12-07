@@ -263,6 +263,22 @@ class CvcCertificateDetailJsonTest {
     }
 
     @Test
+    void writesAnEmptyListOfRightNames_whenTheTerminalTypeIsKnownAndGrantsNoRight() throws Exception {
+        // given
+        CvcCertificateDetail detail = cvcDetail();
+        detail.setTerminalTypeName("Inspection system");
+        detail.setAccessRights("00");
+        detail.setAccessRightNames(List.of());
+
+        // when
+        JsonNode json = mapper.readTree(mapper.writeValueAsString(detail));
+
+        // then
+        assertTrue(json.get("accessRightNames").isArray());
+        assertEquals(0, json.get("accessRightNames").size());
+    }
+
+    @Test
     void writesNoNames_whenTheCertificateHasNoKnownTerminalType() throws Exception {
         // given
         CvcCertificateDetail detail = cvcDetail();

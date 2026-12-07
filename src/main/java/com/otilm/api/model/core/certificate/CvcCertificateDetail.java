@@ -44,7 +44,7 @@ public class CvcCertificateDetail extends CertificateDetail {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String accessRights;
 
-    @Schema(description = "The rights the access rights grant, by name, in the order of their bits. Absent for a "
+    @Schema(description = "The rights the access rights grant, by name. Absent for a "
             + "terminal type this platform does not know; a bit with no defined meaning is not listed",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     @JsonInclude(JsonInclude.Include.NON_NULL)
