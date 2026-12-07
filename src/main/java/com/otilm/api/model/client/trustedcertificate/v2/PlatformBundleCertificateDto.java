@@ -1,7 +1,9 @@
 package com.otilm.api.model.client.trustedcertificate.v2;
 
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
+import java.util.Set;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -31,5 +33,13 @@ public class PlatformBundleCertificateDto {
     @Schema(description = "The certificate has not expired and expires within the platform validation expiring "
             + "threshold, 30 days when not set", requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean expiring;
+
+    @Schema(description = "UUID of the inventory certificate with the same fingerprint; absent when the certificate is "
+            + "not in the inventory", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private String certificateUuid;
+
+    @Schema(description = "Purposes the certificate is trusted for: always platform, and validation when its inventory "
+            + "certificate is trusted for validation", requiredMode = Schema.RequiredMode.REQUIRED)
+    private Set<TrustedCertificatePurpose> purposes;
 
 }
