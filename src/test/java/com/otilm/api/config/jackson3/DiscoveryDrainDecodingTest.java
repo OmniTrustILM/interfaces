@@ -5,6 +5,7 @@ import com.otilm.api.model.connector.discovery.v2.DiscoveredItemDto;
 import com.otilm.api.model.connector.discovery.v2.DiscoveryResultsResponseDto;
 import com.otilm.api.model.core.auth.Resource;
 import com.otilm.api.testsupport.ValidatorFixture;
+import jakarta.validation.ConstraintViolation;
 import java.util.List;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,14 +30,15 @@ class DiscoveryDrainDecodingTest {
         List<DiscoveredItemDto> items = decodePage(json, jackson3).getItems();
         assertNull(items.getFirst().getSequence());
         assertNull(items.getFirst().getUniqueRef());
-        assertTrue(VALIDATORS
-                .validator()
-                .validate(items.getFirst())
-                .stream()
-                .anyMatch(v -> v.getMessage().equals("item could not be read")));
+        assertUnreadable(items.getFirst());
         assertEquals(Resource.CERTIFICATE, items.getLast().getResource());
         assertNull(decodePage("{}", jackson3).getItems());
         assertNull(decodePage("{\"items\":null}", jackson3).getItems());
+    }
+
+    private static void assertUnreadable(DiscoveredItemDto item) {
+        assertEquals(List.of("item could not be read"),
+                VALIDATORS.validator().validate(item).stream().map(ConstraintViolation::getMessage).toList());
     }
 
     private static DiscoveryResultsResponseDto decodePage(String json, boolean jackson3) throws Exception {
@@ -84,11 +86,7 @@ class DiscoveryDrainDecodingTest {
 
         for (DiscoveredItemDto item : items.subList(1, 4)) {
             assertNull(item.getPayload());
-            assertTrue(VALIDATORS
-                    .validator()
-                    .validate(item)
-                    .stream()
-                    .anyMatch(v -> v.getMessage().equals("item could not be read")));
+            assertUnreadable(item);
             String encoded = jackson3 ? Jackson3Mvc.MAPPER.writeValueAsString(item) : mapper.writeValueAsString(item);
             assertEquals(mapper.readTree("""
                     {"sequence":%d,"uniqueRef":"%s"}

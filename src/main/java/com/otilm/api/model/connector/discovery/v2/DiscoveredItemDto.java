@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.otilm.api.model.common.attribute.common.MetadataAttribute;
 import com.otilm.api.model.core.auth.Resource;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.GroupSequence;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertFalse;
 import jakarta.validation.constraints.Min;
@@ -25,7 +26,11 @@ import lombok.ToString;
 @Setter
 @ToString
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@GroupSequence({DiscoveredItemDto.Readability.class, DiscoveredItemDto.class})
 public class DiscoveredItemDto {
+
+    interface Readability {
+    }
 
     @Schema(description = "Position of the item in the run, counting 1, 2, 3, ... with no gaps. Drain cursors count "
             + "in it.", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "1")
@@ -56,7 +61,7 @@ public class DiscoveredItemDto {
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     @ToString.Exclude
-    @AssertFalse(message = "item could not be read")
+    @AssertFalse(message = "item could not be read", groups = Readability.class)
     private boolean unreadable;
 
     /** Keeps the cursor and reference of a drain item whose content could not be decoded. */
