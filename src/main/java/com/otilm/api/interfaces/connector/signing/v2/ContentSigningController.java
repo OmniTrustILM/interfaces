@@ -56,9 +56,9 @@ public interface ContentSigningController extends AuthProtectedConnectorControll
                     + "digest signatureAlgorithm commits to, and checks that before it calls, so an algorithm whose "
                     + "paired digest is not a DigestAlgorithm value is never sent here. Either way the connector "
                     + "MUST echo that digest in documentDigest and its algorithm in documentDigestAlgorithm."
-                    + "\n\n**Request attributes.** `requestAttributes` carries the values the signing "
-                    + "request sets, each allowed by the Signing Profile. The connector MUST merge them over the "
-                    + "profile values in `formattingAttributes`, the request winning, and MUST refuse a request "
+                    + "\n\n**Signing request attributes.** `signingRequestAttributes` carries the values set by the "
+                    + "signing request, each allowed by the Signing Profile. The connector MUST merge them over the "
+                    + "profile values in `formattingAttributes`, the request winning, and MUST refuse a signing request "
                     + "attribute that is undeclared or invalid, or a merged result that is incomplete or "
                     + "contradictory (errorCode `ATTRIBUTES_REJECTED`).",
             operationId = "computeDtbs")
@@ -71,9 +71,9 @@ public interface ContentSigningController extends AuthProtectedConnectorControll
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class))),
             @ApiResponse(responseCode = "422",
-                    description = "- `ATTRIBUTES_REJECTED` — a request attribute is undeclared or invalid, or the request "
-                            + "attributes merged over the profile values are incomplete or contradictory; the "
-                            + "detail names the attributes.\n- "
+                    description = "- `ATTRIBUTES_REJECTED` — a signing request attribute is undeclared or invalid, or "
+                            + "the signing request attributes merged over the profile values are incomplete or "
+                            + "contradictory; the detail names the attributes.\n- "
                             + "`DOCUMENT_MALFORMED` — the document cannot be parsed as the declared format.\n- "
                             + "`DOCUMENT_SIGNING_FORBIDDEN` — the document forbids the requested signature, such as a "
                             + "certification of a document already signed.\n- "

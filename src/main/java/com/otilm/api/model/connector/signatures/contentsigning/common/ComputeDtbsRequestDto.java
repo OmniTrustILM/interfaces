@@ -57,11 +57,12 @@ public class ComputeDtbsRequestDto extends SignatureFormattingRequestDto {
     private SignatureLevel targetLevel;
 
     @ToString.Exclude
-    @Schema(description = "Values the signing request sets for request attributes, each allowed by the Signing "
-            + "Profile and checked against its definition. The connector must merge them over `formattingAttributes`, "
-            + "the request winning, and carry the merged result to embedSignatureValue in `formattingContext`. May be "
-            + "an empty list, but must be present.", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "requestAttributes may be an empty list, but must be present")
+    @Schema(description = "Signing request attribute values set by the signing request, each attribute allowed by "
+            + "the Signing Profile and checked against its definition. The connector must merge them over "
+            + "`formattingAttributes`, the request winning, and carry the merged result to embedSignatureValue in "
+            + "`formattingContext`. May be an empty list, but must be present.",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "signingRequestAttributes may be an empty list, but must be present")
     private List<@NotNull(
-            message = "requestAttributes must not contain null items") RequestAttribute> requestAttributes;
+            message = "signingRequestAttributes must not contain null items") RequestAttribute> signingRequestAttributes;
 }

@@ -87,7 +87,7 @@ class ContentSigningControllerContractTest {
                 "the DOCUMENT_SIGNING_FORBIDDEN entry does not cover certifying an already signed document");
     }
 
-    /** A connector author learns from this list which code refuses request attributes that fail to merge. */
+    /** A connector author learns from this list which code refuses attribute values that fail to merge. */
     @Test
     void computeDtbsDocumentsTheAttributeRefusalAmongItsUnprocessableCodes() {
         assertTrue(unprocessableDescription("computeDtbs").contains("`ATTRIBUTES_REJECTED`"),
@@ -96,9 +96,10 @@ class ContentSigningControllerContractTest {
 
     /** A request-side fault and a merge fault share one code, so a connector author learns both from this entry. */
     @Test
-    void computeDtbsRefusesAnUndeclaredRequestAttributeAsAnAttributeRefusal() {
+    void computeDtbsRefusesAnUndeclaredSigningRequestAttributeAsAnAttributeRefusal() {
         assertTrue(unprocessableEntry("computeDtbs", "ATTRIBUTES_REJECTED").contains("undeclared"),
-                "the ATTRIBUTES_REJECTED entry does not cover a request attribute the listing does not declare");
+                "the ATTRIBUTES_REJECTED entry does not cover a signing request attribute the listing does not "
+                        + "declare");
     }
 
     /** A stamp the connector cannot draw names no single attribute to fix. */

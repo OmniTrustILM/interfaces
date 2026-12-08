@@ -409,7 +409,7 @@ class ContentSigningDtoTest {
         ComputeDtbsRequestDto dto = new ComputeDtbsRequestDto();
         dto.setFamily("cades");
         dto.setFormattingAttributes(List.of());
-        dto.setRequestAttributes(List.of());
+        dto.setSigningRequestAttributes(List.of());
         dto.setSignerCertificateChain(List.of(new byte[]{4, 5, 6}));
         dto.setSigningTime(OffsetDateTime.parse("2026-08-11T09:30:00Z"));
         dto.setSignatureAlgorithm(SignatureAlgorithm.SHA256_WITH_RSA);

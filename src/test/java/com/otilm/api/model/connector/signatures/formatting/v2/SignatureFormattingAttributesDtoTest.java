@@ -2,6 +2,7 @@ package com.otilm.api.model.connector.signatures.formatting.v2;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
+import io.swagger.v3.oas.models.media.Schema;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
+import static com.otilm.api.testsupport.OpenApiSchemaTestSupport.openApi31Schemas;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -21,11 +23,11 @@ class SignatureFormattingAttributesDtoTest {
 
     private static final String SPLIT_LISTING = """
             {
-              "profileAttributes": [
+              "signingProfileAttributes": [
                 { "uuid": "11111111-1111-1111-1111-111111111111", "name": "font", "type": "data",
                   "contentType": "file", "version": 3 }
               ],
-              "requestAttributes": [
+              "signingRequestAttributes": [
                 { "uuid": "22222222-2222-2222-2222-222222222222", "name": "reason", "type": "data",
                   "contentType": "string", "version": 3,
                   "properties": { "label": "Reason", "group": "signatureContext" } }
@@ -34,12 +36,20 @@ class SignatureFormattingAttributesDtoTest {
             """;
 
     @Test
-    void decodesBothListsWithTheRequestAttributesGroup() throws Exception {
+    void theListingPublishesSigningProfileAndSigningRequestAttributes() {
+        Schema<?> listing = openApi31Schemas(SignatureFormattingAttributesDto.class)
+                .get("SignatureFormattingAttributes");
+
+        assertEquals(Set.of("signingProfileAttributes", "signingRequestAttributes"), listing.getProperties().keySet());
+    }
+
+    @Test
+    void decodesBothListsWithTheSigningRequestAttributesGroup() throws Exception {
         SignatureFormattingAttributesDto listing = MAPPER
                 .readValue(SPLIT_LISTING, SignatureFormattingAttributesDto.class);
 
-        assertEquals("font", listing.getProfileAttributes().getFirst().getName());
-        BaseAttribute reason = listing.getRequestAttributes().getFirst();
+        assertEquals("font", listing.getSigningProfileAttributes().getFirst().getName());
+        BaseAttribute reason = listing.getSigningRequestAttributes().getFirst();
         assertEquals("reason", reason.getName());
         assertEquals("signatureContext", MAPPER.valueToTree(reason).path("properties").path("group").asText());
     }
@@ -47,9 +57,9 @@ class SignatureFormattingAttributesDtoTest {
     @Test
     void decodesAnAbsentListAsEmpty() throws Exception {
         SignatureFormattingAttributesDto listing = MAPPER
-                .readValue("{\"profileAttributes\":[]}", SignatureFormattingAttributesDto.class);
+                .readValue("{\"signingProfileAttributes\":[]}", SignatureFormattingAttributesDto.class);
 
-        assertEquals(List.of(), listing.getRequestAttributes());
+        assertEquals(List.of(), listing.getSigningRequestAttributes());
     }
 
     @Test
@@ -58,7 +68,7 @@ class SignatureFormattingAttributesDtoTest {
 
         Set<ConstraintViolation<SignatureFormattingAttributesDto>> violations = VALIDATOR.validate(listing);
 
-        assertEquals("requestAttributes", violations.iterator().next().getPropertyPath().toString());
+        assertEquals("signingRequestAttributes", violations.iterator().next().getPropertyPath().toString());
     }
 
     @Test
@@ -69,7 +79,8 @@ class SignatureFormattingAttributesDtoTest {
 
         Set<ConstraintViolation<SignatureFormattingAttributesDto>> violations = VALIDATOR.validate(listing);
 
-        assertTrue(
-                violations.stream().anyMatch(v -> v.getPropertyPath().toString().startsWith("profileAttributes[0]")));
+        assertTrue(violations
+                .stream()
+                .anyMatch(v -> v.getPropertyPath().toString().startsWith("signingProfileAttributes[0]")));
     }
 }
