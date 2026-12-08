@@ -1,5 +1,6 @@
 package com.otilm.api.model.core.discovery;
 
+import com.otilm.api.model.core.certificate.CertificateType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Date;
 import lombok.AllArgsConstructor;
@@ -54,4 +55,14 @@ public class DiscoveryCertificateDto {
             + "certificate can carry one (its keys not all associated), and so can one never attempted.")
     private String processedError;
 
+    @Schema(description = "Type of the discovered certificate", requiredMode = Schema.RequiredMode.REQUIRED)
+    private CertificateType certificateType;
+
+    /** Preserves the constructor used when discovery returned X.509 certificates only. */
+    public DiscoveryCertificateDto(String uuid, String inventoryUuid, String commonName, String serialNumber,
+            String issuerCommonName, Date notBefore, Date notAfter, String fingerprint, String certificateContent,
+            boolean newlyDiscovered, boolean processed, String processedError) {
+        this(uuid, inventoryUuid, commonName, serialNumber, issuerCommonName, notBefore, notAfter, fingerprint,
+                certificateContent, newlyDiscovered, processed, processedError, CertificateType.X509);
+    }
 }
