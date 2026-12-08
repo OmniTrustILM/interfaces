@@ -23,7 +23,8 @@ public class DiscoveryCertificateDto {
     @Schema(description = "Certificate common name", requiredMode = Schema.RequiredMode.REQUIRED)
     private String commonName;
 
-    @Schema(description = "Certificate Serial Number", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Certificate identifier: the serial number for X.509 or the holder reference for CVC.",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     private String serialNumber;
 
     @Schema(description = "Issuer common name", requiredMode = Schema.RequiredMode.REQUIRED)
