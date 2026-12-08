@@ -35,10 +35,10 @@ public class ContentSigningWorkflowDto extends WorkflowDto {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private NameAndUuidDto signatureFormattingConnector;
 
-    @Schema(description = "Values of the Signature Formatting Provider's profile attributes and request attributes, "
-            + "which control DTBS construction for the content-signing workflow; a request attribute's value here is "
-            + "the one a signing request inherits. Applicable only when ILM-managed signing is used.",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Values of the Signature Formatting Provider's signing profile attributes and signing "
+            + "request attributes, which control DTBS construction for the content-signing workflow. A signing "
+            + "request attribute's value here is the one a signing request inherits. Applicable only when "
+            + "ILM-managed signing is used.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<ResponseAttribute> signatureFormattingConnectorAttributes = new ArrayList<>();
 
     @Schema(description = "Signature family this profile produces. "
@@ -66,11 +66,11 @@ public class ContentSigningWorkflowDto extends WorkflowDto {
             + "usage. Applies to ILM-managed signing only.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Set<String> requiredExtendedKeyUsageOids = new LinkedHashSet<>();
 
-    @Schema(description = "Names of the request-attribute groups and ungrouped request attributes a signing request "
-            + "may set; a request setting any other request attribute is refused, even when its value matches the "
-            + "profile value. Empty allows none and is always empty for delegated signing.",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    private Set<String> allowedRequestAttributes = new LinkedHashSet<>();
+    @Schema(description = "Names of the signing request attribute groups and ungrouped signing request attributes "
+            + "which a signing request may set. A request setting any other signing request attribute is refused, "
+            + "even when its value matches the profile value. Empty allows none and is always empty for delegated "
+            + "signing.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private Set<String> allowedSigningRequestAttributes = new LinkedHashSet<>();
 
     public ContentSigningWorkflowDto() {
         super(SigningWorkflowType.CONTENT_SIGNING);

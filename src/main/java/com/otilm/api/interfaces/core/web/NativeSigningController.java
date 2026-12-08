@@ -62,8 +62,8 @@ public interface NativeSigningController extends AuthProtectedController {
                             + "inactive, does not sign content or does not accept the transfer mode, the request body "
                             + "violates a field validation rule, the request carries more items than the platform's "
                             + "items-per-request cap, `digestAlgorithm` differs from the digest the Signing Profile's "
-                            + "signature algorithm commits to, the Signing Profile refuses a request attribute, or the "
-                            + "formatting connector refuses a document",
+                            + "signature algorithm commits to, the Signing Profile refuses a signing request "
+                            + "attribute, or the formatting connector refuses a document",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
                             examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
     @PostMapping(path = "/signingProfiles/{signingProfileUuid}/documents/sign",

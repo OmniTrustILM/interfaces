@@ -39,7 +39,7 @@ class ComputeDtbsRequestDtoTest {
         request.setSigningTime(OffsetDateTime.parse("2026-08-11T10:15:30Z"));
         request.setSignatureAlgorithm(SignatureAlgorithm.SHA256_WITH_RSA);
         request.setFormattingAttributes(List.of());
-        request.setRequestAttributes(List.of());
+        request.setSigningRequestAttributes(List.of());
         return request;
     }
 
@@ -72,54 +72,54 @@ class ComputeDtbsRequestDtoTest {
     }
 
     @Test
-    void theRequestAttributesRoundTrip() throws Exception {
+    void theSigningRequestAttributesRoundTrip() throws Exception {
         ComputeDtbsRequestDto request = requestFor("pades");
-        request.setRequestAttributes(List.of(reason("Contract approval")));
+        request.setSigningRequestAttributes(List.of(reason("Contract approval")));
 
         ComputeDtbsRequestDto decoded = mapper
                 .readValue(mapper.writeValueAsString(request), ComputeDtbsRequestDto.class);
 
         RequestAttributeV3 attribute = assertInstanceOf(RequestAttributeV3.class,
-                decoded.getRequestAttributes().getFirst());
+                decoded.getSigningRequestAttributes().getFirst());
         assertEquals("reason", attribute.getName());
         assertEquals("Contract approval", attribute.getContent().getFirst().getData());
     }
 
     @Test
-    void aMissingRequestAttributesListFailsValidation() {
+    void aMissingSigningRequestAttributesListFailsValidation() {
         ComputeDtbsRequestDto request = requestFor("pades");
-        request.setRequestAttributes(null);
+        request.setSigningRequestAttributes(null);
 
         Set<ConstraintViolation<ComputeDtbsRequestDto>> violations = VALIDATOR.validate(request);
 
         assertEquals(1, violations.size());
         ConstraintViolation<ComputeDtbsRequestDto> violation = violations.iterator().next();
-        assertEquals("requestAttributes", violation.getPropertyPath().toString());
-        assertEquals("requestAttributes may be an empty list, but must be present", violation.getMessage());
+        assertEquals("signingRequestAttributes", violation.getPropertyPath().toString());
+        assertEquals("signingRequestAttributes may be an empty list, but must be present", violation.getMessage());
     }
 
     @Test
-    void aNullRequestAttributeIsRejected() {
+    void aNullSigningRequestAttributeIsRejected() {
         ComputeDtbsRequestDto request = requestFor("pades");
         List<RequestAttribute> withNull = new ArrayList<>();
         withNull.add(null);
-        request.setRequestAttributes(withNull);
+        request.setSigningRequestAttributes(withNull);
 
         Set<ConstraintViolation<ComputeDtbsRequestDto>> violations = VALIDATOR.validate(request);
 
         assertEquals(1, violations.size());
-        assertEquals("requestAttributes must not contain null items", violations.iterator().next().getMessage());
+        assertEquals("signingRequestAttributes must not contain null items", violations.iterator().next().getMessage());
     }
 
     /** A signing request's values can be personal, such as a signer's reason or contact. They stay out of logs. */
     @Test
-    void toStringOmitsTheRequestAttributes() {
+    void toStringOmitsTheSigningRequestAttributes() {
         ComputeDtbsRequestDto request = requestFor("pades");
-        request.setRequestAttributes(List.of(reason("private-reason-value")));
+        request.setSigningRequestAttributes(List.of(reason("private-reason-value")));
 
         String rendered = request.toString();
 
-        assertFalse(rendered.contains("requestAttributes="), rendered);
+        assertFalse(rendered.contains("signingRequestAttributes="), rendered);
         assertFalse(rendered.contains("private-reason-value"), rendered);
     }
 

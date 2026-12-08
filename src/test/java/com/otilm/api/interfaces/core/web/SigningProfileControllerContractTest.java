@@ -78,7 +78,7 @@ class SigningProfileControllerContractTest {
     }
 
     @Test
-    void contentSigningDiscoveryReturnsProfileAndRequestAttributesApart() {
+    void contentSigningDiscoveryReturnsSigningProfileAndSigningRequestAttributesApart() {
         // given
         Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 

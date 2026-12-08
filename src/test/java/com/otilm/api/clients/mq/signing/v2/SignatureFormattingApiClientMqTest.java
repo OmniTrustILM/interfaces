@@ -93,8 +93,9 @@ class SignatureFormattingApiClientMqTest {
 
     @Test
     void listFormattingAttributes_delegatesGetToTheOperationsAttributeRoute() throws ConnectorException {
-        List<BaseAttribute> profileAttributes = List.of(new InfoAttributeV3());
-        SignatureFormattingAttributesDto listing = new SignatureFormattingAttributesDto(profileAttributes, List.of());
+        List<BaseAttribute> signingProfileAttributes = List.of(new InfoAttributeV3());
+        SignatureFormattingAttributesDto listing = new SignatureFormattingAttributesDto(signingProfileAttributes,
+                List.of());
         proxyClient.syncResponse = listing;
 
         SignatureFormattingAttributesDto result = client
@@ -164,9 +165,8 @@ class SignatureFormattingApiClientMqTest {
                         .listFormattingAttributes(connector, SignatureFormattingOperation.COMPUTE_DTBS, "pades"));
 
         Assertions
-                .assertEquals(
-                        "Connector returned an invalid formatting attribute listing: requestAttributes: must not be null",
-                        fault.getMessage());
+                .assertEquals("Connector returned an invalid formatting attribute listing: "
+                        + "signingRequestAttributes: must not be null", fault.getMessage());
     }
 
     @Test

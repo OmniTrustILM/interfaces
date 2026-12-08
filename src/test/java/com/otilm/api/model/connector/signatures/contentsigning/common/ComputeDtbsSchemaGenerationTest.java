@@ -48,7 +48,7 @@ class ComputeDtbsSchemaGenerationTest {
         assertNull(request.getOneOf(), REQUEST + " must not be a oneOf");
         assertEquals(Set
                 .of("family", "formattingAttributes", "document", "signerCertificateChain", "signingTime",
-                        "signatureAlgorithm", "requestAttributes"),
+                        "signatureAlgorithm", "signingRequestAttributes"),
                 request.getProperties().keySet());
     }
 
@@ -64,9 +64,9 @@ class ComputeDtbsSchemaGenerationTest {
 
     /** A generated client sends an empty list only when the list is marked required. */
     @Test
-    void theComputeDtbsRequestMarksTheRequestAttributesRequired() {
-        assertTrue(declaresRequired(computeDtbsRequest(), "requestAttributes"),
-                REQUEST + " does not publish requestAttributes as required");
+    void theComputeDtbsRequestMarksTheSigningRequestAttributesRequired() {
+        assertTrue(declaresRequired(computeDtbsRequest(), "signingRequestAttributes"),
+                REQUEST + " does not publish signingRequestAttributes as required");
     }
 
     /**
