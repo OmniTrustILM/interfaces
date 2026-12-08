@@ -38,7 +38,7 @@ class SignatureFormattingOperationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"computeArchiveTimestampImprint", "embedArchiveTimestamp", "embedValidationMaterial"})
+    @ValueSource(strings = {"computeArchiveTimestampImprint", "embedArchiveTimestamp", "extendToLevel"})
     void aLongTermOperationIsUnknown(String code) {
         assertThrows(ValidationException.class, () -> SignatureFormattingOperation.findByCode(code));
     }
