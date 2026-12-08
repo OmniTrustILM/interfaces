@@ -49,7 +49,9 @@ final class Jackson2AnnotationBridge extends NopAnnotationIntrospector {
                     new ManagedSigningDeserializer<>(ManagedSigningRequestDto.class,
                             StaticKeyManagedSigningRequestDto.class, OneTimeKeyManagedSigningRequestDto.class),
                     com.otilm.api.model.connector.discovery.v2.DiscoveryDeliveryModesDeserializer.class,
-                    new DiscoveryDeliveryModesDeserializer());
+                    new DiscoveryDeliveryModesDeserializer(),
+                    com.otilm.api.model.connector.discovery.v2.DrainedItemDeserializer.class,
+                    new DrainedItemDeserializer());
 
     /** Jackson 2 handlers that only spell out the default, which Jackson 3 applies on its own. */
     private static final Set<Class<?>> DEFAULTS = Set
@@ -67,6 +69,12 @@ final class Jackson2AnnotationBridge extends NopAnnotationIntrospector {
     public Object findSerializer(MapperConfig<?> config, Annotated annotated) {
         JsonSerialize annotation = annotated.getAnnotation(JsonSerialize.class);
         return annotation == null ? null : SERIALIZERS.get(annotation.using());
+    }
+
+    @Override
+    public Object findContentDeserializer(MapperConfig<?> config, Annotated annotated) {
+        JsonDeserialize annotation = annotated.getAnnotation(JsonDeserialize.class);
+        return annotation == null ? null : DESERIALIZERS.get(annotation.contentUsing());
     }
 
     @Override
