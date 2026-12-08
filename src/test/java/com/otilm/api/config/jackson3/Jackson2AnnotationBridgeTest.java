@@ -42,7 +42,10 @@ class Jackson2AnnotationBridgeTest {
         assertEquals(Set.of(), untranslated, "Add a Jackson 3 twin to Jackson2AnnotationBridge");
     }
 
-    /** The bridge translates named value and content handlers only. */
+    /**
+     * The bridge reads {@code using} on both annotations and {@code contentUsing} only on {@link JsonDeserialize}. All
+     * other attributes must keep their defaults.
+     */
     private static boolean translated(Annotation annotation) throws ReflectiveOperationException {
         for (Method attribute : annotation.annotationType().getDeclaredMethods()) {
             Object value = attribute.invoke(annotation);
