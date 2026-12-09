@@ -1,6 +1,7 @@
 package com.otilm.api.model.common.enums.cryptography;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
 import com.otilm.api.exception.ValidationException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -14,12 +15,14 @@ import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EmptySource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Named.named;
@@ -28,11 +31,10 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 class EncryptionAlgorithmTest {
     @ParameterizedTest
     @MethodSource("profiles")
-    void algorithm_publishesTheContractCode_andReadsItCaseInsensitively(EncryptionAlgorithm algorithm,
-            String expectedCode) throws Exception {
+    void algorithm_publishesTheContractCode_andDecodesIt(EncryptionAlgorithm algorithm, String expectedCode)
+            throws Exception {
         // given
         ObjectMapper mapper = new ObjectMapper();
-        String uppercaseCode = expectedCode.toUpperCase(Locale.ROOT);
 
         // when
         String encoded = mapper.writeValueAsString(algorithm);
@@ -42,9 +44,32 @@ class EncryptionAlgorithmTest {
         assertEquals(expectedCode, algorithm.getCode());
         assertEquals(mapper.writeValueAsString(expectedCode), encoded);
         assertEquals(algorithm, decoded);
-        assertEquals(algorithm, EncryptionAlgorithm.findByCode(uppercaseCode));
         assertTrue(algorithm.getLabel() != null && !algorithm.getLabel().isBlank());
         assertTrue(algorithm.getDescription() != null && !algorithm.getDescription().isBlank());
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncryptionAlgorithm.class)
+    void typedField_rejectsTheCodeInAnotherLetterCase(EncryptionAlgorithm algorithm) {
+        // given
+        String json = "\"" + inAnotherLetterCase(algorithm.getCode()) + "\"";
+
+        // when
+        Executable decode = () -> new ObjectMapper().readValue(json, EncryptionAlgorithm.class);
+
+        // then
+        ValueInstantiationException thrown = assertThrows(ValueInstantiationException.class, decode);
+        assertInstanceOf(ValidationException.class, thrown.getCause());
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncryptionAlgorithm.class)
+    void attributeValue_readsTheCodeInAnotherLetterCase(EncryptionAlgorithm algorithm) {
+        // when
+        EncryptionAlgorithm read = EncryptionAlgorithm.findByCodeIgnoringCase(inAnotherLetterCase(algorithm.getCode()));
+
+        // then
+        assertEquals(algorithm, read);
     }
 
     static Stream<Arguments> profiles() {
@@ -142,5 +167,10 @@ class EncryptionAlgorithmTest {
         // then
         assertTrue(EncryptionAlgorithm.lookupByCode(unsupportedCode).isEmpty());
         assertEquals(expectedMessage, assertThrows(ValidationException.class, read).getMessage());
+    }
+
+    private static String inAnotherLetterCase(String code) {
+        String upper = code.toUpperCase(Locale.ROOT);
+        return upper.equals(code) ? code.toLowerCase(Locale.ROOT) : upper;
     }
 }

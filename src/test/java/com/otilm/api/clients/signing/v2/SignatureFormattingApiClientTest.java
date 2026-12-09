@@ -121,11 +121,11 @@ class SignatureFormattingApiClientTest {
     void listFormattingAttributes_readsBothListsFromTheOperationsOwnRoute() throws ConnectorException {
         String json = """
                 {
-                  "profileAttributes": [
+                  "signingProfileAttributes": [
                     { "uuid": "11111111-1111-1111-1111-111111111111", "name": "signaturePacking", "type": "data",
                       "contentType": "string", "version": 3 }
                   ],
-                  "requestAttributes": [
+                  "signingRequestAttributes": [
                     { "uuid": "22222222-2222-2222-2222-222222222222", "name": "reason", "type": "data",
                       "contentType": "string", "version": 3 }
                   ]
@@ -136,20 +136,20 @@ class SignatureFormattingApiClientTest {
         SignatureFormattingAttributesDto result = client
                 .listFormattingAttributes(connector, SignatureFormattingOperation.COMPUTE_DTBS, "pades");
 
-        assertEquals("signaturePacking", result.getProfileAttributes().getFirst().getName());
-        assertEquals("reason", result.getRequestAttributes().getFirst().getName());
+        assertEquals("signaturePacking", result.getSigningProfileAttributes().getFirst().getName());
+        assertEquals("reason", result.getSigningRequestAttributes().getFirst().getName());
     }
 
     @Test
     void listFormattingAttributes_bindsTheOperationWireCodeIntoThePath() throws ConnectorException {
-        stubGet(BASE + "/embedArchiveTimestamp/attributes?family=pades", """
-                { "profileAttributes": [], "requestAttributes": [] }
+        stubGet(BASE + "/embedSignatureTimestamp/attributes?family=pades", """
+                { "signingProfileAttributes": [], "signingRequestAttributes": [] }
                 """);
 
         SignatureFormattingAttributesDto result = client
-                .listFormattingAttributes(connector, SignatureFormattingOperation.EMBED_ARCHIVE_TIMESTAMP, "pades");
+                .listFormattingAttributes(connector, SignatureFormattingOperation.EMBED_SIGNATURE_TIMESTAMP, "pades");
 
-        assertEquals(List.of(), result.getProfileAttributes());
+        assertEquals(List.of(), result.getSigningProfileAttributes());
     }
 
     @Test
@@ -162,12 +162,12 @@ class SignatureFormattingApiClientTest {
                                 .aResponse()
                                 .withStatus(200)
                                 .withHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
-                                .withBody("{ \"profileAttributes\": [], \"requestAttributes\": [] }")));
+                                .withBody("{ \"signingProfileAttributes\": [], \"signingRequestAttributes\": [] }")));
 
         SignatureFormattingAttributesDto result = client
                 .listFormattingAttributes(connector, SignatureFormattingOperation.COMPUTE_DTBS, "xades");
 
-        assertEquals(List.of(), result.getRequestAttributes());
+        assertEquals(List.of(), result.getSigningRequestAttributes());
     }
 
     @Test
@@ -184,14 +184,14 @@ class SignatureFormattingApiClientTest {
     @Test
     void listFormattingAttributes_reportsANullListAsAConnectorFault() {
         stubGet(BASE + "/embedSignatureValue/attributes?family=pades", """
-                { "profileAttributes": [], "requestAttributes": null }
+                { "signingProfileAttributes": [], "signingRequestAttributes": null }
                 """);
 
         ConnectorException fault = assertThrows(ConnectorException.class, () -> client
                 .listFormattingAttributes(connector, SignatureFormattingOperation.EMBED_SIGNATURE_VALUE, "pades"));
 
-        assertEquals("Connector returned an invalid formatting attribute listing: requestAttributes: must not be null",
-                fault.getMessage());
+        assertEquals("Connector returned an invalid formatting attribute listing: "
+                + "signingRequestAttributes: must not be null", fault.getMessage());
     }
 
     @Test
@@ -209,7 +209,7 @@ class SignatureFormattingApiClientTest {
                         .postRequestedFor(WireMock.urlEqualTo(BASE + "/validateProfile"))
                         .withRequestBody(WireMock.matchingJsonPath("$.family", WireMock.equalTo("pades")))
                         .withRequestBody(WireMock
-                                .matchingJsonPath("$.allowedRequestAttributes[0]",
+                                .matchingJsonPath("$.allowedSigningRequestAttributes[0]",
                                         WireMock.equalTo("signatureContext"))));
     }
 
@@ -310,7 +310,7 @@ class SignatureFormattingApiClientTest {
         ValidateSigningProfileRequestDto request = new ValidateSigningProfileRequestDto();
         request.setFamily("pades");
         request.setFormattingAttributes(List.of());
-        request.setAllowedRequestAttributes(Set.of("signatureContext"));
+        request.setAllowedSigningRequestAttributes(Set.of("signatureContext"));
         return request;
     }
 

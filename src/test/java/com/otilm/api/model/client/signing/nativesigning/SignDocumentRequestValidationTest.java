@@ -97,8 +97,8 @@ class SignDocumentRequestValidationTest {
         SignDocumentItemDto shortDigest = new SignDocumentItemDto("second", null, new byte[20]);
         SignDocumentRequestDto noItems = inlineRequest();
         noItems.setItems(null);
-        SignDocumentRequestDto nullRequestAttribute = inlineRequest(inlineItem("first"));
-        nullRequestAttribute.setRequestAttributes(Collections.singletonList(null));
+        SignDocumentRequestDto nullSigningRequestAttribute = inlineRequest(inlineItem("first"));
+        nullSigningRequestAttribute.setSigningRequestAttributes(Collections.singletonList(null));
         SignDocumentRequestDto oversizedDigest = digestRequest(DigestAlgorithm.SHA_384,
                 digestItem("first", new byte[DigestAlgorithm.SHA_512.getDigestSizeBytes()]));
 
@@ -139,8 +139,9 @@ class SignDocumentRequestValidationTest {
                                 "documentDigest length must match the digest size of digestAlgorithm"),
                         invalid("digest longer than its algorithm", oversizedDigest, "items[0].documentDigest",
                                 "documentDigest length must match the digest size of digestAlgorithm"),
-                        invalid("null request attribute", nullRequestAttribute, "requestAttributes[0].<list element>",
-                                "requestAttributes must not contain null items"));
+                        invalid("null signing request attribute", nullSigningRequestAttribute,
+                                "signingRequestAttributes[0].<list element>",
+                                "signingRequestAttributes must not contain null items"));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

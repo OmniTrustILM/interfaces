@@ -93,17 +93,19 @@ class SignatureFormattingApiClientMqTest {
 
     @Test
     void listFormattingAttributes_delegatesGetToTheOperationsAttributeRoute() throws ConnectorException {
-        List<BaseAttribute> profileAttributes = List.of(new InfoAttributeV3());
-        SignatureFormattingAttributesDto listing = new SignatureFormattingAttributesDto(profileAttributes, List.of());
+        List<BaseAttribute> signingProfileAttributes = List.of(new InfoAttributeV3());
+        SignatureFormattingAttributesDto listing = new SignatureFormattingAttributesDto(signingProfileAttributes,
+                List.of());
         proxyClient.syncResponse = listing;
 
         SignatureFormattingAttributesDto result = client
-                .listFormattingAttributes(connector, SignatureFormattingOperation.EXTEND_TO_LEVEL, "pades");
+                .listFormattingAttributes(connector, SignatureFormattingOperation.EMBED_SIGNATURE_TIMESTAMP, "pades");
 
         Assertions.assertSame(listing, result);
         proxyClient
-                .assertCalled(connector, SignatureFormattingPaths.BASE + "/extendToLevel/attributes?family=pades",
-                        "GET", null, SignatureFormattingAttributesDto.class);
+                .assertCalled(connector,
+                        SignatureFormattingPaths.BASE + "/embedSignatureTimestamp/attributes?family=pades", "GET", null,
+                        SignatureFormattingAttributesDto.class);
     }
 
     @Test
@@ -164,9 +166,8 @@ class SignatureFormattingApiClientMqTest {
                         .listFormattingAttributes(connector, SignatureFormattingOperation.COMPUTE_DTBS, "pades"));
 
         Assertions
-                .assertEquals(
-                        "Connector returned an invalid formatting attribute listing: requestAttributes: must not be null",
-                        fault.getMessage());
+                .assertEquals("Connector returned an invalid formatting attribute listing: "
+                        + "signingRequestAttributes: must not be null", fault.getMessage());
     }
 
     @Test

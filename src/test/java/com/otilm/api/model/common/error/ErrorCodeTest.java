@@ -112,6 +112,7 @@ class ErrorCodeTest {
                 ErrorCode.SIGNATURE_NOT_FOUND,
                 ErrorCode.PARAMETER_UNSUPPORTED,
                 ErrorCode.SIGNATURE_PLACEMENT_REJECTED,
+                ErrorCode.SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED,
                 ErrorCode.DOCUMENT_SIGNING_FORBIDDEN};
 
         for (ErrorCode code : documentCodes) {
@@ -124,6 +125,7 @@ class ErrorCodeTest {
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.SIGNATURE_NOT_FOUND.getStatus());
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.PARAMETER_UNSUPPORTED.getStatus());
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.SIGNATURE_PLACEMENT_REJECTED.getStatus());
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED.getStatus());
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.DOCUMENT_SIGNING_FORBIDDEN.getStatus());
     }
 

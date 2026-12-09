@@ -23,23 +23,22 @@ import lombok.ToString;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@Schema(name = "ContentSigningWorkflowRequestDto",
-        description = "Content signing workflow configuration request. The validation material that LONG_TERM and "
-                + "ARCHIVAL embed is fetched by the Signature Formatting Provider and needs no configuration here.")
+@Schema(name = "ContentSigningWorkflowRequestDto", description = "Content signing workflow configuration request")
 @ToString(callSuper = true)
 public class ContentSigningWorkflowRequestDto extends WorkflowRequestDto {
 
-    private static final String NO_BLANK_ALLOWED_NAMES = "allowedRequestAttributes must not contain blank names";
+    private static final String NO_BLANK_ALLOWED_NAMES = "allowedSigningRequestAttributes must not contain blank names";
 
     @Schema(description = "UUID of the Signature Formatting Provider that constructs the data-to-be-signed (DTBS) for "
             + "Content signing. Required for ILM-managed signing; must be omitted for delegated signing.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private UUID signatureFormattingConnectorUuid;
 
-    @Schema(description = "Values of the Signature Formatting Provider's profile attributes and request attributes, "
-            + "which control DTBS construction for the content-signing workflow; a request attribute's value here is "
-            + "the one a signing request inherits; every required attribute, request attributes included, must have "
-            + "a value here. Must be omitted for delegated signing.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Values of the Signature Formatting Provider's signing profile attributes and signing "
+            + "request attributes, which control DTBS construction for the content-signing workflow. A signing "
+            + "request attribute's value here is the one a signing request inherits. Every required attribute, "
+            + "signing request attributes included, must have a value here. Must be omitted for delegated signing.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<RequestAttribute> signatureFormattingConnectorAttributes = new ArrayList<>();
 
     @Schema(description = "Signature family this profile produces: a code the selected formatting connector "
@@ -54,8 +53,8 @@ public class ContentSigningWorkflowRequestDto extends WorkflowRequestDto {
     private SignatureLevel level;
 
     @Valid
-    @Schema(description = "Source of the timestamps embedded at level TIMESTAMPED and above. "
-            + "Required when level is TIMESTAMPED or higher, and must be omitted when level is SIGNED, "
+    @Schema(description = "Source of the timestamps embedded at level TIMESTAMPED. "
+            + "Required when level is TIMESTAMPED, and must be omitted when level is SIGNED, "
             + "which embeds no timestamp. Must be omitted for delegated signing.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private TimestampSourceRequestDto timestampSource;
@@ -73,11 +72,12 @@ public class ContentSigningWorkflowRequestDto extends WorkflowRequestDto {
     private Set<@NotBlank @Pattern(regexp = OidFormat.REGEX,
             message = OidFormat.MESSAGE) String> requiredExtendedKeyUsageOids = new LinkedHashSet<>();
 
-    @Schema(description = "Names of the request-attribute groups and ungrouped request attributes a signing request "
-            + "may set, each declared by the formatting connector; a request setting any other request attribute is "
-            + "refused, even when its value matches the profile value. Empty allows none; must be omitted for "
-            + "delegated signing.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    private Set<@NotBlank(message = NO_BLANK_ALLOWED_NAMES) String> allowedRequestAttributes = new LinkedHashSet<>();
+    @Schema(description = "Names of the signing request attribute groups and ungrouped signing request attributes "
+            + "which a signing request may set, each declared by the formatting connector. A request setting any other "
+            + "signing request attribute is refused, even when its value matches the profile value. Empty allows none; "
+            + "must be omitted for delegated signing.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private Set<@NotBlank(
+            message = NO_BLANK_ALLOWED_NAMES) String> allowedSigningRequestAttributes = new LinkedHashSet<>();
 
     public ContentSigningWorkflowRequestDto() {
         super(SigningWorkflowType.CONTENT_SIGNING);

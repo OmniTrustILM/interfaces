@@ -81,7 +81,7 @@ public class ManagedSignatureFormattingConnectorValidator
             return true;
         }
         addWorkflowViolation(context, TIMESTAMP_SOURCE_PROPERTY,
-                "timestampSource is required when level is TIMESTAMPED or higher");
+                "timestampSource is required when level is TIMESTAMPED");
         return false;
     }
 
