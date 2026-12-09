@@ -248,10 +248,10 @@ public interface SigningProfileController extends AuthProtectedController {
 
     @Operation(operationId = "listSignatureFormattingConnectorDeclarations",
             summary = "List formatting connector declarations",
-            description = "Returns the family declarations of the formatting connector, as Core stored them when it "
-                    + "last connected or reconnected the connector; the list is empty for a connector serving no "
-                    + "content signing. The signingProfileUuid parameter is used for authorization only and does not "
-                    + "affect the returned declarations.")
+            description = "Returns the family declarations Core stored when it last connected or reconnected the "
+                    + "formatting connector. Core composes a name for a level the connector leaves unnamed. "
+                    + "The list is empty for a connector serving no content signing. The signingProfileUuid parameter "
+                    + "is used for authorization only and does not affect the returned declarations.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Declarations retrieved"),
             @ApiResponse(responseCode = "404", description = "Signature Formatting Provider not found",
