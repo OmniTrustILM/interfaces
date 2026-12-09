@@ -142,12 +142,12 @@ class SignatureFormattingApiClientTest {
 
     @Test
     void listFormattingAttributes_bindsTheOperationWireCodeIntoThePath() throws ConnectorException {
-        stubGet(BASE + "/embedArchiveTimestamp/attributes?family=pades", """
+        stubGet(BASE + "/embedSignatureTimestamp/attributes?family=pades", """
                 { "signingProfileAttributes": [], "signingRequestAttributes": [] }
                 """);
 
         SignatureFormattingAttributesDto result = client
-                .listFormattingAttributes(connector, SignatureFormattingOperation.EMBED_ARCHIVE_TIMESTAMP, "pades");
+                .listFormattingAttributes(connector, SignatureFormattingOperation.EMBED_SIGNATURE_TIMESTAMP, "pades");
 
         assertEquals(List.of(), result.getSigningProfileAttributes());
     }

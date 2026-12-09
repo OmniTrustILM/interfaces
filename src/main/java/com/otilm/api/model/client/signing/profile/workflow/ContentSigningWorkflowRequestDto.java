@@ -23,9 +23,7 @@ import lombok.ToString;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@Schema(name = "ContentSigningWorkflowRequestDto",
-        description = "Content signing workflow configuration request. The validation material that LONG_TERM and "
-                + "ARCHIVAL embed is fetched by the Signature Formatting Provider and needs no configuration here.")
+@Schema(name = "ContentSigningWorkflowRequestDto", description = "Content signing workflow configuration request")
 @ToString(callSuper = true)
 public class ContentSigningWorkflowRequestDto extends WorkflowRequestDto {
 
@@ -55,8 +53,8 @@ public class ContentSigningWorkflowRequestDto extends WorkflowRequestDto {
     private SignatureLevel level;
 
     @Valid
-    @Schema(description = "Source of the timestamps embedded at level TIMESTAMPED and above. "
-            + "Required when level is TIMESTAMPED or higher, and must be omitted when level is SIGNED, "
+    @Schema(description = "Source of the timestamps embedded at level TIMESTAMPED. "
+            + "Required when level is TIMESTAMPED, and must be omitted when level is SIGNED, "
             + "which embeds no timestamp. Must be omitted for delegated signing.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private TimestampSourceRequestDto timestampSource;

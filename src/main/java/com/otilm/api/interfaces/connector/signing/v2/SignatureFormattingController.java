@@ -32,25 +32,24 @@ import org.springframework.web.bind.annotation.RequestParam;
                 + "contentSigning feature flag on /v2/info. The connector serves its signing operations under the "
                 + "Content Signing v2 contract. The declaration route lists the families the connector serves, and "
                 + "every route that takes a family MUST reject any other well-formed family with 422 (errorCode "
-                + "`PARAMETER_UNSUPPORTED`).\n\nEach of the seven signature-level operations has an attribute schema "
-                + "per family, read from this contract's /{operation}/attributes route. The status and cancel routes "
-                + "of an asynchronous extension take the tracking handle alone. A schema lists signing profile "
+                + "`PARAMETER_UNSUPPORTED`).\n\nEach signature-level operation has an attribute schema per family, "
+                + "read from this contract's /{operation}/attributes route. A schema lists signing profile "
                 + "attributes and signing request attributes. The platform collects those schemas when a Signing "
                 + "Profile is configured and replays the operator's values in formattingAttributes on every call; "
-                + "computeDtbs also receives the signing request's values in signingRequestAttributes. When saving a "
-                + "signing profile, the platform sends the operator's values to validateProfile. The connector judges "
-                + "them there as a whole set.\n\nA Signing Profile holds one flat set of attribute values, not one set "
-                + "per operation. The platform merges the schemas of every operation that profile can reach into a "
-                + "single set, keyed by attribute name. It sends that whole set to every operation. Which operations "
-                + "are reachable depends on the level the profile is configured up to.\n\nTwo consequences bind a "
-                + "connector. First, an operation MUST ignore any name in formattingAttributes that its own schema "
-                + "does not declare, rather than rejecting it: that name belongs to a sibling operation. The platform "
-                + "has already refused, at profile save, any name no reachable operation declares. Second, an "
-                + "attribute declared by more than one operation MUST carry an identical definition in every schema "
-                + "that lists it. The operator configures it once, and both operations receive that one value. For "
-                + "compute/embed twins that is the point rather than a limitation. An imprint computed under one "
-                + "digest algorithm must be embedded expecting the same one, and a single shared attribute makes that "
-                + "true by construction.")
+                + "computeDtbs also receives the signing request's values in signingRequestAttributes. "
+                + "When saving a signing profile, the platform sends the operator's values to validateProfile. "
+                + "The connector judges them there as a whole set.\n\nA "
+                + "Signing Profile holds one flat set of attribute values, not one set per operation. The platform "
+                + "merges the schemas of every operation that profile can reach into a single set, keyed by attribute "
+                + "name. It sends that whole set to every operation. Which operations are reachable depends on the "
+                + "level the profile is configured up to.\n\nTwo consequences bind a connector. First, an operation "
+                + "MUST ignore any name in formattingAttributes that its own schema does not declare, rather than "
+                + "rejecting it: that name belongs to a sibling operation. The platform has already refused, at "
+                + "profile save, any name no reachable operation declares. Second, an attribute declared by more than "
+                + "one operation MUST carry an identical definition in every schema that lists it. The operator "
+                + "configures it once, and both operations receive that one value. For compute/embed twins that is the "
+                + "point rather than a limitation. An imprint computed under one digest algorithm must be embedded "
+                + "expecting the same one, and a single shared attribute makes that true by construction.")
 public interface SignatureFormattingController extends AuthProtectedConnectorController {
 
     @Operation(summary = "Get the formatting declaration",
@@ -116,7 +115,9 @@ public interface SignatureFormattingController extends AuthProtectedConnectorCon
     @ApiResponses({
             @ApiResponse(responseCode = "200",
                     description = "Profile judged; `errors` lists its problems and is empty for a valid profile"),
-            @ApiResponse(responseCode = "400", description = "Request body cannot be read (errorCode BAD_REQUEST)",
+            @ApiResponse(responseCode = "400",
+                    description = "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON "
+                            + "and enum codes the connector does not recognize",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class))),
             @ApiResponse(responseCode = "422",

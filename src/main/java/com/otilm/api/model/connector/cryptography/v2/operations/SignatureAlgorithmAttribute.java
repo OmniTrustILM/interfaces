@@ -97,7 +97,7 @@ public final class SignatureAlgorithmAttribute implements PlatformReservedAttrib
                     .create("Signature attribute with name '{}' and UUID '{}' must carry a string value.", NAME,
                             ATTRIBUTE_UUID));
         }
-        return SignatureAlgorithm.findByCode(value.getData());
+        return SignatureAlgorithm.findByCodeIgnoringCase(value.getData());
     }
 
     private static ValidationException noSelection() {

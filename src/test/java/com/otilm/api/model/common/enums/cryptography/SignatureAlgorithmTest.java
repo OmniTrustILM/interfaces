@@ -1,5 +1,8 @@
 package com.otilm.api.model.common.enums.cryptography;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
+import com.otilm.api.exception.ValidationException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +20,7 @@ import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.util.encoders.Hex;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -24,7 +28,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Named.named;
 
@@ -32,6 +38,20 @@ import static org.junit.jupiter.api.Named.named;
  * Pins the wire identity of the post-quantum signature algorithms against the identifiers FIPS 204 and FIPS 205 assign.
  */
 class SignatureAlgorithmTest {
+
+    @ParameterizedTest
+    @EnumSource(SignatureAlgorithm.class)
+    void typedField_rejectsTheCodeInAnotherLetterCase(SignatureAlgorithm algorithm) {
+        // given
+        String json = "\"" + inAnotherLetterCase(algorithm.getCode()) + "\"";
+
+        // when
+        Executable decode = () -> new ObjectMapper().readValue(json, SignatureAlgorithm.class);
+
+        // then
+        ValueInstantiationException thrown = assertThrows(ValueInstantiationException.class, decode);
+        assertInstanceOf(ValidationException.class, thrown.getCause());
+    }
 
     private static final String SHA_256_OID = "2.16.840.1.101.3.4.2.1";
     private static final String SHA_512_OID = "2.16.840.1.101.3.4.2.3";
@@ -88,9 +108,11 @@ class SignatureAlgorithmTest {
     @ParameterizedTest
     @EnumSource(SignatureAlgorithm.class)
     void findsAnyAlgorithmByItsCodeWhateverTheCase(SignatureAlgorithm algorithm) {
-        assertEquals(algorithm, SignatureAlgorithm.findByCode(algorithm.getCode()));
-        assertEquals(algorithm, SignatureAlgorithm.findByCode(algorithm.getCode().toUpperCase(Locale.ROOT)));
-        assertEquals(algorithm, SignatureAlgorithm.findByCode(algorithm.getCode().toLowerCase(Locale.ROOT)));
+        assertEquals(algorithm, SignatureAlgorithm.findByCodeIgnoringCase(algorithm.getCode()));
+        assertEquals(algorithm,
+                SignatureAlgorithm.findByCodeIgnoringCase(algorithm.getCode().toUpperCase(Locale.ROOT)));
+        assertEquals(algorithm,
+                SignatureAlgorithm.findByCodeIgnoringCase(algorithm.getCode().toLowerCase(Locale.ROOT)));
     }
 
     @Test
@@ -179,5 +201,10 @@ class SignatureAlgorithmTest {
             int saltLength) {
         return new AlgorithmIdentifier(PKCSObjectIdentifiers.id_RSASSA_PSS, new RSASSAPSSparams(hash, maskGeneration,
                 new ASN1Integer(saltLength), RSASSAPSSparams.DEFAULT_TRAILER_FIELD));
+    }
+
+    private static String inAnotherLetterCase(String code) {
+        String upper = code.toUpperCase(Locale.ROOT);
+        return upper.equals(code) ? code.toLowerCase(Locale.ROOT) : upper;
     }
 }

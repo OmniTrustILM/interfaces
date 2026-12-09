@@ -17,6 +17,7 @@ import com.otilm.api.model.common.enums.cryptography.EncryptionAlgorithm;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -195,6 +196,25 @@ class EncryptionAlgorithmAttributeTest {
 
         // then
         assertThrows(ValidationException.class, read);
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncryptionAlgorithm.class)
+    void selectedAlgorithm_readsACodeInAnotherLetterCase(EncryptionAlgorithm algorithm) {
+        // given
+        String code = algorithm.getCode();
+        String upper = code.toUpperCase(Locale.ROOT);
+        String respelled = upper.equals(code) ? code.toLowerCase(Locale.ROOT) : upper;
+        List<RequestAttribute> attributes = List
+                .of(new RequestAttributeV3(EncryptionAlgorithmAttribute.ATTRIBUTE_UUID,
+                        EncryptionAlgorithmAttribute.NAME, AttributeContentType.STRING,
+                        List.of(new StringAttributeContentV3(respelled))));
+
+        // when
+        EncryptionAlgorithm selected = EncryptionAlgorithmAttribute.selectedAlgorithm(attributes);
+
+        // then
+        assertEquals(algorithm, selected);
     }
 
     @Test
