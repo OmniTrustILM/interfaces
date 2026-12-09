@@ -117,7 +117,7 @@ public interface SignatureFormattingController extends AuthProtectedConnectorCon
                     description = "Profile judged; `errors` lists its problems and is empty for a valid profile"),
             @ApiResponse(responseCode = "400",
                     description = "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON "
-                            + "and values outside the published enum values",
+                            + "and enum codes the connector does not recognize",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class))),
             @ApiResponse(responseCode = "422",

@@ -66,7 +66,7 @@ public interface ContentSigningController extends AuthProtectedConnectorControll
             @ApiResponse(responseCode = "200", description = "Data-to-be-signed bytes computed"),
             @ApiResponse(responseCode = "400",
                     description = "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON, "
-                            + "values outside the published enum values, and a document transfer without a "
+                            + "enum codes the connector does not recognize, and a document transfer without a "
                             + "transferMode. An entitlement refusal is the 422 below instead.",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class))),
@@ -107,7 +107,7 @@ public interface ContentSigningController extends AuthProtectedConnectorControll
                     description = "Signature value embedded; the signed document is at SIGNED level"),
             @ApiResponse(responseCode = "400",
                     description = "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON "
-                            + "and values outside the published enum values",
+                            + "and enum codes the connector does not recognize",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class))),
             @ApiResponse(responseCode = "422",
@@ -133,7 +133,7 @@ public interface ContentSigningController extends AuthProtectedConnectorControll
             @ApiResponse(responseCode = "200", description = "Imprint computed"),
             @ApiResponse(responseCode = "400",
                     description = "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON, "
-                            + "values outside the published enum values, and a detachedContent without a "
+                            + "enum codes the connector does not recognize, and a detachedContent without a "
                             + "transferMode",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class))),
@@ -163,7 +163,7 @@ public interface ContentSigningController extends AuthProtectedConnectorControll
                     description = "Timestamp embedded; the signed document is at TIMESTAMPED level"),
             @ApiResponse(responseCode = "400",
                     description = "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON, "
-                            + "values outside the published enum values, and a detachedContent without a "
+                            + "enum codes the connector does not recognize, and a detachedContent without a "
                             + "transferMode",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class))),
