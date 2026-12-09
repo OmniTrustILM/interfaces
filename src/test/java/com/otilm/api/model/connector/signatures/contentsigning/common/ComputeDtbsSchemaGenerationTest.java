@@ -46,9 +46,10 @@ class ComputeDtbsSchemaGenerationTest {
 
         assertNull(request.getDiscriminator(), REQUEST + " must not carry a discriminator");
         assertNull(request.getOneOf(), REQUEST + " must not be a oneOf");
-        assertEquals(Set
-                .of("family", "formattingAttributes", "document", "signerCertificateChain", "signingTime",
-                        "signatureAlgorithm", "signingRequestAttributes"),
+        assertEquals(
+                Set
+                        .of("family", "formattingAttributes", "document", "signerCertificateChain", "signingTime",
+                                "signatureAlgorithm", "targetLevel", "signingRequestAttributes"),
                 request.getProperties().keySet());
     }
 
@@ -60,6 +61,12 @@ class ComputeDtbsSchemaGenerationTest {
     void theComputeDtbsRequestMarksTheSignatureAlgorithmRequired() {
         assertTrue(declaresRequired(computeDtbsRequest(), "signatureAlgorithm"),
                 REQUEST + " does not publish signatureAlgorithm as required");
+    }
+
+    @Test
+    void theComputeDtbsRequestMarksTheTargetLevelRequired() {
+        assertTrue(declaresRequired(computeDtbsRequest(), "targetLevel"),
+                REQUEST + " does not publish targetLevel as required");
     }
 
     /** A generated client sends an empty list only when the list is marked required. */

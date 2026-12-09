@@ -26,8 +26,8 @@ class SignatureFormattingDeclarationDtoValidationTest {
     private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
 
     @Test
-    void aFamilyUpToArchivalIsValid() {
-        assertEquals(List.of(), violations(declarationOf(pades(SignatureLevel.ARCHIVAL))));
+    void aFamilyUpToTimestampedIsValid() {
+        assertEquals(List.of(), violations(declarationOf(pades(SignatureLevel.TIMESTAMPED))));
     }
 
     @Test
@@ -211,14 +211,14 @@ class SignatureFormattingDeclarationDtoValidationTest {
     }
 
     @Test
-    void levelsSkippingARungAreInvalid() {
-        SignatureFamilyDeclarationDto withoutTimestamped = pades(SignatureLevel.LONG_TERM);
-        withoutTimestamped.getLevels().removeIf(level -> level.getLevel() == SignatureLevel.TIMESTAMPED);
+    void aRepeatedLevelIsInvalid() {
+        SignatureFamilyDeclarationDto signedTwice = pades(SignatureLevel.SIGNED);
+        signedTwice.getLevels().add(new SignatureLevelDeclarationDto(SignatureLevel.SIGNED, "PAdES-B-B"));
 
         assertEquals(List
-                .of("families[0].levels: must run up from SIGNED without a gap, but LONG_TERM comes where "
+                .of("families[0].levels: must run up from SIGNED without a gap, but SIGNED comes where "
                         + "TIMESTAMPED belongs"),
-                violations(declarationOf(withoutTimestamped)));
+                violations(declarationOf(signedTwice)));
     }
 
     @Test
@@ -234,10 +234,10 @@ class SignatureFormattingDeclarationDtoValidationTest {
 
     @Test
     void moreLevelsThanTheLadderHasAreInvalid() {
-        SignatureFamilyDeclarationDto overlong = pades(SignatureLevel.ARCHIVAL);
-        overlong.getLevels().add(new SignatureLevelDeclarationDto(SignatureLevel.ARCHIVAL, "PAdES-B-LTA"));
+        SignatureFamilyDeclarationDto overlong = pades(SignatureLevel.TIMESTAMPED);
+        overlong.getLevels().add(new SignatureLevelDeclarationDto(SignatureLevel.TIMESTAMPED, "PAdES-B-T"));
 
-        assertEquals(List.of("families[0].levels: must run up from SIGNED without a gap, but it declares 5 levels"),
+        assertEquals(List.of("families[0].levels: must run up from SIGNED without a gap, but it declares 3 levels"),
                 violations(declarationOf(overlong)));
     }
 

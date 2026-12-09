@@ -59,11 +59,23 @@ public enum EncryptionAlgorithm implements IPlatformEnum {
         return Arrays.stream(values()).filter(algorithm -> algorithm.code.equalsIgnoreCase(code)).findFirst();
     }
 
+    /** Decodes a typed wire field, which must carry the code exactly as published. */
     @JsonCreator
     public static EncryptionAlgorithm findByCode(String code) {
-        return lookupByCode(code)
-                .orElseThrow(
-                        () -> new ValidationException(ValidationError.create("Unknown encryption algorithm code.")));
+        return Arrays
+                .stream(values())
+                .filter(algorithm -> algorithm.code.equals(code))
+                .findFirst()
+                .orElseThrow(EncryptionAlgorithm::unknownCode);
+    }
+
+    /** Resolves an attribute value, which any letter case may spell. */
+    public static EncryptionAlgorithm findByCodeIgnoringCase(String code) {
+        return lookupByCode(code).orElseThrow(EncryptionAlgorithm::unknownCode);
+    }
+
+    private static ValidationException unknownCode() {
+        return new ValidationException(ValidationError.create("Unknown encryption algorithm code."));
     }
 
     /**

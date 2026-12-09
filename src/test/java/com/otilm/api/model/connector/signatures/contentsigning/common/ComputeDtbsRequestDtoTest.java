@@ -8,6 +8,7 @@ import com.otilm.api.model.client.attribute.RequestAttributeV3;
 import com.otilm.api.model.common.attribute.common.content.AttributeContentType;
 import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
+import com.otilm.api.model.common.signature.SignatureLevel;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -38,6 +39,7 @@ class ComputeDtbsRequestDtoTest {
         request.setSignerCertificateChain(List.of(new byte[]{9}));
         request.setSigningTime(OffsetDateTime.parse("2026-08-11T10:15:30Z"));
         request.setSignatureAlgorithm(SignatureAlgorithm.SHA256_WITH_RSA);
+        request.setTargetLevel(SignatureLevel.SIGNED);
         request.setFormattingAttributes(List.of());
         request.setSigningRequestAttributes(List.of());
         return request;

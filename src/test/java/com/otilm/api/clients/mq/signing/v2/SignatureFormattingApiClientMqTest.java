@@ -99,12 +99,13 @@ class SignatureFormattingApiClientMqTest {
         proxyClient.syncResponse = listing;
 
         SignatureFormattingAttributesDto result = client
-                .listFormattingAttributes(connector, SignatureFormattingOperation.EXTEND_TO_LEVEL, "pades");
+                .listFormattingAttributes(connector, SignatureFormattingOperation.EMBED_SIGNATURE_TIMESTAMP, "pades");
 
         Assertions.assertSame(listing, result);
         proxyClient
-                .assertCalled(connector, SignatureFormattingPaths.BASE + "/extendToLevel/attributes?family=pades",
-                        "GET", null, SignatureFormattingAttributesDto.class);
+                .assertCalled(connector,
+                        SignatureFormattingPaths.BASE + "/embedSignatureTimestamp/attributes?family=pades", "GET", null,
+                        SignatureFormattingAttributesDto.class);
     }
 
     @Test

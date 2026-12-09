@@ -3,9 +3,12 @@ package com.otilm.api.model.connector.signatures.formatting.v2;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.otilm.api.exception.ValidationException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -23,15 +26,21 @@ class SignatureFormattingOperationTest {
         assertEquals("computeSignatureTimestampImprint",
                 SignatureFormattingOperation.COMPUTE_SIGNATURE_TIMESTAMP_IMPRINT.getCode());
         assertEquals("embedSignatureTimestamp", SignatureFormattingOperation.EMBED_SIGNATURE_TIMESTAMP.getCode());
-        assertEquals("computeArchiveTimestampImprint",
-                SignatureFormattingOperation.COMPUTE_ARCHIVE_TIMESTAMP_IMPRINT.getCode());
-        assertEquals("embedArchiveTimestamp", SignatureFormattingOperation.EMBED_ARCHIVE_TIMESTAMP.getCode());
-        assertEquals("extendToLevel", SignatureFormattingOperation.EXTEND_TO_LEVEL.getCode());
     }
 
     @Test
-    void theContractHasSevenOperations() {
-        assertEquals(7, SignatureFormattingOperation.values().length);
+    void theOperationsReachTimestampedAtMost() {
+        assertEquals(List
+                .of(SignatureFormattingOperation.COMPUTE_DTBS, SignatureFormattingOperation.EMBED_SIGNATURE_VALUE,
+                        SignatureFormattingOperation.COMPUTE_SIGNATURE_TIMESTAMP_IMPRINT,
+                        SignatureFormattingOperation.EMBED_SIGNATURE_TIMESTAMP),
+                Arrays.asList(SignatureFormattingOperation.values()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"computeArchiveTimestampImprint", "embedArchiveTimestamp", "extendToLevel"})
+    void aLongTermOperationIsUnknown(String code) {
+        assertThrows(ValidationException.class, () -> SignatureFormattingOperation.findByCode(code));
     }
 
     @Test

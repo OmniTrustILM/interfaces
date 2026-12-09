@@ -8,8 +8,8 @@ import lombok.Setter;
 import lombok.ToString;
 
 /**
- * Result of either imprint computation: the message imprint the platform is to have timestamped, and the algorithm that
- * produced it.
+ * Result of computeSignatureTimestampImprint: the message imprint the platform is to have timestamped, and the
+ * algorithm that produced it.
  */
 @Getter
 @Setter

@@ -62,8 +62,8 @@ class SignatureFormattingPathsTest {
 
     @Test
     void routesUseTheWireCode() {
-        assertEquals("/v2/signatureProvider/formatting/embedArchiveTimestamp/attributes?family=xades",
-                SignatureFormattingPaths.attributes(SignatureFormattingOperation.EMBED_ARCHIVE_TIMESTAMP, "xades"));
+        assertEquals("/v2/signatureProvider/formatting/embedSignatureTimestamp/attributes?family=xades",
+                SignatureFormattingPaths.attributes(SignatureFormattingOperation.EMBED_SIGNATURE_TIMESTAMP, "xades"));
     }
 
     @Test

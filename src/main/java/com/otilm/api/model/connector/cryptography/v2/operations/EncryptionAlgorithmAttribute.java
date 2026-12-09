@@ -92,7 +92,7 @@ public final class EncryptionAlgorithmAttribute implements PlatformReservedAttri
                     .create("Cipher attribute with name '{}' and UUID '{}' must carry a string value.", NAME,
                             ATTRIBUTE_UUID));
         }
-        return EncryptionAlgorithm.findByCode(value.getData());
+        return EncryptionAlgorithm.findByCodeIgnoringCase(value.getData());
     }
 
     private static ValidationException noSelection() {
