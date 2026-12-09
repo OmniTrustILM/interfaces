@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -55,6 +56,22 @@ class SignatureAlgorithmAttributeTest {
     void selectedAlgorithm_readsBackTheAlgorithmARequestSelects(SignatureAlgorithm algorithm) {
         // given
         List<RequestAttribute> attributes = List.of(otherAttribute(), SignatureAlgorithmAttribute.request(algorithm));
+
+        // when
+        SignatureAlgorithm selected = SignatureAlgorithmAttribute.selectedAlgorithm(attributes);
+
+        // then
+        assertEquals(algorithm, selected);
+    }
+
+    @ParameterizedTest
+    @EnumSource(SignatureAlgorithm.class)
+    void selectedAlgorithm_readsACodeInAnotherLetterCase(SignatureAlgorithm algorithm) {
+        // given
+        String code = algorithm.getCode();
+        String upper = code.toUpperCase(Locale.ROOT);
+        String respelled = upper.equals(code) ? code.toLowerCase(Locale.ROOT) : upper;
+        List<RequestAttribute> attributes = List.of(selection(new StringAttributeContentV3(respelled)));
 
         // when
         SignatureAlgorithm selected = SignatureAlgorithmAttribute.selectedAlgorithm(attributes);

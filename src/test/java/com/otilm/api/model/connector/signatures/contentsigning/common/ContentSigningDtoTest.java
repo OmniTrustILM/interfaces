@@ -2,6 +2,7 @@ package com.otilm.api.model.connector.signatures.contentsigning.common;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.otilm.api.model.client.attribute.RequestAttributeV3;
 import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Validation and wire behaviour of the family-invariant formatting request and response bodies. */
@@ -117,6 +119,17 @@ class ContentSigningDtoTest {
 
         assertTrue(json.contains("\"signatureAlgorithm\":\"SHA256withRSAandMGF1\""), json);
         assertEquals(SignatureAlgorithm.SHA256_WITH_RSA_PSS, deserialized.getSignatureAlgorithm());
+    }
+
+    /** Connectors built on any SDK must agree on a request, so the code has to arrive exactly as published. */
+    @Test
+    void computeDtbsRefusesASignatureAlgorithmCodeInAnotherLetterCase() throws Exception {
+        ComputeDtbsRequestDto original = validComputeDtbs();
+        original.setSignatureAlgorithm(SignatureAlgorithm.SHA256_WITH_RSA);
+        String json = mapper.writeValueAsString(original).replace("\"SHA256withRSA\"", "\"sha256withrsa\"");
+
+        assertTrue(json.contains("\"sha256withrsa\""), json);
+        assertThrows(ValueInstantiationException.class, () -> mapper.readValue(json, ComputeDtbsRequestDto.class));
     }
 
     @Test
