@@ -23,6 +23,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import lombok.With;
 
 @Getter
 @Setter
@@ -52,6 +53,7 @@ public class SignatureFamilyDeclarationDto {
     @NotEmpty
     @Valid
     @LevelLadder
+    @With
     @Schema(description = "Levels the family reaches, from SIGNED upwards without a gap; the last one is the "
             + "family's ceiling", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<@NotNull SignatureLevelDeclarationDto> levels;

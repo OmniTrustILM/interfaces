@@ -75,6 +75,22 @@ class SignatureFormattingDeclarationDtoJsonTest {
     }
 
     @Test
+    void leavesAnUnnamedLevelsNameOut() throws Exception {
+        // given
+        SignatureFamilyDeclarationDto unnamed = padesUpToTimestamped();
+        unnamed.setLevels(List.of(new SignatureLevelDeclarationDto(SignatureLevel.SIGNED, null)));
+
+        // when
+        JsonNode level = mapper
+                .readTree(mapper.writeValueAsString(new SignatureFormattingDeclarationDto(List.of(unnamed))))
+                .at("/families/0/levels/0");
+
+        // then
+        assertEquals("signed", level.path("level").asText(), () -> "the unnamed level is missing from " + level);
+        assertFalse(level.has("name"), () -> "unexpected key in " + level);
+    }
+
+    @Test
     void readsADeclarationCarryingPropertiesAddedLater() throws Exception {
         // given
         String fromALaterContract = """
