@@ -1,5 +1,6 @@
 package com.otilm.api.model.core.discovery;
 
+import com.otilm.api.model.core.certificate.CertificateType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Date;
 import lombok.AllArgsConstructor;
@@ -23,7 +24,8 @@ public class DiscoveryCertificateDto {
     @Schema(description = "Certificate common name", requiredMode = Schema.RequiredMode.REQUIRED)
     private String commonName;
 
-    @Schema(description = "Certificate Serial Number", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Certificate identifier: the serial number for X.509 or the holder reference for CVC.",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     private String serialNumber;
 
     @Schema(description = "Issuer common name", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -53,4 +55,6 @@ public class DiscoveryCertificateDto {
             + "certificate can carry one (its keys not all associated), and so can one never attempted.")
     private String processedError;
 
+    @Schema(description = "Type of the discovered certificate", requiredMode = Schema.RequiredMode.REQUIRED)
+    private CertificateType certificateType;
 }

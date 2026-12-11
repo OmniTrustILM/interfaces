@@ -6,7 +6,7 @@ import lombok.Data;
 @Data
 public class EnumItemDto {
 
-    @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Enum item code", examples = {"X509"})
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Enum item code", examples = {"X.509"})
     private String code;
 
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Enum item display label", examples = {"X.509"})

@@ -65,12 +65,29 @@ class DiscoveryV2SchemaGenerationTest {
     void thePayloadSubschemasPublishTheirOwnFields() {
         Map<String, Schema> schemas = openApi31Schemas(DiscoveredItemPayloadDto.class);
 
-        assertEquals(Set.of("resource", "certificateData"),
+        assertEquals(Set.of("resource", "certificateData", "certificateType"),
                 schemas.get("DiscoveredCertificateDto").getProperties().keySet());
         assertEquals(Set
                 .of("resource", "type", "algorithm", "length", "fingerprint", "publicKeyFormat", "publicKey",
                         "algorithmIdentifier"),
                 schemas.get("DiscoveredKeyDto").getProperties().keySet());
+    }
+
+    @Test
+    void drainPublishesAnOptionalCertificateTypeAndKeepsItemDecodingInternal() {
+        Map<String, Schema> schemas = openApi31Schemas(DiscoveryResultsResponseDto.class);
+        Schema<?> certificate = schemas.get("DiscoveredCertificateDto");
+        Schema<?> type = certificate.getProperties().get("certificateType");
+        assertNotNull(type);
+        assertEquals("#/components/schemas/CertificateType", type.get$ref());
+        assertEquals("X.509", type.getDefault());
+        assertEquals(List.of("X.509", "SSH", "CVC"), schemas.get("CertificateType").getEnum());
+        assertFalse(certificate.getRequired().contains("certificateType"));
+
+        Schema<?> items = (Schema<?>) schemas.get("DiscoveryResultsResponseDto").getProperties().get("items");
+        assertEquals("#/components/schemas/DiscoveredItemDto", items.getItems().get$ref());
+        assertEquals(Set.of("sequence", "uniqueRef", "payload", "meta", "discoveredAt"),
+                schemas.get("DiscoveredItemDto").getProperties().keySet());
     }
 
     @Test
