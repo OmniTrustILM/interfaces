@@ -21,6 +21,11 @@ import lombok.ToString;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DiscoveryResultsResponseDto {
 
+    /**
+     * The element constraint rejects a null item when a page built in code is validated. On the wire it never fires:
+     * {@link DrainedItemDeserializer} turns a JSON null into an unreadable placeholder, which Core reports as that one
+     * item rather than failing the page.
+     */
     @Schema(description = "Items after the requested cursor, within the batch limits. A page with no items MUST be "
             + "an empty array; an omitted field is rejected.", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "items is required (send an explicit empty array for a page with no items)")
