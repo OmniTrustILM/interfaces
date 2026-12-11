@@ -17,6 +17,9 @@ import com.otilm.api.model.connector.v3.authority.CaCertificatesResponseDto;
 import com.otilm.api.model.connector.v3.authority.CertificateTypesRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareRequestDtoV3;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.SupportedCertificateTypeDtoV3;
 import com.otilm.api.model.core.certificate.CertificateType;
 import com.otilm.api.model.core.connector.ConnectorDto;
@@ -27,9 +30,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -39,6 +44,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 class AuthorityApiClientTest {
 
     private static final String CERTIFICATE_TYPES_PATH = "/v3/authorityProvider/authorities/certificateTypes";
+    private static final String ROLLOVER_PATH = "/v3/authorityProvider/authorities/cvcaRollover";
 
     private AuthorityApiClient client;
     private ConnectorDto connector;
@@ -303,6 +309,113 @@ class AuthorityApiClientTest {
                                 .of("only types it does not know",
                                         "[{\"certificateType\":\"a-type-of-a-later-version\"}]",
                                         "Connector listed only certificate types this version does not know"));
+    }
+
+    @Test
+    void prepareCvcaRollover_returnsTheNewCvcaAndTheLinkCertificate() throws ConnectorException {
+        // given
+        mockServer
+                .stubFor(WireMock
+                        .post(ROLLOVER_PATH + "/prepare")
+                        .withRequestBody(WireMock
+                                .equalToJson("{\"authorityAttributes\":[],\"raProfileAttributes\":[],"
+                                        + "\"cvcaCertificate\":\"Y3ZjYQ==\",\"nextHolderReference\":\"SEILMCVCA00002\"}"))
+                        .willReturn(
+                                typesResponse("{\"newCvcaCertificate\":\"bmV3\",\"linkCertificate\":\"bGluaw==\"}")));
+        CvcaRolloverPrepareRequestDtoV3 request = new CvcaRolloverPrepareRequestDtoV3();
+        request.setAuthorityAttributes(List.of());
+        request.setRaProfileAttributes(List.of());
+        request.setCvcaCertificate("Y3ZjYQ==");
+        request.setNextHolderReference("SEILMCVCA00002");
+
+        // when
+        CvcaRolloverPrepareResponseDto response = client.prepareCvcaRollover(connector, request);
+
+        // then
+        Assertions.assertEquals("bmV3", response.getNewCvcaCertificate());
+        Assertions.assertEquals("bGluaw==", response.getLinkCertificate());
+    }
+
+    @Test
+    void prepareCvcaRollover_failsWithNotFoundWhenTheConnectorDoesNotServeTheOperation() {
+        // given
+        mockServer.stubFor(WireMock.post(ROLLOVER_PATH + "/prepare").willReturn(WireMock.aResponse().withStatus(404)));
+        CvcaRolloverPrepareRequestDtoV3 request = new CvcaRolloverPrepareRequestDtoV3();
+
+        // when
+        Executable preparing = () -> client.prepareCvcaRollover(connector, request);
+
+        // then
+        Assertions.assertThrows(ConnectorEntityNotFoundException.class, preparing);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {200, 204})
+    void prepareCvcaRollover_failsWhenTheConnectorAnswersWithoutABody(int status) {
+        // given
+        mockServer
+                .stubFor(WireMock.post(ROLLOVER_PATH + "/prepare").willReturn(WireMock.aResponse().withStatus(status)));
+        CvcaRolloverPrepareRequestDtoV3 request = new CvcaRolloverPrepareRequestDtoV3();
+
+        // when
+        Executable preparing = () -> client.prepareCvcaRollover(connector, request);
+
+        // then
+        Exception thrown = Assertions.assertThrows(Exception.class, preparing);
+        Assertions.assertTrue(thrown.getMessage().contains("empty body"), thrown.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"activate", "cancel"})
+    void rolloverOperation_answersNoContentWhenTheConnectorDoesIt(String operation) throws ConnectorException {
+        // given
+        mockServer
+                .stubFor(WireMock
+                        .post(ROLLOVER_PATH + "/" + operation)
+                        .withRequestBody(WireMock
+                                .equalToJson("{\"authorityAttributes\":[],\"raProfileAttributes\":[],"
+                                        + "\"cvcaCertificate\":\"Y3ZjYQ==\"}"))
+                        .willReturn(WireMock.aResponse().withStatus(204)));
+        CvcaRolloverRequestDtoV3 request = rolloverRequest();
+
+        // when
+        ResponseEntity<Void> response = operation.equals("activate")
+                ? client.activateCvcaRollover(connector, request)
+                : client.cancelCvcaRollover(connector, request);
+
+        // then
+        Assertions.assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"activate", "cancel"})
+    void rolloverOperation_failsWithNotFoundWhenNoRolloverIsStaged(String operation) {
+        // given
+        mockServer
+                .stubFor(WireMock
+                        .post(ROLLOVER_PATH + "/" + operation)
+                        .willReturn(WireMock.aResponse().withStatus(404)));
+        CvcaRolloverRequestDtoV3 request = rolloverRequest();
+
+        // when
+        Executable sending = () -> {
+            if (operation.equals("activate")) {
+                client.activateCvcaRollover(connector, request);
+            } else {
+                client.cancelCvcaRollover(connector, request);
+            }
+        };
+
+        // then
+        Assertions.assertThrows(ConnectorEntityNotFoundException.class, sending);
+    }
+
+    private static CvcaRolloverRequestDtoV3 rolloverRequest() {
+        CvcaRolloverRequestDtoV3 request = new CvcaRolloverRequestDtoV3();
+        request.setAuthorityAttributes(List.of());
+        request.setRaProfileAttributes(List.of());
+        request.setCvcaCertificate("Y3ZjYQ==");
+        return request;
     }
 
     private static CertificateTypesRequestDtoV3 authorityRequest() {

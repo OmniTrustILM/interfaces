@@ -8,6 +8,9 @@ import com.otilm.api.model.connector.v3.authority.CaCertificatesResponseDto;
 import com.otilm.api.model.connector.v3.authority.CertificateTypesRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareRequestDtoV3;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.SupportedCertificateTypeDtoV3;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -41,6 +44,18 @@ class AuthorityControllerCompileTest {
 
         public List<SupportedCertificateTypeDtoV3> listCertificateTypes(CertificateTypesRequestDtoV3 body) {
             return List.of();
+        }
+
+        public CvcaRolloverPrepareResponseDto prepareCvcaRollover(CvcaRolloverPrepareRequestDtoV3 body) {
+            return new CvcaRolloverPrepareResponseDto();
+        }
+
+        public ResponseEntity<Void> activateCvcaRollover(CvcaRolloverRequestDtoV3 body) {
+            return ResponseEntity.noContent().build();
+        }
+
+        public ResponseEntity<Void> cancelCvcaRollover(CvcaRolloverRequestDtoV3 body) {
+            return ResponseEntity.noContent().build();
         }
     }
 
