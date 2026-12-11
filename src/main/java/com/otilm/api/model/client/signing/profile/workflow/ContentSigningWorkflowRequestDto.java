@@ -72,10 +72,12 @@ public class ContentSigningWorkflowRequestDto extends WorkflowRequestDto {
     private Set<@NotBlank @Pattern(regexp = OidFormat.REGEX,
             message = OidFormat.MESSAGE) String> requiredExtendedKeyUsageOids = new LinkedHashSet<>();
 
-    @Schema(description = "Names of the signing request attribute groups and ungrouped signing request attributes "
-            + "which a signing request may set, each declared by the formatting connector. A request setting any other "
-            + "signing request attribute is refused, even when its value matches the profile value. Empty allows none; "
-            + "must be omitted for delegated signing.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Names of the permission groups and signing request attributes the Signing Profile allows, "
+            + "each declared by the formatting connector. A group name from `properties.group` allows a signing "
+            + "request to set every signing request attribute in that group, and an attribute name allows it to set "
+            + "that attribute alone. A request setting any other signing request attribute is refused, even when its "
+            + "value matches the profile value. Empty allows none; must be omitted for delegated signing.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Set<@NotBlank(
             message = NO_BLANK_ALLOWED_NAMES) String> allowedSigningRequestAttributes = new LinkedHashSet<>();
 
