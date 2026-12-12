@@ -12,8 +12,8 @@ import lombok.NoArgsConstructor;
         + "configuration into the trusted certificates, which runs at each start.")
 public class TrustedCertificateSyncDto {
 
-    @Schema(description = "Whether ILM has completed its first load of platform trust since the upgrade: the first "
-            + "import from the platform, or the first sync of the deployment configuration",
+    @Schema(description = "Whether ILM has completed its first load of platform trust: the first import from the "
+            + "platform, or the first sync of the deployment configuration",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean initialImportDone;
 

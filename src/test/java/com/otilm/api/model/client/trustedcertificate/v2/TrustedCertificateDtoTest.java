@@ -72,7 +72,7 @@ class TrustedCertificateDtoTest {
     }
 
     @Test
-    void lastApplyIsAbsentForTheDeploymentSource() throws Exception {
+    void lastApplyDescriptionSaysItIsAbsentForTheDeploymentSource() throws Exception {
         // when
         Schema lastApply = TrustedCertificateSyncDto.class.getDeclaredField("lastApply").getAnnotation(Schema.class);
 

@@ -82,7 +82,8 @@ public interface TrustedCertificateController extends AuthProtectedController {
 
     @Operation(operationId = "addTrustedCertificatesV2", summary = "Add Trusted Certificates",
             description = "Trusts the listed inventory certificates, or one uploaded certificate, for the given "
-                    + "purposes. " + ELIGIBILITY_RULES)
+                    + "purposes. " + ELIGIBILITY_RULES + " When ILM does not manage platform trust, the platform "
+                    + "purpose comes from the deployment configuration and an item that asks for it is refused.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = BULK_RESULT_DESCRIPTION),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,
@@ -93,7 +94,9 @@ public interface TrustedCertificateController extends AuthProtectedController {
 
     @Operation(operationId = "updateTrustedCertificatesV2", summary = "Update purposes of Trusted Certificates",
             description = "Replaces the purposes of the listed trusted certificates. Adding a purpose applies the add "
-                    + "rule: " + ELIGIBILITY_RULES + " Removing a purpose has no checks.")
+                    + "rule: " + ELIGIBILITY_RULES + " When ILM does not manage platform trust, the platform purpose "
+                    + "comes from the deployment configuration: an item that adds or drops it is refused, and only "
+                    + "the validation purpose changes. Removing a purpose has no other checks.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = BULK_RESULT_DESCRIPTION),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,
@@ -104,7 +107,9 @@ public interface TrustedCertificateController extends AuthProtectedController {
             @RequestBody @Valid TrustedCertificateUpdateRequestDto request);
 
     @Operation(operationId = "removeTrustedCertificatesV2", summary = "Remove trust from Trusted Certificates",
-            description = "The certificates stay in the inventory.")
+            description = "The certificates stay in the inventory. When ILM does not manage platform trust, an item "
+                    + "whose certificate has the platform purpose is refused: that purpose comes from the deployment "
+                    + "configuration.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = BULK_RESULT_DESCRIPTION),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,
