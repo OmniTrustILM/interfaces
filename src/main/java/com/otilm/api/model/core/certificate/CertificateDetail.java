@@ -20,7 +20,9 @@ import lombok.EqualsAndHashCode;
 @Data
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "certificateType",
         visible = true)
-@JsonSubTypes({@JsonSubTypes.Type(value = X509CertificateDetail.class, name = CertificateType.Codes.X509)})
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = X509CertificateDetail.class, name = CertificateType.Codes.X509),
+        @JsonSubTypes.Type(value = CvcCertificateDetail.class, name = CertificateType.Codes.CVC)})
 @Schema(implementation = CertificateDetailDto.class)
 public abstract class CertificateDetail extends CertificateDto implements CertificateDetailDto {
 
@@ -41,6 +43,12 @@ public abstract class CertificateDetail extends CertificateDto implements Certif
     @Schema(description = "Pre-registration authorization status; present only for certificates that were pre-registered",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private CertificateRegistrationDetailDto registration;
+
+    // ALL_OF_REF keeps this description off the shared component; see ConnectorInterfaceDto.
+    @Schema(description = "Trust of this certificate, for any subject type; absent when the certificate "
+            + "is neither trusted nor waiting for a platform removal", requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+            schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
+    private CertificateTrustDto trust;
 
     /**
      * @deprecated As of release 2.16.0. Replaced by

@@ -17,9 +17,9 @@ import com.otilm.api.model.connector.cryptography.v2.key.ImportKeyResultRequestV
 import com.otilm.api.model.connector.cryptography.v2.key.ImportableKeyTypeV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.material.EncryptedKeyMaterialV2Dto;
 import com.otilm.api.model.connector.discovery.v2.DiscoveredItemPayloadInterface;
-import com.otilm.api.model.connector.signatures.contentsigning.common.ValidateProfileRequestDto;
-import com.otilm.api.model.connector.signatures.contentsigning.common.ValidateProfileResponseDto;
-import com.otilm.api.model.connector.signatures.contentsigning.declaration.ContentSigningDeclarationDto;
+import com.otilm.api.model.connector.signatures.formatting.v2.ValidateSigningProfileRequestDto;
+import com.otilm.api.model.connector.signatures.formatting.v2.ValidateSigningProfileResponseDto;
+import com.otilm.api.model.connector.signatures.formatting.v2.declaration.SignatureFormattingDeclarationDto;
 import com.otilm.api.model.core.cryptography.key.KeyItemDetailDto;
 import com.otilm.api.model.core.cryptography.token.TokenInstanceDetailDto;
 import com.otilm.api.model.core.cryptography.tokenprofile.TokenProfileDetailDto;
@@ -72,8 +72,8 @@ class OpenApiGeneratorCompatibilityTest {
                     KeyExportRequestDto.class, InspectionRequestDto.class, InspectionResponseDto.class,
                     CertificateImportRequestDto.class, CertificateImportResponseDto.class,
                     CertificateKeystoreRequestDto.class, KeyItemDetailDto.class, TokenInstanceDetailDto.class,
-                    TokenProfileDetailDto.class, ContentSigningDeclarationDto.class, ValidateProfileRequestDto.class,
-                    ValidateProfileResponseDto.class);
+                    TokenProfileDetailDto.class, SignatureFormattingDeclarationDto.class,
+                    ValidateSigningProfileRequestDto.class, ValidateSigningProfileResponseDto.class);
 
     /** Schemas these contracts introduce. Anything else a root pulls in belongs to a contract of its own. */
     private static final Set<String> CONTRIBUTED_SCHEMAS = Set
@@ -83,9 +83,9 @@ class OpenApiGeneratorCompatibilityTest {
                     "InspectionRequestDto", "InspectionResponseDto", "CertificateImportRequestDto",
                     "CertificateImportEntryDto", "CertificateImportResponseDto", "CertificateImportResultDto",
                     "InspectedEntryDto", "CertificateEntryKeyDestinationDto", "CertificateKeystoreRequestDto",
-                    "KeyTransferAvailabilityDto", "KeyTransferCapabilityDto", "ContentSigningDeclaration",
-                    "SignatureFamilyDeclaration", "SignatureLevelDeclaration", "ValidateProfileRequest",
-                    "ValidateProfileResponse", "ProfileAttributeError");
+                    "KeyTransferAvailabilityDto", "KeyTransferCapabilityDto", "SignatureFormattingDeclaration",
+                    "SignatureFamilyDeclaration", "SignatureLevelDeclaration", "ValidateSigningProfileRequest",
+                    "ValidateSigningProfileResponse", "SigningProfileAttributeError");
 
     private static Map<String, Schema> resolveAll() {
         Map<String, Schema> all = new TreeMap<>();

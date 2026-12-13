@@ -6,6 +6,8 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -21,15 +23,12 @@ class SignatureLevelTest {
     void wireCodesArePinned() {
         assertEquals("signed", SignatureLevel.SIGNED.getCode());
         assertEquals("timestamped", SignatureLevel.TIMESTAMPED.getCode());
-        assertEquals("long_term", SignatureLevel.LONG_TERM.getCode());
-        assertEquals("archival", SignatureLevel.ARCHIVAL.getCode());
     }
 
     /** The ladder is compared by ordinal, so the declaration order is contract rather than presentation. */
     @Test
     void levelsAreDeclaredLowestToHighest() {
-        assertArrayOrder(SignatureLevel.SIGNED, SignatureLevel.TIMESTAMPED, SignatureLevel.LONG_TERM,
-                SignatureLevel.ARCHIVAL);
+        assertArrayOrder(SignatureLevel.SIGNED, SignatureLevel.TIMESTAMPED);
     }
 
     @Test
@@ -41,14 +40,12 @@ class SignatureLevelTest {
 
     @Test
     void aLowerLevelIsWithinAHigherCeiling() {
-        assertTrue(SignatureLevel.SIGNED.isWithin(SignatureLevel.ARCHIVAL));
-        assertTrue(SignatureLevel.LONG_TERM.isWithin(SignatureLevel.ARCHIVAL));
+        assertTrue(SignatureLevel.SIGNED.isWithin(SignatureLevel.TIMESTAMPED));
     }
 
     @Test
     void aHigherLevelIsNotWithinALowerCeiling() {
-        assertFalse(SignatureLevel.ARCHIVAL.isWithin(SignatureLevel.SIGNED));
-        assertFalse(SignatureLevel.LONG_TERM.isWithin(SignatureLevel.TIMESTAMPED));
+        assertFalse(SignatureLevel.TIMESTAMPED.isWithin(SignatureLevel.SIGNED));
     }
 
     /** An absent ceiling is no ceiling at all, so nothing may pass it rather than everything. */
@@ -64,9 +61,10 @@ class SignatureLevelTest {
         }
     }
 
-    @Test
-    void unknownCodeIsRejected() {
-        assertThrows(ValidationException.class, () -> SignatureLevel.findByCode("lta"));
+    @ParameterizedTest
+    @ValueSource(strings = {"long_term", "archival", "lta"})
+    void unknownCodeIsRejected(String code) {
+        assertThrows(ValidationException.class, () -> SignatureLevel.findByCode(code));
     }
 
     @Test
@@ -81,8 +79,8 @@ class SignatureLevelTest {
 
     @Test
     void serializesAsItsWireCode() throws Exception {
-        assertEquals("\"long_term\"", mapper.writeValueAsString(SignatureLevel.LONG_TERM));
-        assertEquals(SignatureLevel.LONG_TERM, mapper.readValue("\"long_term\"", SignatureLevel.class));
+        assertEquals("\"timestamped\"", mapper.writeValueAsString(SignatureLevel.TIMESTAMPED));
+        assertEquals(SignatureLevel.TIMESTAMPED, mapper.readValue("\"timestamped\"", SignatureLevel.class));
     }
 
     @Test

@@ -31,7 +31,7 @@ public class ComplianceProfileRuleDto extends NameAndUuidDto {
     private String groupUuid;
 
     @Schema(description = "Certificate type for the rule", requiredMode = Schema.RequiredMode.REQUIRED,
-            examples = {"X509"})
+            examples = {"X.509"})
     private CertificateType certificateType;
 
     @Schema(description = "List of attributes for the rule", requiredMode = Schema.RequiredMode.REQUIRED)

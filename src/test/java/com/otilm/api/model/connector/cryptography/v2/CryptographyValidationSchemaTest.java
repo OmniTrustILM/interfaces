@@ -6,6 +6,7 @@ import com.otilm.api.model.connector.cryptography.v2.key.ImportKeyRequestV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ImportableKeyTypeV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyOperationResponseV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyPairDataResponseV2Dto;
+import com.otilm.api.model.connector.cryptography.v2.key.KeyResolutionV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.PrivateKeyDataV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.SecretKeyDataResponseV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.SecretKeyDataV2Dto;
@@ -14,7 +15,9 @@ import com.otilm.api.model.connector.cryptography.v2.operations.RandomDataReques
 import com.otilm.api.model.connector.cryptography.v2.operations.SignDataResponseV2Dto;
 import io.swagger.v3.oas.models.media.Schema;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -57,6 +60,21 @@ class CryptographyValidationSchemaTest {
         // then
         assertEquals(minimumLength, keyCreationId.getMinLength());
         assertEquals(maximumLength, keyCreationId.getMaxLength());
+    }
+
+    @Test
+    void keyResolutionSchema_publishesCreateKeyAttributesAsAnOptionalArrayOfRequestAttributes() {
+        // given
+        Map<String, Schema> schemas = openApi31Schemas(KeyResolutionV2Dto.class);
+
+        // when
+        Schema<?> createKeyAttributes = property(schemas, KeyResolutionV2Dto.class, "createKeyAttributes");
+
+        // then
+        List<String> required = schemas.get("KeyResolutionV2Dto").getRequired();
+        assertFalse(required != null && required.contains("createKeyAttributes"));
+        assertEquals(Set.of("array"), createKeyAttributes.getTypes());
+        assertEquals("#/components/schemas/RequestAttribute", createKeyAttributes.getItems().get$ref());
     }
 
     @Test

@@ -16,6 +16,10 @@ import com.otilm.api.model.client.signing.profile.scheme.ManagedSigningType;
 import com.otilm.api.model.client.signing.profile.scheme.SigningScheme;
 import com.otilm.api.model.client.signing.profile.workflow.SigningWorkflowType;
 import com.otilm.api.model.client.signing.profile.workflow.timestamp.TimestampSourceType;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificateApplyState;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformSource;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformState;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
 import com.otilm.api.model.common.HealthStatus;
 import com.otilm.api.model.common.attribute.common.AttributeType;
 import com.otilm.api.model.common.attribute.common.AttributeVersion;
@@ -50,6 +54,7 @@ import com.otilm.api.model.core.certificate.CertificateSubjectType;
 import com.otilm.api.model.core.certificate.CertificateType;
 import com.otilm.api.model.core.certificate.CertificateValidationCheck;
 import com.otilm.api.model.core.certificate.CertificateValidationStatus;
+import com.otilm.api.model.core.certificate.CvcTerminalType;
 import com.otilm.api.model.core.certificate.QcType;
 import com.otilm.api.model.core.certificate.RenewalWindowSource;
 import com.otilm.api.model.core.cmp.CmpProfileVariant;
@@ -134,10 +139,15 @@ public enum PlatformEnum implements IPlatformEnum {
     DISCOVERY_WINDOW_MODE(DiscoveryWindowMode.class, "Discovery window mode"),
     PROTOCOL(CertificateProtocol.class, "Protocol used to issue certificate"),
     CERTIFICATE_SUBJECT_TYPE(CertificateSubjectType.class, "Subject Type of certificate"),
+    CVC_TERMINAL_TYPE(CvcTerminalType.class, "Terminal type of a card verifiable certificate"),
     CERTIFICATE_KEY_USAGE(CertificateKeyUsage.class, "Key Usage of Certificate"),
     CERTIFICATE_RELATION_TYPE(CertificateRelationType.class,
             "Type of relation between successor and predecessor certificate"),
     RENEWAL_WINDOW_SOURCE(RenewalWindowSource.class, "Source of a certificate renewal window"),
+    TRUSTED_CERTIFICATE_PURPOSE(TrustedCertificatePurpose.class, "Trusted certificate purpose"),
+    TRUSTED_CERTIFICATE_PLATFORM_STATE(TrustedCertificatePlatformState.class, "Trusted certificate platform state"),
+    TRUSTED_CERTIFICATE_PLATFORM_SOURCE(TrustedCertificatePlatformSource.class, "Trusted certificate platform source"),
+    TRUSTED_CERTIFICATE_APPLY_STATE(TrustedCertificateApplyState.class, "Trusted certificate apply state"),
 
     // oid
     OID_CATEGORY(OidCategory.class, "OID Category"),

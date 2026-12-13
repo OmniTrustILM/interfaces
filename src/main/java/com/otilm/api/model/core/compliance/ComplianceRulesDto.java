@@ -17,7 +17,7 @@ public class ComplianceRulesDto extends NameAndUuidDto {
     private String description;
 
     @Schema(description = "Certificate type for the rule", requiredMode = Schema.RequiredMode.REQUIRED,
-            examples = {"X509"})
+            examples = {"X.509"})
     private CertificateType certificateType;
 
     // Default getters and setters

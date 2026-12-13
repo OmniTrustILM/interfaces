@@ -2,6 +2,8 @@ package com.otilm.api.model.connector.signatures.contentsigning.common;
 
 import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
+import com.otilm.api.model.common.signature.SignatureLevel;
+import com.otilm.api.model.connector.signatures.formatting.v2.SignatureFormattingRequestDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -21,7 +23,7 @@ import lombok.ToString;
 @Setter
 @ToString(callSuper = true)
 @Schema(name = "ComputeDtbsRequest", description = "Request to compute the data-to-be-signed bytes")
-public class ComputeDtbsRequestDto extends ContentSigningFormattingRequestDto {
+public class ComputeDtbsRequestDto extends SignatureFormattingRequestDto {
 
     @Valid
     @NotNull(message = "document is required")
@@ -47,12 +49,20 @@ public class ComputeDtbsRequestDto extends ContentSigningFormattingRequestDto {
             requiredMode = Schema.RequiredMode.REQUIRED)
     private SignatureAlgorithm signatureAlgorithm;
 
+    @NotNull(message = "targetLevel is required")
+    @Schema(description = "Level the signing run is to reach, which is the signing profile's level. The connector "
+            + "must prepare the signature for it, such as by reserving room for the signature's timestamp token, and "
+            + "must refuse a level the family's declaration does not list (errorCode `PARAMETER_UNSUPPORTED`).",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    private SignatureLevel targetLevel;
+
     @ToString.Exclude
-    @Schema(description = "Values the signing request sets for request attributes, each allowed by the Signing "
-            + "Profile and checked against its definition. The connector must merge them over `formattingAttributes`, "
-            + "the request winning, and carry the merged result to embedSignatureValue in `formattingContext`. May be "
-            + "an empty list, but must be present.", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "requestAttributes may be an empty list, but must be present")
+    @Schema(description = "Signing request attribute values set by the signing request, each attribute allowed by "
+            + "the Signing Profile and checked against its definition. The connector must merge them over "
+            + "`formattingAttributes`, the request winning, and carry the merged result to embedSignatureValue in "
+            + "`formattingContext`. May be an empty list, but must be present.",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "signingRequestAttributes may be an empty list, but must be present")
     private List<@NotNull(
-            message = "requestAttributes must not contain null items") RequestAttribute> requestAttributes;
+            message = "signingRequestAttributes must not contain null items") RequestAttribute> signingRequestAttributes;
 }

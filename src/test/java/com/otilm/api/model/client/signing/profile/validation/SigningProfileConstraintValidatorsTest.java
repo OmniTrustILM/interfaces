@@ -298,20 +298,16 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aTimestampedLevelWithoutASourceIsRejected() {
-        for (SignatureLevel level : List
-                .of(SignatureLevel.TIMESTAMPED, SignatureLevel.LONG_TERM, SignatureLevel.ARCHIVAL)) {
-            Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
-                    .validate(profileRequest(managedScheme(), contentSigningWorkflow(level)));
+        Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
+                .validate(profileRequest(managedScheme(), contentSigningWorkflow(SignatureLevel.TIMESTAMPED)));
 
-            assertTrue(hasViolationOn(violations, "workflow.timestampSource"), level.name() + " was accepted");
-            assertTrue(hasViolationWithMessage(violations,
-                    "timestampSource is required when level is TIMESTAMPED or higher"), level.name());
-        }
+        assertTrue(hasViolationOn(violations, "workflow.timestampSource"));
+        assertTrue(hasViolationWithMessage(violations, "timestampSource is required when level is TIMESTAMPED"));
     }
 
     @Test
     void aTimestampedLevelWithASourceIsAccepted() {
-        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.ARCHIVAL);
+        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.TIMESTAMPED);
         workflow.setTimestampSource(new InternalTimestampSourceRequestDto(UUID.randomUUID()));
 
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
@@ -322,7 +318,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aTimestampSourceMissingItsProfileIsRejected() {
-        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.ARCHIVAL);
+        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.TIMESTAMPED);
         workflow.setTimestampSource(new InternalTimestampSourceRequestDto(null));
 
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
@@ -375,7 +371,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aManagedProfileMissingFamilyStillReportsTheMissingTimestampSource() {
-        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.ARCHIVAL);
+        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.TIMESTAMPED);
         workflow.setFamily(null);
 
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator

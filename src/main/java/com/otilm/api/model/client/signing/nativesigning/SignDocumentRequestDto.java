@@ -43,9 +43,9 @@ public class SignDocumentRequestDto {
     private List<@NotNull(message = "items must not contain null items") @Valid SignDocumentItemDto> items;
 
     @ToString.Exclude
-    @Schema(description = "Values the request sets for request attributes, each allowed by the Signing Profile; the "
-            + "formatting connector merges them over the profile's values. Each value takes the version of its "
-            + "attribute definition. Absent means none.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Signing request attribute values set by the request, each attribute allowed by the Signing "
+            + "Profile. The formatting connector merges them over the profile's values. Each value takes the version "
+            + "of its attribute definition. Absent means none.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<@NotNull(
-            message = "requestAttributes must not contain null items") RequestAttribute> requestAttributes;
+            message = "signingRequestAttributes must not contain null items") RequestAttribute> signingRequestAttributes;
 }

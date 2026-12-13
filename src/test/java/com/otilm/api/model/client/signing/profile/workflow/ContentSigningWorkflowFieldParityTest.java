@@ -10,7 +10,7 @@ class ContentSigningWorkflowFieldParityTest {
 
     @Test
     void theAllowListIsDeclaredAsTheSameCollectionOnBothSurfaces() {
-        assertGenericTypeMatches("allowedRequestAttributes");
+        assertGenericTypeMatches("allowedSigningRequestAttributes");
     }
 
     private static void assertGenericTypeMatches(String fieldName) {

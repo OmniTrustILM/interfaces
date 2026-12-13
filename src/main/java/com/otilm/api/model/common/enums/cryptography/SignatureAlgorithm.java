@@ -218,10 +218,18 @@ public enum SignatureAlgorithm implements IPlatformEnum {
         return Arrays.stream(VALUES).filter(k -> k.code.equalsIgnoreCase(code)).findFirst();
     }
 
+    /** Decodes a typed wire field, which must carry the code exactly as published. */
     @JsonCreator
     public static SignatureAlgorithm findByCode(String code) {
-        return lookupByCode(code)
-                .orElseThrow(() -> new ValidationException(
-                        ValidationError.create("Unknown signature algorithm code {}", code)));
+        return Arrays.stream(VALUES).filter(k -> k.code.equals(code)).findFirst().orElseThrow(() -> unknownCode(code));
+    }
+
+    /** Resolves an attribute value, which any letter case may spell. */
+    public static SignatureAlgorithm findByCodeIgnoringCase(String code) {
+        return lookupByCode(code).orElseThrow(() -> unknownCode(code));
+    }
+
+    private static ValidationException unknownCode(String code) {
+        return new ValidationException(ValidationError.create("Unknown signature algorithm code {}", code));
     }
 }

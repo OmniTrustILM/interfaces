@@ -51,7 +51,7 @@ class ContentSigningWorkflowSchemaGenerationTest {
                 Set
                         .of("type", "signatureFormattingConnectorUuid", "signatureFormattingConnectorAttributes",
                                 "family", "level", "timestampSource", "requireNonRepudiation",
-                                "requiredExtendedKeyUsageOids", "allowedRequestAttributes"),
+                                "requiredExtendedKeyUsageOids", "allowedSigningRequestAttributes"),
                 generate(ContentSigningWorkflowRequestDto.class).keySet());
     }
 
@@ -60,7 +60,7 @@ class ContentSigningWorkflowSchemaGenerationTest {
         assertEquals(Set
                 .of("type", "signatureFormattingConnector", "signatureFormattingConnectorAttributes", "family", "level",
                         "timestampSource", "requireNonRepudiation", "requiredExtendedKeyUsageOids",
-                        "allowedRequestAttributes"),
+                        "allowedSigningRequestAttributes"),
                 generate(ContentSigningWorkflowDto.class).keySet());
     }
 
@@ -75,7 +75,7 @@ class ContentSigningWorkflowSchemaGenerationTest {
     }
 
     private static void assertAllowListPublishesNames(Class<?> surface) {
-        Schema<?> names = generate(surface).get("allowedRequestAttributes");
+        Schema<?> names = generate(surface).get("allowedSigningRequestAttributes");
 
         assertEquals("array", names.getType());
         assertEquals(Boolean.TRUE, names.getUniqueItems());

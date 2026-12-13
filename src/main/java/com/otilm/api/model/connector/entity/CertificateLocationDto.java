@@ -20,7 +20,7 @@ public class CertificateLocationDto {
     @Schema(description = "Metadata of the Certificate related to the Location")
     private List<MetadataAttribute> metadata;
 
-    @Schema(description = "Type of the Certificate", defaultValue = "X509",
+    @Schema(description = "Type of the Certificate", defaultValue = "X.509",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private CertificateType certificateType;
 

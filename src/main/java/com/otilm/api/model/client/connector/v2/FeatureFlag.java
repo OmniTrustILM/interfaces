@@ -77,8 +77,14 @@ public enum FeatureFlag implements IPlatformEnum {
             FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.SECRET)),
     SECRET_ROTATION("secretRotation", "Secret Rotation", "Supports triggering rotation of secrets",
             FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.SECRET)),
-    TIMESTAMPING("timestamping", "Timestamping", "Supports timestamping of signatures", FeatureFlagBehavior.ENFORCED,
-            List.of(ConnectorInterface.SIGNATURE_FORMATTING)),
+    TIMESTAMPING("timestamping", "Timestamping",
+            "Selects the dedicated timestamping workflow, which issues RFC 3161 time-stamp tokens. A signature "
+                    + "formatting connector advertises exactly one of the timestamping and contentSigning flags.",
+            FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.SIGNATURE_FORMATTING)),
+    CONTENT_SIGNING("contentSigning", "Content Signing",
+            "Selects the content-signing workflow in every family the connector declares. A signature formatting "
+                    + "connector advertises exactly one of the timestamping and contentSigning flags.",
+            FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.SIGNATURE_FORMATTING)),
     CERTIFICATE_REGISTRATION("certificateRegistration", "Certificate Registration",
             "Supports pre-registering a certificate's identity (Subject DN, SAN, extensions) at the upstream CA before a CSR exists",
             FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.AUTHORITY)),
