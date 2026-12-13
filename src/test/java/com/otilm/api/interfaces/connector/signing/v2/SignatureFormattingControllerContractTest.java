@@ -94,7 +94,7 @@ class SignatureFormattingControllerContractTest {
     void theListingStatesTheRulesThePlatformChecks() {
         String description = operationDescription("listFormattingAttributes");
 
-        assertTrue(description.contains("`properties.group` names its permission group"),
+        assertTrue(description.contains("may name its permission group in the optional `properties.group`"),
                 "the listing does not say how a signing request attribute names its group");
         assertTrue(
                 description

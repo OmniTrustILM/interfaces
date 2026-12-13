@@ -26,9 +26,9 @@ public class SignatureFormattingAttributesDto {
     private List<@NotNull BaseAttribute> signingProfileAttributes = new ArrayList<>();
 
     @NotNull
-    @Schema(description = "Definitions of the data attributes a signing request may override where the Signing "
-            + "Profile allows it; `properties.group` names each attribute's permission group",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Definitions of the data attributes a signing request may override when the Signing "
+            + "Profile's `allowedSigningRequestAttributes` names the attribute or its permission group from "
+            + "`properties.group`", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<@NotNull BaseAttribute> signingRequestAttributes = new ArrayList<>();
 
     /** Other repositories call this positionally. A generated constructor would change with every added field. */
