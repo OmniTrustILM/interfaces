@@ -62,8 +62,8 @@ public class TrustedCertificateListDto {
             + "threshold, 30 days when not set", requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean expiring;
 
-    @Schema(description = "The inventory certificate is archived. It keeps its trust, and no purpose can be added "
-            + "until it is unarchived", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "The inventory certificate is archived. It keeps its trust, and Add and Update refuse new "
+            + "purposes for it until it is unarchived", requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean archived;
 
 }
