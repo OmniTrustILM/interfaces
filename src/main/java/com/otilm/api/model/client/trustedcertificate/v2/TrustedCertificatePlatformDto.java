@@ -21,9 +21,7 @@ public class TrustedCertificatePlatformDto {
     private TrustedCertificatePlatformSource source;
 
     // ALL_OF_REF keeps this description off the shared component; see ConnectorInterfaceDto.
-    @Schema(description = "Health of platform trust in ILM: with the provisioning source, the comparison with the "
-            + "platform; with the deployment source, the sync of the deployment configuration into the trusted "
-            + "certificates at the last start. Absent when no source is configured.",
+    @Schema(description = "Health of platform trust in ILM. Absent when no source is configured.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED, schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
     private TrustedCertificateSyncDto sync;
 

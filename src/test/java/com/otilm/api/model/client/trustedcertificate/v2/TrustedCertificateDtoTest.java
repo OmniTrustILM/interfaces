@@ -61,13 +61,21 @@ class TrustedCertificateDtoTest {
     }
 
     @Test
-    void syncDescribesBothSources() throws Exception {
+    void syncComponentDescribesBothSources() {
         // when
-        Schema sync = TrustedCertificatePlatformDto.class.getDeclaredField("sync").getAnnotation(Schema.class);
+        Schema sync = TrustedCertificateSyncDto.class.getAnnotation(Schema.class);
 
         // then
         assertTrue(sync.description().contains("with the provisioning source"), sync.description());
         assertTrue(sync.description().contains("with the deployment source"), sync.description());
+    }
+
+    @Test
+    void syncFieldSaysItIsAbsentWithoutASource() throws Exception {
+        // when
+        Schema sync = TrustedCertificatePlatformDto.class.getDeclaredField("sync").getAnnotation(Schema.class);
+
+        // then
         assertTrue(sync.description().contains("Absent when no source is configured"), sync.description());
     }
 
