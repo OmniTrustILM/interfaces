@@ -12,7 +12,8 @@ import java.util.Arrays;
 public enum TrustedCertificatePlatformSource implements IPlatformEnum {
 
     PROVISIONING("provisioning", "Provisioning", "Platform trust is managed from ILM"),
-    DEPLOYMENT("deployment", "Deployment", "Platform trust is the read-only bundle of the deployment"),
+    DEPLOYMENT("deployment", "Deployment",
+            "Platform trust comes from the deployment configuration and is read-only in ILM"),
     NONE("none", "None", "No platform trust source is configured");
 
     private static final TrustedCertificatePlatformSource[] VALUES;

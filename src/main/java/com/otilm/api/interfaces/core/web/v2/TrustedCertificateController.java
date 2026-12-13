@@ -46,21 +46,18 @@ public interface TrustedCertificateController extends AuthProtectedController {
 
     @Operation(operationId = "listTrustedCertificateSearchableFieldsV2",
             summary = "List search filters for Trusted Certificates",
-            description = "Returns the fields the list operation filters and sorts by. Subject DN, issuer DN, serial "
-                    + "number and SHA-256 fingerprint are text fields. Purpose (validation or platform) and platform "
-                    + "state are lists, and archived is a boolean. Expires is the certificate's not-after date and also "
-                    + "takes the in next and in past conditions. Expiring has no filter of its own, since its "
-                    + "threshold depends on each certificate's RA profile; filter on the expiry date instead. "
-                    + "Subject, issuer, serial number and expiry are sortable.")
+            description = "Returns the fields the list operation filters and sorts by, with their types, conditions "
+                    + "and whether they sort. Expiring has no filter, since its threshold depends on each "
+                    + "certificate's RA profile; filter on the expiry date instead.")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "List of search filters retrieved")})
     @GetMapping(path = "/search", produces = {MediaType.APPLICATION_JSON_VALUE})
     List<SearchFieldDataByGroupDto> listTrustedCertificateSearchableFields();
 
     @Operation(operationId = "listTrustedCertificatesV2", summary = "List Trusted Certificates",
             description = "Returns one page of the trusted certificates that match the filters, sorted by subject "
-                    + "ascending unless the request names another order. Before reading, each call refreshes the "
-                    + "platform state of every trusted certificate that is pending, applying or removing, not only "
-                    + "those on the requested page. The certificate content is returned only by the detail operation.")
+                    + "ascending unless the request sorts otherwise. Each call first refreshes the platform state of "
+                    + "every certificate that is pending, applying or removing, not only those on the requested page. "
+                    + "The certificate content is returned only by the detail operation.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Trusted Certificates retrieved"),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,
@@ -82,7 +79,8 @@ public interface TrustedCertificateController extends AuthProtectedController {
 
     @Operation(operationId = "addTrustedCertificatesV2", summary = "Add Trusted Certificates",
             description = "Trusts the listed inventory certificates, or one uploaded certificate, for the given "
-                    + "purposes. " + ELIGIBILITY_RULES)
+                    + "purposes. " + ELIGIBILITY_RULES + " When ILM does not manage platform trust, an item that "
+                    + "asks for the platform purpose is refused.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = BULK_RESULT_DESCRIPTION),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,
@@ -93,7 +91,8 @@ public interface TrustedCertificateController extends AuthProtectedController {
 
     @Operation(operationId = "updateTrustedCertificatesV2", summary = "Update purposes of Trusted Certificates",
             description = "Replaces the purposes of the listed trusted certificates. Adding a purpose applies the add "
-                    + "rule: " + ELIGIBILITY_RULES + " Removing a purpose has no checks.")
+                    + "rule: " + ELIGIBILITY_RULES + " When ILM does not manage platform trust, an item that adds or "
+                    + "drops the platform purpose is refused. Removing a purpose has no other checks.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = BULK_RESULT_DESCRIPTION),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,
@@ -104,7 +103,8 @@ public interface TrustedCertificateController extends AuthProtectedController {
             @RequestBody @Valid TrustedCertificateUpdateRequestDto request);
 
     @Operation(operationId = "removeTrustedCertificatesV2", summary = "Remove trust from Trusted Certificates",
-            description = "The certificates stay in the inventory.")
+            description = "The certificates stay in the inventory. When ILM does not manage platform trust, an item "
+                    + "with the platform purpose is refused.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = BULK_RESULT_DESCRIPTION),
             @ApiResponse(responseCode = "422", description = UNPROCESSABLE_CONTENT,
@@ -129,8 +129,8 @@ public interface TrustedCertificateController extends AuthProtectedController {
             @RequestBody @Valid TrustedCertificateApplyRequestDto request);
 
     @Operation(operationId = "getPlatformTrustV2", summary = "Get platform trust",
-            description = "Whether ILM manages platform trust in this deployment and, when the deployment bundle is "
-                    + "the source, the certificates it holds.")
+            description = "Whether ILM manages platform trust in this deployment, where it comes from, and the "
+                    + "health of its last check.")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Platform trust retrieved")})
     @GetMapping(path = "/platform", produces = {MediaType.APPLICATION_JSON_VALUE})
     TrustedCertificatePlatformDto getPlatformTrust();
