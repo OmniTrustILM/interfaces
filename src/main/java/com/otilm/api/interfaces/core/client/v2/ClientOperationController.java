@@ -22,6 +22,8 @@ import com.otilm.api.model.core.v2.ClientCertificateRegistrationDto;
 import com.otilm.api.model.core.v2.ClientCertificateRekeyRequestDto;
 import com.otilm.api.model.core.v2.ClientCertificateRenewRequestDto;
 import com.otilm.api.model.core.v2.ClientCertificateRevocationDto;
+import com.otilm.api.model.core.v2.ClientCvcaRolloverPrepareRequestDto;
+import com.otilm.api.model.core.v2.ClientCvcaRolloverPrepareResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -65,7 +67,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @RequestMapping("/v2/operations/authorities/{authorityUuid}/raProfiles/{raProfileUuid}")
 @Tag(name = "Client Operations v2", description = """
         Certificate lifecycle operations through an RA profile: issue, renew, rekey, register, revoke,
-        finalize, confirm-revoke, and cancel.
+        finalize, confirm-revoke, and cancel, and the key rollover of a CVCA certificate (prepare, activate
+        and cancel), which runs inline against the connector.
 
         The issue, renew, rekey, and revoke operations are asynchronous: the request is validated,
         persisted, and queued; the authority-connector call runs afterwards, and an approval step may
@@ -389,6 +392,62 @@ public interface ClientOperationController extends AuthProtectedController {
             @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid,
             @Parameter(description = "Certificate UUID") @PathVariable String certificateUuid,
             @RequestBody(required = false) CancelPendingCertificateRequestDto request) throws NotFoundException;
+
+    @Operation(summary = "Prepare a CVCA key rollover", description = """
+            Stage a new key for the CVCA whose certificate is addressed, through an authority whose connector
+            declares the `cvcaKeyRollover` feature flag. The response carries the certificates of the new CVCA
+            key and of the link certificate that the current key signed for it; both are added to the inventory
+            and related to the CVCA certificate by a link relation. The current key keeps signing until the
+            rollover is activated, and a prepared rollover can be cancelled. The certificate must be a CVCA
+            certificate.
+            """)
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Rollover prepared"),
+            @ApiResponse(responseCode = "422", description = "Unprocessable Content", content = @Content(
+                    array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                    examples = {
+                            @ExampleObject(
+                                    value = "[\"The certificate is not a CVCA certificate\",\"The authority does not support CVCA key rollover\"]")}))})
+    @PostMapping(path = "/certificates/{certificateUuid}/cvcaRollover/prepare", consumes = {"application/json"},
+            produces = {"application/json"})
+    ClientCvcaRolloverPrepareResponseDto prepareCvcaRollover(
+            @Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
+            @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid,
+            @Parameter(description = "CVCA certificate UUID") @PathVariable String certificateUuid,
+            @RequestBody @Valid ClientCvcaRolloverPrepareRequestDto request) throws NotFoundException,
+            ConnectorException, CertificateException, AlreadyExistException, AttributeException;
+
+    @Operation(summary = "Activate a prepared CVCA key rollover", description = """
+            Make the prepared key of the CVCA the one that signs. Refused when the certificate is not a CVCA
+            certificate or the authority does not support the operation.
+            """)
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Rollover activated"),
+            @ApiResponse(responseCode = "422", description = "Unprocessable Content",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                            examples = {@ExampleObject(value = "[\"No rollover is prepared for the CVCA\"]")}))})
+    @PostMapping(path = "/certificates/{certificateUuid}/cvcaRollover/activate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void activateCvcaRollover(@Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
+            @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid,
+            @Parameter(description = "CVCA certificate UUID") @PathVariable String certificateUuid)
+            throws NotFoundException, ConnectorException;
+
+    @Operation(summary = "Cancel a prepared CVCA key rollover", description = """
+            Discard the prepared key of the CVCA; the current key keeps signing. The certificates that the
+            prepare operation added stay in the inventory.
+            """)
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Rollover cancelled"),
+            @ApiResponse(responseCode = "422", description = "Unprocessable Content",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                            examples = {@ExampleObject(value = "[\"No rollover is prepared for the CVCA\"]")}))})
+    @PostMapping(path = "/certificates/{certificateUuid}/cvcaRollover/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancelCvcaRollover(@Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
+            @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid,
+            @Parameter(description = "CVCA certificate UUID") @PathVariable String certificateUuid)
+            throws NotFoundException, ConnectorException;
 
     @Operation(summary = "Pre-register a certificate", description = """
             Pre-register a certificate to be issued later; the response carries the pre-registered

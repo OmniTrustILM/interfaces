@@ -105,7 +105,12 @@ public enum FeatureFlag implements IPlatformEnum {
             FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.AUTHORITY)),
     DISCOVERY_INCREMENTAL("discoveryIncremental", "Incremental Discovery",
             "Honours discoverSince on initiate and discovers only items created or changed since then",
-            FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.DISCOVERY));
+            FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.DISCOVERY)),
+    CVCA_KEY_ROLLOVER("cvcaKeyRollover", "CVCA Key Rollover",
+            "Supports the CVCA key rollover operations of the v3 authority provider (prepare, activate and cancel) "
+                    + "for an authority that lists card verifiable certificates among its certificate types. The "
+                    + "platform asks for them only of a connector that lists this flag.",
+            FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.AUTHORITY));
 
     public enum FeatureFlagBehavior {
         ENFORCED,

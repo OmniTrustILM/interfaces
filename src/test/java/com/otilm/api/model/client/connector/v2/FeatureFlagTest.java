@@ -152,4 +152,19 @@ class FeatureFlagTest {
             assertEquals(f, FeatureFlag.findByCode(f.getCode()));
         }
     }
+
+    @Test
+    void cvcaKeyRolloverFlag_declaresTheAuthorityRolloverOperations() {
+        // given
+        var cvcaKeyRolloverCode = "cvcaKeyRollover";
+
+        // when
+        FeatureFlag flag = FeatureFlag.findByCode(cvcaKeyRolloverCode);
+
+        // then
+        assertEquals(FeatureFlag.CVCA_KEY_ROLLOVER, flag);
+        assertEquals("CVCA Key Rollover", flag.getLabel());
+        assertEquals(FeatureFlag.FeatureFlagBehavior.ENFORCED, flag.getBehavior());
+        assertEquals(List.of(ConnectorInterface.AUTHORITY), flag.getApplicableInterfaces());
+    }
 }

@@ -13,6 +13,9 @@ import com.otilm.api.model.connector.v3.authority.CaCertificatesResponseDto;
 import com.otilm.api.model.connector.v3.authority.CertificateTypesRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareRequestDtoV3;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.ListedCertificateType;
 import com.otilm.api.model.connector.v3.authority.SupportedCertificateTypeDtoV3;
 import com.otilm.api.model.connector.v3.authority.SupportedCertificateTypes;
@@ -32,6 +35,9 @@ public class AuthorityApiClient implements AuthoritySyncApiClient {
     private static final String PATH_CRL = BASE_PATH + "/crl";
     private static final String PATH_CA_CERTIFICATES = BASE_PATH + "/caCertificates";
     private static final String PATH_CERTIFICATE_TYPES = BASE_PATH + "/certificateTypes";
+    private static final String PATH_CVCA_ROLLOVER_PREPARE = BASE_PATH + "/cvcaRollover/prepare";
+    private static final String PATH_CVCA_ROLLOVER_ACTIVATE = BASE_PATH + "/cvcaRollover/activate";
+    private static final String PATH_CVCA_ROLLOVER_CANCEL = BASE_PATH + "/cvcaRollover/cancel";
 
     private static final String HTTP_METHOD_GET = "GET";
     private static final String HTTP_METHOD_POST = "POST";
@@ -87,5 +93,32 @@ public class AuthorityApiClient implements AuthoritySyncApiClient {
                 .sendRequest(connector, PATH_CERTIFICATE_TYPES, HTTP_METHOD_POST, requestDto,
                         ListedCertificateType[].class);
         return SupportedCertificateTypes.requireValid(result == null ? List.of() : Arrays.asList(result), connector);
+    }
+
+    @Override
+    public CvcaRolloverPrepareResponseDto prepareCvcaRollover(ApiClientConnectorInfo connector,
+            CvcaRolloverPrepareRequestDtoV3 requestDto) throws ConnectorException {
+        CvcaRolloverPrepareResponseDto result = proxyClient
+                .sendRequest(connector, PATH_CVCA_ROLLOVER_PREPARE, HTTP_METHOD_POST, requestDto,
+                        CvcaRolloverPrepareResponseDto.class);
+        if (result == null) {
+            throw new ConnectorException("Connector returned an empty body for " + PATH_CVCA_ROLLOVER_PREPARE,
+                    connector);
+        }
+        return result;
+    }
+
+    @Override
+    public ResponseEntity<Void> activateCvcaRollover(ApiClientConnectorInfo connector,
+            CvcaRolloverRequestDtoV3 requestDto) throws ConnectorException {
+        return proxyClient
+                .sendRequestForEntity(connector, PATH_CVCA_ROLLOVER_ACTIVATE, HTTP_METHOD_POST, requestDto, Void.class);
+    }
+
+    @Override
+    public ResponseEntity<Void> cancelCvcaRollover(ApiClientConnectorInfo connector,
+            CvcaRolloverRequestDtoV3 requestDto) throws ConnectorException {
+        return proxyClient
+                .sendRequestForEntity(connector, PATH_CVCA_ROLLOVER_CANCEL, HTTP_METHOD_POST, requestDto, Void.class);
     }
 }

@@ -11,6 +11,9 @@ import com.otilm.api.model.connector.v3.authority.CaCertificatesResponseDto;
 import com.otilm.api.model.connector.v3.authority.CertificateTypesRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareRequestDtoV3;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverPrepareResponseDto;
+import com.otilm.api.model.connector.v3.authority.CvcaRolloverRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.SupportedCertificateTypeDtoV3;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -48,4 +51,19 @@ public interface AuthoritySyncApiClient {
      */
     List<SupportedCertificateTypeDtoV3> listCertificateTypes(ApiClientConnectorInfo connector,
             CertificateTypesRequestDtoV3 requestDto) throws ConnectorException;
+
+    /**
+     * Stages a new key for a CVCA of the authority and returns its certificate with the link certificate. Only a
+     * connector that declares the cvcaKeyRollover feature flag is asked.
+     */
+    CvcaRolloverPrepareResponseDto prepareCvcaRollover(ApiClientConnectorInfo connector,
+            CvcaRolloverPrepareRequestDtoV3 requestDto) throws ConnectorException;
+
+    /** Makes the staged key of a CVCA the one that signs. */
+    ResponseEntity<Void> activateCvcaRollover(ApiClientConnectorInfo connector, CvcaRolloverRequestDtoV3 requestDto)
+            throws ConnectorException;
+
+    /** Discards the staged key of a CVCA. */
+    ResponseEntity<Void> cancelCvcaRollover(ApiClientConnectorInfo connector, CvcaRolloverRequestDtoV3 requestDto)
+            throws ConnectorException;
 }
