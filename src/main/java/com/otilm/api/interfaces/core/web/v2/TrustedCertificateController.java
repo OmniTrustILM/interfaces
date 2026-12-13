@@ -130,8 +130,7 @@ public interface TrustedCertificateController extends AuthProtectedController {
 
     @Operation(operationId = "getPlatformTrustV2", summary = "Get platform trust",
             description = "Whether ILM manages platform trust in this deployment, where it comes from, and the "
-                    + "health of its last check. Certificates trusted for the platform are rows of the trusted "
-                    + "certificate list.")
+                    + "health of its last check.")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Platform trust retrieved")})
     @GetMapping(path = "/platform", produces = {MediaType.APPLICATION_JSON_VALUE})
     TrustedCertificatePlatformDto getPlatformTrust();

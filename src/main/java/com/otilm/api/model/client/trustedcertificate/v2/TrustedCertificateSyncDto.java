@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Schema(description = "Health of platform trust in ILM: with the provisioning source, the comparison of the trusted "
         + "certificates with the platform; with the deployment source, the sync of the deployment configuration into "
-        + "the trusted certificates at each start.")
+        + "the trusted certificates.")
 public class TrustedCertificateSyncDto {
 
     @Schema(description = "Whether ILM has completed its first load of platform trust: the first import from the "

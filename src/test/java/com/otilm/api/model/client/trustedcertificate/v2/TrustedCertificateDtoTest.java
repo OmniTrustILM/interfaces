@@ -55,7 +55,7 @@ class TrustedCertificateDtoTest {
         var schemas = ModelConverters.getInstance().readAll(TrustedCertificatePlatformDto.class);
 
         // then
-        var platform = schemas.get("TrustedCertificatePlatformDto");
+        io.swagger.v3.oas.models.media.Schema<?> platform = schemas.get("TrustedCertificatePlatformDto");
         assertEquals(Set.of("managed", "source", "sync"), platform.getProperties().keySet());
         assertFalse(schemas.containsKey("PlatformBundleCertificateDto"), schemas.keySet().toString());
     }
@@ -66,17 +66,18 @@ class TrustedCertificateDtoTest {
         Schema sync = TrustedCertificateSyncDto.class.getAnnotation(Schema.class);
 
         // then
-        assertTrue(sync.description().contains("with the provisioning source"), sync.description());
-        assertTrue(sync.description().contains("with the deployment source"), sync.description());
+        assertTrue(sync.description().contains("with the provisioning source, the comparison"), sync.description());
+        assertTrue(sync.description().contains("with the deployment source, the sync"), sync.description());
     }
 
     @Test
-    void syncFieldSaysItIsAbsentWithoutASource() throws Exception {
+    void syncFieldNamesTheSourcesThatCarryIt() throws Exception {
         // when
         Schema sync = TrustedCertificatePlatformDto.class.getDeclaredField("sync").getAnnotation(Schema.class);
 
         // then
-        assertTrue(sync.description().contains("Absent when no source is configured"), sync.description());
+        assertTrue(sync.description().contains("Present with the provisioning and deployment sources"),
+                sync.description());
     }
 
     @Test
