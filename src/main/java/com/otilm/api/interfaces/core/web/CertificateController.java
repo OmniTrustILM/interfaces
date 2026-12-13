@@ -124,10 +124,13 @@ public interface CertificateController extends AuthProtectedController {
             throws NotFoundException, CertificateException, IOException;
 
     @Operation(summary = "Delete a certificate",
-            description = "Refused while a user or a Signing Profile version, current or superseded, uses the certificate.")
+            description = "Refused while a user or a Signing Profile version, current or superseded, uses the "
+                    + "certificate, and while the certificate is trusted: remove its trust first. A certificate "
+                    + "trusted for the platform through the deployment configuration stays until it leaves that "
+                    + "configuration.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Certificate deleted"),
-            @ApiResponse(responseCode = "422", description = "Certificate is in use", content = @Content(
+            @ApiResponse(responseCode = "422", description = "Certificate is in use or trusted", content = @Content(
                     array = @ArraySchema(schema = @Schema(implementation = String.class)),
                     examples = {
                             @ExampleObject(value = "[\"Could not delete certificate signer.example.com with UUID "
