@@ -34,4 +34,23 @@ class ConnectorInterfaceTest {
         // then
         assertThrows(ValidationException.class, lookup);
     }
+
+    @Test
+    void referenceDescription_namesTheCategoryOfAnUndescribedInterface() {
+        // when
+        String referenceDescription = ConnectorInterface.INFO.getReferenceDescription();
+
+        // then
+        assertEquals("**Info** (common)", referenceDescription);
+    }
+
+    @Test
+    void referenceDescription_followsTheCategoryWithTheDescription() {
+        // when
+        String referenceDescription = ConnectorInterface.KEY_LIFECYCLE.getReferenceDescription();
+
+        // then
+        assertEquals("**Key Lifecycle** (functional). Key lifecycle hooks for binding and certifying keys under a "
+                + "signature activation module.", referenceDescription);
+    }
 }
