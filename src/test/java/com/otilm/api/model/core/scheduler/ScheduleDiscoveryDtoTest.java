@@ -10,6 +10,9 @@ import java.time.Duration;
 import java.util.Set;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,6 +33,19 @@ class ScheduleDiscoveryDtoTest {
     @Test
     void acceptsAScheduledRequestWithAValidWindow() {
         assertTrue(VALIDATOR.validate(scheduled(lookbackWindow(Duration.ofDays(1)))).isEmpty());
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   "})
+    void refusesAMissingCronExpression(String cronExpression) {
+        ScheduleDiscoveryDto dto = scheduled(lookbackWindow(Duration.ofDays(1)));
+        dto.setCronExpression(cronExpression);
+
+        Set<ConstraintViolation<ScheduleDiscoveryDto>> violations = VALIDATOR.validate(dto);
+
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("cronExpression")),
+                violations.toString());
     }
 
     private static ScheduleDiscoveryDto scheduled(DiscoveryWindowDto window) {
