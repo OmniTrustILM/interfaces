@@ -183,6 +183,7 @@ class EnumValueDescriptionsConverterTest {
 
         // then
         assertEquals("**Info** (common)", descriptions.get("info"));
+        assertEquals("**Authority** (functional)", descriptions.get("authority"));
     }
 
     @Test
