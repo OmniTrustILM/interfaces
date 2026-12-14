@@ -8,21 +8,15 @@ import com.otilm.api.model.common.enums.IPlatformEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
-/**
- * Capability advertisements emitted by connectors beyond the version contract.
- *
- * <p>
- * <b>ENFORCED flags</b> apply only when the connector lists them, whether they grant a capability or declare a
- * restriction. Core enforces this gate before invoking flag-dependent operations.
- * </p>
- *
- * <p>
- * <b>INFORMATIONAL flags</b> are advertisement-only metadata. Core handles all behaviors regardless of whether they are
- * advertised.
- * </p>
- */
-@Schema(enumAsRef = true)
+@Schema(enumAsRef = true,
+        description = "Capability or restriction advertised by a connector on one of its interfaces, beyond the version "
+                + "contract. An enforced flag applies only when the connector lists the flag for that interface; Core "
+                + "checks the flag before invoking a flag-dependent operation. "
+                + "An informational flag only advertises: Core handles its behavior whether the connector lists it or "
+                + "not.")
 public enum FeatureFlag implements IPlatformEnum {
 
     STATELESS("stateless", "Stateless", "A stateless connector does not require persistence layer (e.g. database)",
@@ -155,6 +149,27 @@ public enum FeatureFlag implements IPlatformEnum {
 
     public List<ConnectorInterface> getApplicableInterfaces() {
         return applicableInterfaces;
+    }
+
+    @Override
+    public String getReferenceDescription() {
+        String interfaces = appliesToAnyInterface()
+                ? "any interface"
+                : applicableInterfacesPhrase(applicableInterfaces);
+        String heading = "**%s** (%s; %s)".formatted(label, behavior.name().toLowerCase(Locale.ROOT), interfaces);
+        return headingWithDescription(heading);
+    }
+
+    private boolean appliesToAnyInterface() {
+        return applicableInterfaces == null;
+    }
+
+    static String applicableInterfacesPhrase(List<ConnectorInterface> interfaces) {
+        String codes = interfaces
+                .stream()
+                .map(connectorInterface -> "`" + connectorInterface.getCode() + "`")
+                .collect(Collectors.joining(", "));
+        return codes + (interfaces.size() == 1 ? " interface" : " interfaces");
     }
 
     @JsonCreator

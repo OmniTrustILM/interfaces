@@ -152,4 +152,36 @@ class FeatureFlagTest {
             assertEquals(f, FeatureFlag.findByCode(f.getCode()));
         }
     }
+
+    @Test
+    void referenceDescriptionNamesTheBehaviorAndTheApplicableInterface() {
+        // when
+        String referenceDescription = FeatureFlag.SECRET_ROTATION.getReferenceDescription();
+
+        // then
+        assertEquals("**Secret Rotation** (enforced; `secret` interface). Supports triggering rotation of secrets",
+                referenceDescription);
+    }
+
+    @Test
+    void referenceDescriptionOfAFlagForAnyInterfaceSaysSo() {
+        // when
+        String referenceDescription = FeatureFlag.STATELESS.getReferenceDescription();
+
+        // then
+        assertEquals("**Stateless** (informational; any interface). A stateless connector does not require "
+                + "persistence layer (e.g. database)", referenceDescription);
+    }
+
+    @Test
+    void applicableInterfacesOfSeveralCodesAreListedTogether() {
+        // given
+        List<ConnectorInterface> interfaces = List.of(ConnectorInterface.AUTHORITY, ConnectorInterface.DISCOVERY);
+
+        // when
+        String phrase = FeatureFlag.applicableInterfacesPhrase(interfaces);
+
+        // then
+        assertEquals("`authority`, `discovery` interfaces", phrase);
+    }
 }
