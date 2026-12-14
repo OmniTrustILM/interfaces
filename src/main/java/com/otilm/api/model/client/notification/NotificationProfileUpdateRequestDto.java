@@ -2,6 +2,7 @@ package com.otilm.api.model.client.notification;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.otilm.api.model.client.notification.validation.ValidFrequency;
+import com.otilm.api.model.client.signing.timequality.validation.PositiveDuration;
 import com.otilm.api.model.core.notification.NotificationDataCategory;
 import com.otilm.api.model.core.notification.RecipientType;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -40,8 +41,9 @@ public class NotificationProfileUpdateRequestDto {
 
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     @ValidFrequency
-    @Schema(description = "Frequency of repeated notification", requiredMode = Schema.RequiredMode.NOT_REQUIRED,
-            type = "string", format = "duration", example = "P1DT12H")
+    @PositiveDuration(message = "Frequency must be positive")
+    @Schema(description = "Frequency of repeated notification, a positive number of whole days and hours",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "string", format = "duration", example = "P1DT12H")
     private Duration frequency;
 
     @Positive
