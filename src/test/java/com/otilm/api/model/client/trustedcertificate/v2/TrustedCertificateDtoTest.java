@@ -50,45 +50,43 @@ class TrustedCertificateDtoTest {
     }
 
     @Test
-    void bundleValidityDatesKeepTheirInstant() throws Exception {
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-        PlatformBundleCertificateDto dto = mapper
-                .readValue("{\"notBefore\":\"2026-01-01T10:00:00+01:00\",\"notAfter\":\"2027-01-01T10:00:00+01:00\"}",
-                        PlatformBundleCertificateDto.class);
-        assertEquals(Instant.parse("2026-01-01T09:00:00Z"), dto.getNotBefore().toInstant());
-        assertEquals(Instant.parse("2027-01-01T09:00:00Z"), dto.getNotAfter().toInstant());
+    void platformReadPublishesNoBundleList() {
+        // when
+        var schemas = ModelConverters.getInstance().readAll(TrustedCertificatePlatformDto.class);
+
+        // then
+        io.swagger.v3.oas.models.media.Schema<?> platform = schemas.get("TrustedCertificatePlatformDto");
+        assertEquals(Set.of("managed", "source", "sync"), platform.getProperties().keySet());
+        assertFalse(schemas.containsKey("PlatformBundleCertificateDto"), schemas.keySet().toString());
     }
 
     @Test
-    void bundleCertificateKeepsItsInventoryCertificateAndPurposes() throws Exception {
-        // given
-        String inventoryCertificateUuid = "c1";
-        String json = """
-                {"fingerprint":"ab12","certificateUuid":"%s","purposes":["validation","platform"]}"""
-                .formatted(inventoryCertificateUuid);
-
+    void syncComponentDescribesBothSources() {
         // when
-        PlatformBundleCertificateDto dto = new ObjectMapper()
-                .findAndRegisterModules()
-                .readValue(json, PlatformBundleCertificateDto.class);
+        Schema sync = TrustedCertificateSyncDto.class.getAnnotation(Schema.class);
 
         // then
-        assertEquals(inventoryCertificateUuid, dto.getCertificateUuid());
-        assertEquals(EnumSet.of(TrustedCertificatePurpose.VALIDATION, TrustedCertificatePurpose.PLATFORM),
-                dto.getPurposes());
+        assertTrue(sync.description().contains("with the provisioning source, the comparison"), sync.description());
+        assertTrue(sync.description().contains("with the deployment source, the sync"), sync.description());
     }
 
     @Test
-    void bundleCertificateSchemaPublishesTheInventoryCertificateAsOptionalAndPurposesAsRequired() {
+    void syncFieldNamesTheSourcesThatCarryIt() throws Exception {
         // when
-        var schemas = ModelConverters.getInstance().readAll(PlatformBundleCertificateDto.class);
+        Schema sync = TrustedCertificatePlatformDto.class.getDeclaredField("sync").getAnnotation(Schema.class);
 
         // then
-        var schema = schemas.get("PlatformBundleCertificateDto");
-        assertTrue(schema.getProperties().keySet().containsAll(Set.of("certificateUuid", "purposes")),
-                schema.getProperties().keySet().toString());
-        assertFalse(schema.getRequired().contains("certificateUuid"), schema.getRequired().toString());
-        assertTrue(schema.getRequired().contains("purposes"), schema.getRequired().toString());
+        assertTrue(sync.description().contains("Present with the provisioning and deployment sources"),
+                sync.description());
+    }
+
+    @Test
+    void lastApplyDescriptionSaysItIsAbsentForTheDeploymentSource() throws Exception {
+        // when
+        Schema lastApply = TrustedCertificateSyncDto.class.getDeclaredField("lastApply").getAnnotation(Schema.class);
+
+        // then
+        assertTrue(lastApply.description().contains("as with the deployment source"), lastApply.description());
     }
 
     @Test
@@ -242,7 +240,6 @@ class TrustedCertificateDtoTest {
         TrustedCertificatePlatformDto dto = new TrustedCertificatePlatformDto();
         dto.setManaged(true);
         dto.setSource(TrustedCertificatePlatformSource.PROVISIONING);
-        dto.setCertificates(List.of());
         TrustedCertificateSyncDto sync = new TrustedCertificateSyncDto();
         sync.setInitialImportDone(false);
         dto.setSync(sync);
