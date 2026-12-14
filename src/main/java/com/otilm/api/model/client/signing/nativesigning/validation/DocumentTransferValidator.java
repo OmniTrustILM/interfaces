@@ -9,8 +9,8 @@ import jakarta.validation.ConstraintValidatorContext;
 import java.util.List;
 
 /**
- * Each violation names the field it concerns: Core's 422 body lists only field errors. A missing transfer mode or item
- * answers to its own constraint.
+ * Each violation names the field it concerns, so Core's 422 names that field in its cause. A missing transfer mode or
+ * item answers to its own constraint.
  */
 public class DocumentTransferValidator implements ConstraintValidator<ValidDocumentTransfer, SignDocumentRequestDto> {
 

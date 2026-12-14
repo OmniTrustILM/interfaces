@@ -8,12 +8,11 @@ import com.otilm.api.model.client.signing.nativesigning.SignDocumentResponseDto;
 import com.otilm.api.model.client.signing.nativesigning.SignRawRequestDto;
 import com.otilm.api.model.client.signing.nativesigning.SignRawResponseDto;
 import com.otilm.api.model.common.ErrorMessageDto;
+import com.otilm.api.model.common.error.ProblemDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -51,8 +50,8 @@ public interface NativeSigningController extends AuthProtectedController {
             description = "Sign every document of the request at the Signing Profile's signature level and return "
                     + "the signing outputs in request order. The request succeeds or fails as a whole: a failed request "
                     + "returns no output and writes no signing record for its documents. A retry is a new signing. A "
-                    + "failure the platform can attribute to one item names it by its identifier; a validation failure "
-                    + "names the field path by item index.")
+                    + "refusal the platform can attribute to one item names it in `itemIdentifier`; a validation "
+                    + "failure names the field path in a cause's `name`, such as `items[0].document`.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Documents signed"),
             @ApiResponse(responseCode = "404", description = "Signing Profile not found",
@@ -64,8 +63,8 @@ public interface NativeSigningController extends AuthProtectedController {
                             + "items-per-request cap, `digestAlgorithm` differs from the digest the Signing Profile's "
                             + "signature algorithm commits to, the Signing Profile refuses a signing request "
                             + "attribute, or the formatting connector refuses a document",
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDto.class)))})
     @PostMapping(path = "/signingProfiles/{signingProfileUuid}/documents/sign",
             consumes = {MediaType.APPLICATION_JSON_VALUE}, produces = {MediaType.APPLICATION_JSON_VALUE})
     SignDocumentResponseDto signDocument(
@@ -75,9 +74,10 @@ public interface NativeSigningController extends AuthProtectedController {
     @Operation(operationId = "signRaw", summary = "Sign raw data",
             description = "Sign every item of the request with the Signing Profile's key and return the signatures "
                     + "in request order. The request succeeds or fails as a whole: a failed request returns no "
-                    + "signature and writes no signing record. A retry is a new signing. A failure the platform can "
-                    + "attribute to one item names it by its identifier; a validation failure names the field path by "
-                    + "item index. The operation is synchronous and carries no signature activation data.")
+                    + "signature and writes no signing record. A retry is a new signing. A refusal the platform can "
+                    + "attribute to one item names it in `itemIdentifier`; a validation failure names the field path "
+                    + "in a cause's `name`, such as `items[0].data`. The operation is synchronous and carries no "
+                    + "signature activation data.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Items signed"),
             @ApiResponse(responseCode = "404", description = "Signing Profile not found",
@@ -90,8 +90,8 @@ public interface NativeSigningController extends AuthProtectedController {
                             + "allows, `digestAlgorithm` differs from the digest the Signing Profile's signature "
                             + "algorithm commits to, an item's length is not the digest size of `digestAlgorithm`, or "
                             + "`certificateFingerprint` does not match the certificate the request would be signed with",
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDto.class)))})
     @PostMapping(path = "/signingProfiles/{signingProfileUuid}/raw/sign", consumes = {MediaType.APPLICATION_JSON_VALUE},
             produces = {MediaType.APPLICATION_JSON_VALUE})
     SignRawResponseDto signRaw(@Parameter(description = "Signing Profile UUID") @PathVariable UUID signingProfileUuid,
