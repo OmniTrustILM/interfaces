@@ -263,9 +263,11 @@ public interface CertificateController extends AuthProtectedController {
             + "be applied only to the list of Certificate UUIDs provided. When the filter is provided in the request, "
             + "the list of UUIDs will be ignored and the change will be applied for the all the certificates that matches "
             + "the filter criteria. To apply this change for all the Certificates in the inventory, "
-            + "provide an empty array \"[]\" for the value of \"filters\" in the request body")
+            + "provide an empty array \"[]\" for the value of \"filters\" in the request body. The deletion runs in "
+            + "the background: a certificate that is trusted, or that a Signing Profile version, current or "
+            + "superseded, uses is skipped, and the requester gets a notification for each certificate skipped.")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Certificates deleted"),
+            @ApiResponse(responseCode = "200", description = "Bulk delete started"),
             @ApiResponse(responseCode = "501", description = "Certificate objects delete by filters not supported")})
     @PostMapping(path = "/delete", consumes = {MediaType.APPLICATION_JSON_VALUE},
             produces = {MediaType.APPLICATION_JSON_VALUE})
