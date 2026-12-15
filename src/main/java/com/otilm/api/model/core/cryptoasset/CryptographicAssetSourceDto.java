@@ -30,8 +30,8 @@ public class CryptographicAssetSourceDto {
             requiredMode = Schema.RequiredMode.REQUIRED)
     private long occurrenceCount;
 
-    @Schema(description = "Legacy CBOM source label from the metadata component name",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Legacy CBOM source label from the metadata component name. "
+            + "Omitted when the metadata component has no name.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String source;
 
     @Schema(description = "Application subject recorded by this exact CBOM revision",
