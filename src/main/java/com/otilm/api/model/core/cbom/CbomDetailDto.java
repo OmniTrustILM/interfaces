@@ -15,6 +15,15 @@ public class CbomDetailDto extends CbomDto {
     @Schema(description = "Raw JSON content of CBOM document", requiredMode = Schema.RequiredMode.REQUIRED)
     private Map<String, Object> content;
 
+    @Schema(description = "Recognized producer declarations for this revision")
+    private List<CbomScanCoverageDto> scanCoverage = new ArrayList<>();
+
+    @Schema(description = "Prior observations and their status for this revision")
+    private List<CbomRevisionEvidenceDto> revisionEvidence = new ArrayList<>();
+
+    @Schema(description = "Whether more accessible revision evidence exists")
+    private boolean revisionEvidenceTruncated;
+
     @Schema(description = "Custom attribute content assigned to this CBOM", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<ResponseAttribute> customAttributes = new ArrayList<>();
 }
