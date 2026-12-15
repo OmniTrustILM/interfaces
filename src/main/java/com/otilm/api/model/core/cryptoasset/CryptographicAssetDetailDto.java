@@ -2,6 +2,7 @@ package com.otilm.api.model.core.cryptoasset;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.otilm.api.model.client.attribute.ResponseAttribute;
+import com.otilm.api.model.core.cbom.CbomRevisionEvidenceDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +42,14 @@ public class CryptographicAssetDetailDto extends CryptographicAssetDto {
     @Schema(description = "Source CBOM documents referencing this asset, with per-source payload and evidence",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private List<CryptographicAssetSourceDto> sources;
+
+    @Schema(description = "Prior observations attributed to their original CBOM revisions",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    private List<CbomRevisionEvidenceDto> revisionEvidence = new ArrayList<>();
+
+    @Schema(description = "Whether more accessible revision evidence exists",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    private boolean revisionEvidenceTruncated;
 
     @Schema(description = "Object identifiers producers attached to this asset; may be empty",
             requiredMode = Schema.RequiredMode.REQUIRED)
