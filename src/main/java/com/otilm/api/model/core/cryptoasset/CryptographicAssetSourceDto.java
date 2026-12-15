@@ -30,9 +30,18 @@ public class CryptographicAssetSourceDto {
             requiredMode = Schema.RequiredMode.REQUIRED)
     private long occurrenceCount;
 
-    @Schema(description = "Tool or scan that produced the source CBOM (e.g.: CBOM-Lens); absent when the document's "
-            + "metadata component carries no name", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Legacy CBOM source label from the metadata component name",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String source;
+
+    @Schema(description = "Application subject recorded by this exact CBOM revision",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private String application;
+
+    @Schema(description = "Sample of attributed search observations in this revision, up to 50. A filtered inventory "
+            + "row can identify a matching observation beyond this sample",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private List<CryptographicAssetObservationDto> observations;
 
     @Schema(description = "Cryptographic properties of the component as this source declared them. Keys follow the "
             + "source document's CycloneDX version and are always source-derived — the platform adds no keys of its "
