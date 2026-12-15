@@ -53,6 +53,11 @@ public interface CryptographicAssetController extends AuthProtectedController {
             with no name to serve sorts last in either direction. Page numbering is positional, \
             so a sync landing between requests can shift rows across page boundaries.
 
+            The CBOM_ASSET_APPLICATION, CBOM_ASSET_PRODUCER_HOST, CBOM_ASSET_SERVICE and CBOM_ASSET_PORT filters \
+            accept EQUALS. Port is an integer from 1 to 65535. These filters must match the same readable CBOM \
+            revision, and producer host, service and port must match the same observation. Each matching row \
+            identifies one supporting revision and, for occurrence filters, the observation that matched.
+
             """ + ConfigurableColumnsDocs.SORT_AND_COLUMNS + ConfigurableColumnsDocs.ATTRIBUTE_PROJECTION)
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "List of cryptographic assets"),
