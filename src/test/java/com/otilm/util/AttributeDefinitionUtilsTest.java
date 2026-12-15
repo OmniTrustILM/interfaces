@@ -496,6 +496,22 @@ class AttributeDefinitionUtilsTest {
     }
 
     @Test
+    void regexViolationWithABlankErrorMessageNamesTheRegex() {
+        // given — a constraint migrated from a v1 validation regex carries an empty error message
+        DataAttributeV2 definition = constrainedDefinition(AttributeContentType.STRING,
+                new RegexpAttributeConstraint("", "", "^[0-9]{6}$"));
+
+        // when
+        List<ValidationError> errors = AttributeDefinitionUtils
+                .validateConstraints(definition, List.of(new StringAttributeContentV2("abc")));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value abc of attribute Constrained doesn't match regex ^[0-9]{6}$"),
+                        errors.stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
     void rangeViolationReportsTheDefinitionsErrorMessage() {
         // given
         RangeAttributeConstraintData range = new RangeAttributeConstraintData();
@@ -1374,19 +1390,22 @@ class AttributeDefinitionUtilsTest {
     }
 
     @Test
-    void testValidateAttributes_jsonSchemaFail_usesTheAuthorsErrorMessage() {
-        DataAttributeV2 definition = jsonSchemaDefinition("{\"type\":\"array\"}");
+    void testValidateAttributes_jsonSchemaFail_reportsOnlyTheAuthorsErrorMessage() {
+        // given — the value breaks two rules of the schema
+        DataAttributeV2 definition = jsonSchemaDefinition("{\"type\":\"object\",\"required\":[\"a\",\"b\"]}");
         ((JsonSchemaAttributeConstraint) definition.getConstraints().get(0))
                 .setErrorMessage("workers only on this profile");
-        RequestAttributeV2 attribute = stringAttribute(definition, "{\"a\":1}");
+        RequestAttributeV2 attribute = stringAttribute(definition, "{}");
 
+        // when
         ValidationException exception = Assertions
                 .assertThrows(ValidationException.class,
                         () -> validateAttributes(List.of(definition), List.of(attribute)));
 
+        // then
         Assertions
-                .assertTrue(
-                        exception.getErrors().get(0).getErrorDescription().contains("workers only on this profile"));
+                .assertEquals(List.of("workers only on this profile"),
+                        exception.getErrors().stream().map(ValidationError::getErrorDescription).toList());
     }
 
     @Test

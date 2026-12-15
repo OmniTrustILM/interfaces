@@ -537,14 +537,15 @@ public class AttributeDefinitionUtils {
                                         label));
                 return;
             }
-            for (ValidationMessage violation : violations) {
-                String reason = constraint.getErrorMessage() != null
-                        ? constraint.getErrorMessage()
-                        : violation.getMessage();
-                errors
-                        .add(ValidationError
-                                .create("Value of attribute {} violates the attribute's JSON Schema constraint: {} (at {})",
-                                        label, reason, violation.getInstanceLocation()));
+            if (!violations.isEmpty() && setsErrorMessage(constraint)) {
+                errors.add(ValidationError.create(constraint.getErrorMessage()));
+            } else {
+                for (ValidationMessage violation : violations) {
+                    errors
+                            .add(ValidationError
+                                    .create("Value of attribute {} violates the attribute's JSON Schema constraint: {} (at {})",
+                                            label, violation.getMessage(), violation.getInstanceLocation()));
+                }
             }
         }
     }
@@ -750,9 +751,16 @@ public class AttributeDefinitionUtils {
     /** The definition's own error message, when it sets one, describes a refused value better than the platform can. */
     private static ValidationError violation(BaseAttributeConstraint<?> constraint, String template,
             Object... objects) {
-        return constraint.getErrorMessage() != null
+        return setsErrorMessage(constraint)
                 ? ValidationError.create(constraint.getErrorMessage())
                 : ValidationError.create(template, objects);
+    }
+
+    /**
+     * A blank message counts as unset, because a constraint migrated from a v1 validation regex carries an empty one.
+     */
+    private static boolean setsErrorMessage(BaseAttributeConstraint<?> constraint) {
+        return StringUtils.isNotBlank(constraint.getErrorMessage());
     }
 
     private static void validateRegexpConstraint(List<? extends AttributeContent> contents,
