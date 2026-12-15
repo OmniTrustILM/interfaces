@@ -537,16 +537,7 @@ public class AttributeDefinitionUtils {
                                         label));
                 return;
             }
-            if (!violations.isEmpty() && setsErrorMessage(constraint)) {
-                errors.add(ValidationError.create(constraint.getErrorMessage()));
-            } else {
-                for (ValidationMessage violation : violations) {
-                    errors
-                            .add(ValidationError
-                                    .create("Value of attribute {} violates the attribute's JSON Schema constraint: {} (at {})",
-                                            label, violation.getMessage(), violation.getInstanceLocation()));
-                }
-            }
+            errors.addAll(jsonSchemaRefusals(constraint, label, violations));
         }
     }
 
@@ -746,6 +737,20 @@ public class AttributeDefinitionUtils {
                             .create("Could not validate value of field {} due to error {}", label,
                                     ExceptionUtils.getRootCauseMessage(e)));
         }
+    }
+
+    /** The definition's own error message once, when it sets one, else one platform message per broken rule. */
+    private static List<ValidationError> jsonSchemaRefusals(BaseAttributeConstraint<?> constraint, String label,
+            Set<ValidationMessage> violations) {
+        if (!violations.isEmpty() && setsErrorMessage(constraint)) {
+            return List.of(ValidationError.create(constraint.getErrorMessage()));
+        }
+        return violations
+                .stream()
+                .map(violation -> ValidationError
+                        .create("Value of attribute {} violates the attribute's JSON Schema constraint: {} (at {})",
+                                label, violation.getMessage(), violation.getInstanceLocation()))
+                .toList();
     }
 
     /** The definition's own error message, when it sets one, describes a refused value better than the platform can. */
