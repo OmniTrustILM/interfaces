@@ -43,10 +43,12 @@ public class CryptographicAssetDetailDto extends CryptographicAssetDto {
             requiredMode = Schema.RequiredMode.REQUIRED)
     private List<CryptographicAssetSourceDto> sources;
 
-    @Schema(description = "Prior observations attributed to their original CBOM revisions")
+    @Schema(description = "Prior observations attributed to their original CBOM revisions",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     private List<CbomRevisionEvidenceDto> revisionEvidence = new ArrayList<>();
 
-    @Schema(description = "Whether more accessible revision evidence exists")
+    @Schema(description = "Whether more accessible revision evidence exists",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean revisionEvidenceTruncated;
 
     @Schema(description = "Object identifiers producers attached to this asset; may be empty",
