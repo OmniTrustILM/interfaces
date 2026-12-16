@@ -217,8 +217,13 @@ class DiscoveryControllerContractTest {
     }
 
     @Test
-    void scheduledDiscoveryRequiresACronExpression() throws NoSuchFieldException {
+    void requiresNonBlankCron_whenSchedulingDiscovery() throws NoSuchFieldException {
+        // given — the cronExpression field of ScheduleDiscoveryDto
+
+        // when
         Field cron = ScheduleDiscoveryDto.class.getDeclaredField("cronExpression");
+
+        // then
         assertNotNull(cron.getAnnotation(NotBlank.class),
                 "ScheduleDiscoveryDto.cronExpression must carry @NotBlank, or a missing cron reaches the scheduler");
     }

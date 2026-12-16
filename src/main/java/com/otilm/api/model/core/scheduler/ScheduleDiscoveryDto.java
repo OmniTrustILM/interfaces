@@ -15,7 +15,8 @@ public class ScheduleDiscoveryDto {
 
     private String jobName;
 
-    @Schema(description = "Cron expression for job schedule", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Quartz cron expression for the job schedule: six or seven fields, starting with seconds",
+            example = "0 0 2 * * ?", pattern = "\\S", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank
     private String cronExpression;
 

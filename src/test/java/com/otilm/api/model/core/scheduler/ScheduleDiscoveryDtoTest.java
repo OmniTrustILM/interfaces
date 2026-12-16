@@ -4,16 +4,20 @@ import com.otilm.api.model.client.discovery.DiscoveryDto;
 import com.otilm.api.model.client.discovery.DiscoveryWindowDto;
 import com.otilm.api.model.client.discovery.DiscoveryWindowMode;
 import com.otilm.api.testsupport.ValidatorFixture;
+import io.swagger.v3.oas.models.media.Schema;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.time.Duration;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import static com.otilm.api.testsupport.OpenApiSchemaTestSupport.openApi31Schemas;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ScheduleDiscoveryDtoTest {
@@ -38,14 +42,42 @@ class ScheduleDiscoveryDtoTest {
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"", "   "})
-    void refusesAMissingCronExpression(String cronExpression) {
+    void rejectsRequest_whenCronExpressionIsMissing(String missingCron) {
+        // given
         ScheduleDiscoveryDto dto = scheduled(lookbackWindow(Duration.ofDays(1)));
-        dto.setCronExpression(cronExpression);
+        dto.setCronExpression(missingCron);
 
+        // when
         Set<ConstraintViolation<ScheduleDiscoveryDto>> violations = VALIDATOR.validate(dto);
 
+        // then
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("cronExpression")),
                 violations.toString());
+    }
+
+    @Test
+    void listsCronExpressionAsRequired_whenPublishingSchema() {
+        // given — the annotations on ScheduleDiscoveryDto
+
+        // when
+        Schema<?> schema = openApi31Schemas(ScheduleDiscoveryDto.class).get("ScheduleDiscoveryDto");
+
+        // then
+        assertTrue(schema.getRequired().contains("cronExpression"), String.valueOf(schema.getRequired()));
+    }
+
+    @Test
+    void rejectsWhitespaceOnlyCron_whenPublishingSchema() {
+        // given
+        var whitespaceOnlyCron = "   ";
+
+        // when
+        Schema<?> schema = openApi31Schemas(ScheduleDiscoveryDto.class).get("ScheduleDiscoveryDto");
+
+        // then
+        Pattern cronPattern = Pattern.compile(schema.getProperties().get("cronExpression").getPattern());
+        assertFalse(cronPattern.matcher(whitespaceOnlyCron).find());
+        assertTrue(cronPattern.matcher("0 0 * * * ?").find());
     }
 
     private static ScheduleDiscoveryDto scheduled(DiscoveryWindowDto window) {
