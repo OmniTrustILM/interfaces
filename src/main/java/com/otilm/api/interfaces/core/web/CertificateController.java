@@ -130,12 +130,13 @@ public interface CertificateController extends AuthProtectedController {
                     + "configuration.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Certificate deleted"),
-            @ApiResponse(responseCode = "422", description = "Certificate is in use or trusted", content = @Content(
-                    array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                    examples = {
-                            @ExampleObject(value = "[\"Could not delete certificate signer.example.com with UUID "
-                                    + "6f1c2a4e-0b7d-4c1e-9a53-2d8e7f6a1b90: it is used by the current version "
-                                    + "of Signing Profile(s): code-signing.\"]")}))})
+            @ApiResponse(responseCode = "422",
+                    description = "Certificate is in use or trusted, or a location's connector refused to remove it",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                            examples = {
+                                    @ExampleObject(value = "[\"Could not delete certificate signer.example.com with "
+                                            + "UUID 6f1c2a4e-0b7d-4c1e-9a53-2d8e7f6a1b90: it is used by the current "
+                                            + "version of Signing Profile(s): code-signing.\"]")}))})
     @DeleteMapping(path = "/{uuid}", produces = {MediaType.APPLICATION_JSON_VALUE})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteCertificate(@Parameter(description = "Certificate UUID") @PathVariable UUID uuid)
@@ -258,14 +259,11 @@ public interface CertificateController extends AuthProtectedController {
             @RequestBody @Valid CertificateKeystoreRequestDto request) throws NotFoundException, ValidationException,
             ConnectorException, AttributeException, CertificateException, IOException;
 
-    @Operation(summary = "Delete multiple certificates", description = "In this operation, when the list of "
-            + "Certificate UUIDs are provided and the filter is left as null or undefined, then the change will "
-            + "be applied only to the list of Certificate UUIDs provided. When the filter is provided in the request, "
-            + "the list of UUIDs will be ignored and the change will be applied for the all the certificates that matches "
-            + "the filter criteria. To apply this change for all the Certificates in the inventory, "
-            + "provide an empty array \"[]\" for the value of \"filters\" in the request body. The deletion runs in "
-            + "the background: a certificate that is trusted, or that a Signing Profile version, current or "
-            + "superseded, uses is skipped, and the requester gets a notification for each certificate skipped.")
+    @Operation(summary = "Delete multiple certificates", description = "Deletes the certificates listed in "
+            + "\"uuids\". Deleting by filters is not supported: a request with filters and no UUIDs is refused, and "
+            + "filters sent beside UUIDs are ignored. The deletion runs in the background: a certificate that is "
+            + "trusted, or that a Signing Profile version, current or superseded, uses is skipped, and the requester "
+            + "gets a notification for each certificate skipped.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Bulk delete started"),
             @ApiResponse(responseCode = "501", description = "Certificate objects delete by filters not supported")})
