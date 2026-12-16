@@ -19,6 +19,6 @@ public record CbomScanCoverageDto(
                 + "coverage can confirm removal if the occurrence is omitted",
                 allowableValues = {"complete", "partial", "failed", "excluded", "unknown"},
                 requiredMode = Schema.RequiredMode.REQUIRED) String outcome,
-        @Schema(description = "Recognized producer reason codes, such as cancelled or timeout. May be empty",
+        @Schema(description = "Recognized producer reason codes, such as cancelled, timeout or read_error. May be empty",
                 requiredMode = Schema.RequiredMode.REQUIRED) List<String> reasons) {
 }
