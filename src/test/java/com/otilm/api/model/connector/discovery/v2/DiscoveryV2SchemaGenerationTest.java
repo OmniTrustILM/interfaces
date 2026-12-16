@@ -173,6 +173,8 @@ class DiscoveryV2SchemaGenerationTest {
 
         assertTrue(resolvesProperty(viaStatus.get("DiscoveryProgressDto"), "byResource", viaStatus),
                 "DiscoveryProgressDto must carry byResource on the status path");
+        assertTrue(resolvesProperty(viaStatus.get("DiscoveryProgressDto"), "coverageIncomplete", viaStatus));
+        assertTrue(resolvesProperty(viaDetail.get("DiscoveryProgressDto"), "coverageIncomplete", viaDetail));
 
         Schema<?> leafViaStatus = viaStatus.get("DiscoveryResourceProgressDto");
         assertNotNull(leafViaStatus, "the per-resource leaf component must be emitted on the status path");
