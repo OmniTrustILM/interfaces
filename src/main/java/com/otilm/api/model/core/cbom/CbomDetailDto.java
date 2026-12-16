@@ -19,6 +19,18 @@ public class CbomDetailDto extends CbomDto {
             requiredMode = Schema.RequiredMode.REQUIRED)
     private List<CbomScanCoverageDto> scanCoverage = new ArrayList<>();
 
+    @Schema(description = "Separate coverage groups for the containing CBOM and its incoming scans",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    private List<CbomScanCoverageGroupDto> scanCoverageGroups = new ArrayList<>();
+
+    @Schema(description = "Occurrences with an unambiguous match to a coverage scope in this revision",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    private List<CbomScanCoverageOccurrenceLinkDto> scanCoverageOccurrenceLinks = new ArrayList<>();
+
+    @Schema(description = "Whether additional unambiguous occurrence links exceeded the response limit",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    private boolean scanCoverageOccurrenceLinksTruncated;
+
     @Schema(description = "Prior observations and their status for this revision",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private List<CbomRevisionEvidenceDto> revisionEvidence = new ArrayList<>();
