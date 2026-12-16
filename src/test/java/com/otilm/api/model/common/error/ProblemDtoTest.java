@@ -53,6 +53,28 @@ class ProblemDtoTest {
     }
 
     @Test
+    void aCopyKeepsEveryMemberItDoesNotReplace() {
+        // given
+        ProblemCauseDto gap = ProblemCauseDto
+                .builder()
+                .name("visibleSignature")
+                .reason(" ")
+                .rule("required")
+                .fillableBy("visible_signature_placement")
+                .build();
+        var coreReason = "The connector gave no reason.";
+
+        // when
+        ProblemCauseDto copy = gap.toBuilder().reason(coreReason).build();
+
+        // then
+        ProblemCauseDto expected = new ProblemCauseDto(gap.getName(), coreReason);
+        expected.setRule(gap.getRule());
+        expected.setFillableBy(gap.getFillableBy());
+        assertEquals(expected, copy);
+    }
+
+    @Test
     void aProblemGivesADetail() {
         // given
         ProblemDto problem = problemOf(new ProblemCauseDto("font", "The font file cannot be parsed"));

@@ -1409,6 +1409,25 @@ class AttributeDefinitionUtilsTest {
     }
 
     @Test
+    void testValidateAttributes_jsonSchemaRejectsNonJsonContent_withTheAuthorsErrorMessage() {
+        // given
+        DataAttributeV2 definition = jsonSchemaDefinition("{\"type\":\"object\"}");
+        var authorsMessage = "workers only on this profile";
+        ((JsonSchemaAttributeConstraint) definition.getConstraints().get(0)).setErrorMessage(authorsMessage);
+        RequestAttributeV2 attribute = stringAttribute(definition, "MAYBAf8CAQA=");
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+
+        // then
+        Assertions
+                .assertEquals(List.of(authorsMessage),
+                        exception.getErrors().stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
     void testValidateAttributes_jsonSchemaRejectsNonJsonContent() {
         DataAttributeV2 definition = jsonSchemaDefinition("{\"type\":\"object\"}");
         RequestAttributeV2 attribute = stringAttribute(definition, "MAYBAf8CAQA=");

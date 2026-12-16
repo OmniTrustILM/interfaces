@@ -521,9 +521,9 @@ public class AttributeDefinitionUtils {
                         .readTree((String) value.getData());
             } catch (Exception e) {
                 errors
-                        .add(ValidationError
-                                .create("Value of attribute {} violates the attribute's JSON Schema constraint: content is not well-formed JSON",
-                                        label));
+                        .add(violation(constraint,
+                                "Value of attribute {} violates the attribute's JSON Schema constraint: content is not well-formed JSON",
+                                label));
                 continue;
             }
             Set<ValidationMessage> violations;
