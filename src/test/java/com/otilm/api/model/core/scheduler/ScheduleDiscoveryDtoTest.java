@@ -76,8 +76,8 @@ class ScheduleDiscoveryDtoTest {
 
         // then
         Pattern cronPattern = Pattern.compile(schema.getProperties().get("cronExpression").getPattern());
-        assertFalse(cronPattern.matcher(whitespaceOnlyCron).find());
-        assertTrue(cronPattern.matcher("0 0 * * * ?").find());
+        assertFalse(cronPattern.matcher(whitespaceOnlyCron).matches());
+        assertTrue(cronPattern.matcher("0 0 * * * ?").matches());
     }
 
     private static ScheduleDiscoveryDto scheduled(DiscoveryWindowDto window) {
