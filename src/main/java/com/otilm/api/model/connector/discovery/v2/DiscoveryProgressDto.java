@@ -52,6 +52,12 @@ public class DiscoveryProgressDto {
             + "warning.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Long targetsFailed;
 
+    @Schema(description = "True when the provider could not confirm complete coverage of the requested scope. "
+            + "A run that otherwise completes ends with a coverage warning. This signal is independent of targetsFailed. "
+            + "Omitted when the provider does not report a coverage gap.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private Boolean coverageIncomplete;
+
     @Schema(description = "Targets attempted that held nothing to discover, such as an empty mount, template or "
             + "report, or a target the provider only guessed at, like an address in a swept range, that does not "
             + "answer. Part of targetsProcessed, never also counted as failed: an empty target is a normal outcome. "

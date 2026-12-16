@@ -54,6 +54,30 @@ class DiscoveryV2ResponseDtoTest {
     }
 
     @Test
+    void coverageIncompleteRoundTripsWithoutFailedTargets() throws Exception {
+        String json = """
+                {"state":"completed","highestSequence":0,"progress":{"coverageIncomplete":true}}
+                """;
+        DiscoveryStatusResponseDto dto = mapper.readValue(json, DiscoveryStatusResponseDto.class);
+
+        assertEquals(Boolean.TRUE, dto.getProgress().getCoverageIncomplete());
+        assertNull(dto.getProgress().getTargetsFailed());
+        assertEquals(mapper.readTree(json), mapper.readTree(mapper.writeValueAsString(dto)));
+    }
+
+    @Test
+    void olderProgressWithoutCoverageIncompleteKeepsItsWireShape() throws Exception {
+        String json = """
+                {"state":"completed","highestSequence":0,"progress":{"targetsFailed":1}}
+                """;
+        DiscoveryStatusResponseDto dto = mapper.readValue(json, DiscoveryStatusResponseDto.class);
+
+        assertNull(dto.getProgress().getCoverageIncomplete());
+        assertEquals(1L, dto.getProgress().getTargetsFailed());
+        assertEquals(mapper.readTree(json), mapper.readTree(mapper.writeValueAsString(dto)));
+    }
+
+    @Test
     void resultsResponseCarriesRunWideHighestSequenceUntouched() throws Exception {
         // highestSequence (7) intentionally exceeds the highest item sequence in this page (5):
         // it is run-wide, not page-scoped, and must survive a round trip unchanged.
