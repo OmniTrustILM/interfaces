@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.otilm.api.model.core.cryptoasset.CryptographicAssetDetailDto;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.media.Schema;
+import java.time.OffsetDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -49,6 +50,54 @@ class CbomRevisionEvidenceContractTest {
         assertEquals(expected.path("scanCoverage"), wire.path("scanCoverage"));
         assertEquals(expected.path(REVISION_EVIDENCE), wire.path(REVISION_EVIDENCE));
         assertTrue(wire.path("revisionEvidenceTruncated").booleanValue());
+        assertTrue(wire.path("scanCoverageGroups").isArray());
+        assertTrue(wire.path("scanCoverageGroups").isEmpty());
+        assertTrue(wire.path("scanCoverageOccurrenceLinks").isArray());
+        assertTrue(wire.path("scanCoverageOccurrenceLinks").isEmpty());
+        assertFalse(wire.path("scanCoverageOccurrenceLinksTruncated").booleanValue());
+    }
+
+    @Test
+    void cbomDetailKeepsScopedCoverageAndOccurrenceLinksOnTheWire() throws JsonProcessingException {
+        String payload = """
+                {
+                  "scanCoverageGroups": [{
+                    "direct": false,
+                    "serialNumber": "urn:uuid:11111111-2222-4333-8444-555555555555",
+                    "version": 2,
+                    "timestamp": "2026-12-16T10:00:00Z",
+                    "sourceId": "incoming",
+                    "scopes": [{
+                      "localSourceId": "source-1",
+                      "coverage": {
+                        "kind": "filesystem", "scope": "filesystem_root", "outcome": "partial",
+                        "reasons": ["read_error"]
+                      }
+                    }]
+                  }],
+                  "scanCoverageOccurrenceLinks": [{
+                    "componentRef": "certificate", "occurrenceIndex": 1, "groupIndex": 0, "scopeIndex": 0
+                  }],
+                  "scanCoverageOccurrenceLinksTruncated": true
+                }
+                """;
+        CbomDetailDto detail = mapper.readValue(payload, CbomDetailDto.class);
+        var group = detail.getScanCoverageGroups().getFirst();
+        var scope = group.scopes().getFirst();
+
+        assertFalse(group.direct());
+        assertEquals("urn:uuid:11111111-2222-4333-8444-555555555555", group.serialNumber());
+        assertEquals(2, group.version());
+        assertEquals(OffsetDateTime.parse("2026-12-16T10:00:00Z"), group.timestamp());
+        assertEquals("incoming", group.sourceId());
+        assertEquals("source-1", scope.localSourceId());
+        assertEquals(List.of("read_error"), scope.coverage().reasons());
+        JsonNode wire = mapper.valueToTree(detail);
+        JsonNode expected = mapper.readTree(payload);
+        assertEquals(expected.path("scanCoverageGroups").get(0).path("scopes"),
+                wire.path("scanCoverageGroups").get(0).path("scopes"));
+        assertEquals(expected.path("scanCoverageOccurrenceLinks"), wire.path("scanCoverageOccurrenceLinks"));
+        assertTrue(wire.path("scanCoverageOccurrenceLinksTruncated").booleanValue());
     }
 
     @Test
@@ -105,7 +154,19 @@ class CbomRevisionEvidenceContractTest {
         var coverage = cbom.get("CbomScanCoverageDto");
         var detailFields = List.of(REVISION_EVIDENCE, "revisionEvidenceTruncated");
 
-        assertTrue(cbom.get("CbomDetailDto").getRequired().contains("scanCoverage"));
+        var detail = cbom.get("CbomDetailDto");
+        assertTrue(detail
+                .getRequired()
+                .containsAll(List
+                        .of("scanCoverage", "scanCoverageGroups", "scanCoverageOccurrenceLinks",
+                                "scanCoverageOccurrenceLinksTruncated")));
+        assertTrue(cbom.get("CbomScanCoverageGroupDto").getRequired().containsAll(List.of("direct", "scopes")));
+        Schema<?> scope = cbom.get("CbomScanCoverageGroupScope");
+        assertEquals("#/components/schemas/CbomScanCoverageDto", scope.getProperties().get("coverage").get$ref());
+        assertTrue(cbom
+                .get("CbomScanCoverageOccurrenceLinkDto")
+                .getRequired()
+                .containsAll(List.of("componentRef", "occurrenceIndex", "groupIndex", "scopeIndex")));
         assertTrue(cbom.get("CbomDetailDto").getRequired().containsAll(detailFields));
         assertTrue(asset.get("CryptographicAssetDetailDto").getRequired().containsAll(detailFields));
         assertTrue(coverage.getRequired().containsAll(List.of("kind", "outcome", "reasons")));
