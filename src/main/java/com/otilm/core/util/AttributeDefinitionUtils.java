@@ -476,7 +476,14 @@ public class AttributeDefinitionUtils {
                 case JSON_SCHEMA -> validateJsonSchemaConstraint(contents, constraint, contentType, errors, label);
             }
         }
-        return errors;
+        return withoutRepeatedDescriptions(errors);
+    }
+
+    /** A definition's own error message is the same for every refused value, so each description is reported once. */
+    private static List<ValidationError> withoutRepeatedDescriptions(List<ValidationError> errors) {
+        Map<String, ValidationError> byDescription = new LinkedHashMap<>();
+        errors.forEach(error -> byDescription.putIfAbsent(error.getErrorDescription(), error));
+        return new ArrayList<>(byDescription.values());
     }
 
     private static void validateJsonSchemaConstraint(List<? extends AttributeContent> contents,

@@ -479,6 +479,24 @@ class AttributeDefinitionUtilsTest {
     }
 
     @Test
+    void regexViolationsReportTheDefinitionsErrorMessageOnce_whenTwoValuesBreakIt() {
+        // given
+        var definitionsMessage = "Unicode version must be six digits";
+        DataAttributeV2 definition = constrainedDefinition(AttributeContentType.STRING,
+                new RegexpAttributeConstraint(null, definitionsMessage, "^[0-9]{6}$"));
+
+        // when
+        List<ValidationError> errors = AttributeDefinitionUtils
+                .validateConstraints(definition,
+                        List.of(new StringAttributeContentV2("abc"), new StringAttributeContentV2("def")));
+
+        // then
+        Assertions
+                .assertEquals(List.of(definitionsMessage),
+                        errors.stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
     void regexViolationWithoutErrorMessageNamesTheRegex() {
         // given
         RegexpAttributeConstraint constraint = new RegexpAttributeConstraint();
@@ -1406,6 +1424,22 @@ class AttributeDefinitionUtilsTest {
         Assertions
                 .assertEquals(List.of("workers only on this profile"),
                         exception.getErrors().stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
+    void testValidateAttributes_jsonSchemaPass_withTheAuthorsErrorMessage() {
+        // given
+        DataAttributeV2 definition = jsonSchemaDefinition("{\"type\":\"object\",\"required\":[\"a\"]}");
+        ((JsonSchemaAttributeConstraint) definition.getConstraints().get(0))
+                .setErrorMessage("workers only on this profile");
+        var conformingValue = "{\"a\":1}";
+
+        // when
+        List<ValidationError> errors = AttributeDefinitionUtils
+                .validateConstraints(definition, List.of(new StringAttributeContentV2(conformingValue)));
+
+        // then
+        Assertions.assertEquals(List.of(), errors);
     }
 
     @Test
