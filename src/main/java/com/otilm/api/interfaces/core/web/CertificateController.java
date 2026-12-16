@@ -261,9 +261,9 @@ public interface CertificateController extends AuthProtectedController {
 
     @Operation(summary = "Delete multiple certificates", description = "Deletes the certificates listed in "
             + "\"uuids\". Deleting by filters is not supported: a request with filters and no UUIDs is refused, and "
-            + "filters sent beside UUIDs are ignored. The deletion runs in the background: a certificate that is "
-            + "trusted, or that a Signing Profile version, current or superseded, uses is skipped, and the requester "
-            + "gets a notification for each certificate skipped.")
+            + "filters sent beside UUIDs are ignored. Deletion runs in the background. It skips certificates that "
+            + "are bound to a user, are trusted, or are used by a current or superseded Signing Profile version. "
+            + "The requester gets a notification for each skipped certificate.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Bulk delete started"),
             @ApiResponse(responseCode = "501", description = "Certificate objects delete by filters not supported")})
