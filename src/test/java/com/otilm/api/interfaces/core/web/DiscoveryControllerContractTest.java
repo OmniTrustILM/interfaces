@@ -6,6 +6,7 @@ import com.otilm.api.model.core.scheduler.ScheduleDiscoveryDto;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
@@ -213,6 +214,18 @@ class DiscoveryControllerContractTest {
         Field request = ScheduleDiscoveryDto.class.getDeclaredField("request");
         assertNotNull(request.getAnnotation(Valid.class),
                 "ScheduleDiscoveryDto.request must carry @Valid, or the scheduled discovery's window is not validated");
+    }
+
+    @Test
+    void requiresNonBlankCron_whenSchedulingDiscovery() throws NoSuchFieldException {
+        // given — the cronExpression field of ScheduleDiscoveryDto
+
+        // when
+        Field cron = ScheduleDiscoveryDto.class.getDeclaredField("cronExpression");
+
+        // then
+        assertNotNull(cron.getAnnotation(NotBlank.class),
+                "ScheduleDiscoveryDto.cronExpression must carry @NotBlank, or a missing cron reaches the scheduler");
     }
 
     @Test
