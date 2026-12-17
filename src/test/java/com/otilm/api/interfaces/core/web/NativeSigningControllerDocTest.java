@@ -92,8 +92,7 @@ class NativeSigningControllerDocTest {
         String description = signDocumentMethod().getAnnotation(Operation.class).description();
         assertTrue(description.contains("at the Signing Profile's signature level"), description);
         assertTrue(description.contains("succeeds or fails as a whole"), description);
-        assertTrue(description.contains("A refusal the platform can attribute to one item goes into `itemIdentifier`"),
-                description);
+        assertTrue(description.contains("`itemIdentifier` holds that item's identifier"), description);
         assertNoJargon("signDocument", description);
     }
 
@@ -111,8 +110,7 @@ class NativeSigningControllerDocTest {
         String description = signRawMethod().getAnnotation(Operation.class).description();
         for (String promise : List
                 .of("in request order", "succeeds or fails as a whole", "writes no signing record",
-                        "A retry is a new signing",
-                        "A refusal the platform can attribute to one item goes into `itemIdentifier`", "synchronous",
+                        "A retry is a new signing", "`itemIdentifier` holds that item's identifier", "synchronous",
                         "no signature activation data")) {
             assertTrue(description.contains(promise), "signRaw does not state '" + promise + "': " + description);
         }
