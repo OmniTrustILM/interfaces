@@ -3,7 +3,9 @@ package com.otilm.api.interfaces.core.web;
 import com.otilm.api.model.client.signing.nativesigning.SignDocumentRequestDto;
 import com.otilm.api.model.client.signing.nativesigning.SignRawRequestDto;
 import com.otilm.api.model.common.ErrorMessageDto;
+import com.otilm.api.model.common.error.ProblemDto;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -12,6 +14,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
@@ -67,10 +70,11 @@ class NativeSigningControllerDocTest {
     }
 
     @Test
-    void unprocessableAnswersAnArrayOfMessages() throws NoSuchMethodException {
+    void unprocessableAnswersAProblemDocument() throws NoSuchMethodException {
         for (Method operation : List.of(signDocumentMethod(), signRawMethod())) {
-            assertEquals(String.class, unprocessable(operation).content()[0].array().schema().implementation(),
-                    operation.getName() + ": Core renders a refusal as an array of messages");
+            Content content = unprocessable(operation).content()[0];
+            assertEquals(MediaType.APPLICATION_PROBLEM_JSON_VALUE, content.mediaType(), operation.getName());
+            assertEquals(ProblemDto.class, content.schema().implementation(), operation.getName());
         }
     }
 
@@ -88,8 +92,7 @@ class NativeSigningControllerDocTest {
         String description = signDocumentMethod().getAnnotation(Operation.class).description();
         assertTrue(description.contains("at the Signing Profile's signature level"), description);
         assertTrue(description.contains("succeeds or fails as a whole"), description);
-        assertTrue(description.contains("A failure the platform can attribute to one item names it by its identifier"),
-                description);
+        assertTrue(description.contains("`itemIdentifier` holds that item's identifier"), description);
         assertNoJargon("signDocument", description);
     }
 
@@ -107,8 +110,7 @@ class NativeSigningControllerDocTest {
         String description = signRawMethod().getAnnotation(Operation.class).description();
         for (String promise : List
                 .of("in request order", "succeeds or fails as a whole", "writes no signing record",
-                        "A retry is a new signing",
-                        "A failure the platform can attribute to one item names it by its identifier", "synchronous",
+                        "A retry is a new signing", "`itemIdentifier` holds that item's identifier", "synchronous",
                         "no signature activation data")) {
             assertTrue(description.contains(promise), "signRaw does not state '" + promise + "': " + description);
         }

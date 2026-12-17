@@ -94,6 +94,15 @@ class ValidateSigningProfileDtoTest {
     }
 
     @Test
+    void anErrorCarriesWhereASigningRequestMaySupplyTheValue() throws Exception {
+        SigningProfileAttributeErrorDto error = new SigningProfileAttributeErrorDto("visibleSignature",
+                "No placement mode is set", "visible_signature_placement");
+
+        assertEquals("{\"attributeName\":\"visibleSignature\",\"reason\":\"No placement mode is set\","
+                + "\"fillableBy\":\"visible_signature_placement\"}", mapper.writeValueAsString(error));
+    }
+
+    @Test
     void theResponseReadsFromTheWire() throws Exception {
         ValidateSigningProfileResponseDto response = mapper.readValue("""
                 { "errors": [ { "attributeName": "font", "reason": "The font file cannot be parsed" } ],

@@ -1,8 +1,10 @@
 package com.otilm.api.model.common.error;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.net.URI;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -86,6 +88,13 @@ public class ProblemDetailExtended extends ProblemDetail {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer retryAfterSeconds;
 
+    @ArraySchema(schema = @Schema(implementation = ProblemCauseDto.class),
+            arraySchema = @Schema(
+                    description = "Problems behind the refusal, one cause per refused attribute or "
+                            + "failing field. The connector must list them on `ATTRIBUTES_REJECTED`.",
+                    requiredMode = Schema.RequiredMode.NOT_REQUIRED))
+    private List<ProblemCauseDto> causes;
+
     public static ProblemDetailExtended fromErrorCode(ErrorCode errorCode, String detail, URI instance,
             String correlationId) {
         ProblemDetailExtended problemDetail = new ProblemDetailExtended();
@@ -109,6 +118,23 @@ public class ProblemDetailExtended extends ProblemDetail {
         problemDetail.setRetryable(errorCode.isRetryable());
         if (errorCode.isRetryable()) {
             problemDetail.retryAfterSeconds = 30;
+        }
+        return problemDetail;
+    }
+
+    /**
+     * Builds the problem with its causes and leaves an empty list off it. A code that {@link ErrorCode#requiresCauses()
+     * requires causes} is refused when the caller gives none.
+     */
+    public static ProblemDetailExtended withCauses(ErrorCode errorCode, String detail, URI instance,
+            String correlationId, List<ProblemCauseDto> causes) {
+        boolean noCauses = causes == null || causes.isEmpty();
+        if (noCauses && errorCode.requiresCauses()) {
+            throw new IllegalArgumentException(errorCode + " requires at least one cause");
+        }
+        ProblemDetailExtended problemDetail = fromErrorCode(errorCode, detail, instance, correlationId);
+        if (!noCauses) {
+            problemDetail.causes = List.copyOf(causes);
         }
         return problemDetail;
     }

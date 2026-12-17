@@ -1,10 +1,12 @@
 package com.otilm.api.interfaces.core.web;
 
 import com.otilm.api.model.common.ErrorMessageDto;
+import com.otilm.api.model.common.error.ProblemDto;
 import com.otilm.api.model.common.signature.SignatureLevel;
 import com.otilm.api.model.common.validation.SignatureFamilyFormat;
 import com.otilm.api.model.connector.signatures.formatting.v2.SignatureFormattingAttributesDto;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.constraints.Pattern;
@@ -161,7 +163,7 @@ class SigningProfileControllerContractTest {
     /**
      * Discovery reuses the save-time aggregation, so the rejections a form can provoke — a name declared twice with two
      * definitions, an unadvertised family, a level the connector does not declare, and a level this platform version
-     * cannot execute — reach the caller as the 422 that profile save produces.
+     * cannot execute — reach the caller as a 422.
      */
     @Test
     void contentSigningDiscoveryDocumentsTheSaveTimeRejection() {
@@ -240,6 +242,34 @@ class SigningProfileControllerContractTest {
         assertEquals("Unprocessable Content", unprocessable.description());
         assertEquals(String.class, unprocessable.content()[0].array().schema().implementation(),
                 "Core renders a validation failure as an array of messages");
+    }
+
+    @Test
+    void createAndUpdateAnswerARefusalWithAProblemDocument() {
+        for (String operation : List.of("createSigningProfile", "updateSigningProfile")) {
+            // given
+            Method save = method(operation);
+
+            // when
+            Content content = documented(save, "422").content()[0];
+
+            // then
+            assertEquals(MediaType.APPLICATION_PROBLEM_JSON_VALUE, content.mediaType(), operation);
+            assertEquals(ProblemDto.class, content.schema().implementation(), operation);
+        }
+    }
+
+    @Test
+    void contentSigningDiscoveryAnswersARefusalWithAnArrayOfMessages() {
+        // given
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
+
+        // when
+        ApiResponse unprocessable = documented(contentSigning, "422");
+
+        // then
+        assertEquals(String.class, unprocessable.content()[0].array().schema().implementation(),
+                "discovery answers a refusal as an array of messages");
     }
 
     @Test
