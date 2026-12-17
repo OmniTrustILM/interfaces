@@ -14,6 +14,7 @@ import com.otilm.api.model.common.attribute.common.callback.AttributeCallbackMap
 import com.otilm.api.model.common.attribute.common.callback.AttributeValueTarget;
 import com.otilm.api.model.common.attribute.common.callback.RequestAttributeCallback;
 import com.otilm.api.model.common.attribute.common.constraint.AttributeConstraintType;
+import com.otilm.api.model.common.attribute.common.constraint.BaseAttributeConstraint;
 import com.otilm.api.model.common.attribute.common.constraint.DateTimeAttributeConstraint;
 import com.otilm.api.model.common.attribute.common.constraint.JsonSchemaAttributeConstraint;
 import com.otilm.api.model.common.attribute.common.constraint.RangeAttributeConstraint;
@@ -459,6 +460,109 @@ class AttributeDefinitionUtilsTest {
         attribute.setUuid(UUID.fromString(attributeId));
         attribute.setContent(List.of(attributeContent));
         validateAttributes(List.of(definition), List.of(attribute));
+    }
+
+    @Test
+    void regexViolationReportsTheDefinitionsErrorMessage() {
+        // given
+        DataAttributeV2 definition = constrainedDefinition(AttributeContentType.STRING,
+                new RegexpAttributeConstraint(null, "Unicode version must be six digits", "^[0-9]{6}$"));
+
+        // when
+        List<ValidationError> errors = AttributeDefinitionUtils
+                .validateConstraints(definition, List.of(new StringAttributeContentV2("abc")));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Unicode version must be six digits"),
+                        errors.stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
+    void regexViolationsReportTheDefinitionsErrorMessageOnce_whenTwoValuesBreakIt() {
+        // given
+        var definitionsMessage = "Unicode version must be six digits";
+        DataAttributeV2 definition = constrainedDefinition(AttributeContentType.STRING,
+                new RegexpAttributeConstraint(null, definitionsMessage, "^[0-9]{6}$"));
+
+        // when
+        List<ValidationError> errors = AttributeDefinitionUtils
+                .validateConstraints(definition,
+                        List.of(new StringAttributeContentV2("abc"), new StringAttributeContentV2("def")));
+
+        // then
+        Assertions
+                .assertEquals(List.of(definitionsMessage),
+                        errors.stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
+    void regexViolationWithoutErrorMessageNamesTheRegex() {
+        // given
+        RegexpAttributeConstraint constraint = new RegexpAttributeConstraint();
+        constraint.setData("^[0-9]{6}$");
+        DataAttributeV2 definition = constrainedDefinition(AttributeContentType.STRING, constraint);
+
+        // when
+        List<ValidationError> errors = AttributeDefinitionUtils
+                .validateConstraints(definition, List.of(new StringAttributeContentV2("abc")));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value abc of attribute Constrained doesn't match regex ^[0-9]{6}$"),
+                        errors.stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
+    void regexViolationWithABlankErrorMessageNamesTheRegex() {
+        // given — a constraint migrated from a v1 validation regex carries an empty error message
+        DataAttributeV2 definition = constrainedDefinition(AttributeContentType.STRING,
+                new RegexpAttributeConstraint("", "", "^[0-9]{6}$"));
+
+        // when
+        List<ValidationError> errors = AttributeDefinitionUtils
+                .validateConstraints(definition, List.of(new StringAttributeContentV2("abc")));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value abc of attribute Constrained doesn't match regex ^[0-9]{6}$"),
+                        errors.stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
+    void rangeViolationReportsTheDefinitionsErrorMessage() {
+        // given
+        RangeAttributeConstraintData range = new RangeAttributeConstraintData();
+        range.setFrom(1);
+        DataAttributeV2 definition = constrainedDefinition(AttributeContentType.INTEGER,
+                new RangeAttributeConstraint(null, "Page must be 1 or more", range));
+
+        // when
+        List<ValidationError> errors = AttributeDefinitionUtils
+                .validateConstraints(definition, List.of(new IntegerAttributeContentV2(0)));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Page must be 1 or more"),
+                        errors.stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
+    void dateTimeViolationReportsTheDefinitionsErrorMessage() {
+        // given
+        DateTimeAttributeConstraintData window = new DateTimeAttributeConstraintData();
+        window.setFrom(LocalDateTime.now().plusMinutes(5));
+        DataAttributeV2 definition = constrainedDefinition(AttributeContentType.DATETIME,
+                new DateTimeAttributeConstraint(null, "Start must be in the future", window));
+
+        // when
+        List<ValidationError> errors = AttributeDefinitionUtils
+                .validateConstraints(definition, List.of(new DateTimeAttributeContentV2(ZonedDateTime.now())));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Start must be in the future"),
+                        errors.stream().map(ValidationError::getErrorDescription).toList());
     }
 
     @Test
@@ -1304,19 +1408,57 @@ class AttributeDefinitionUtilsTest {
     }
 
     @Test
-    void testValidateAttributes_jsonSchemaFail_usesTheAuthorsErrorMessage() {
-        DataAttributeV2 definition = jsonSchemaDefinition("{\"type\":\"array\"}");
+    void testValidateAttributes_jsonSchemaFail_reportsOnlyTheAuthorsErrorMessage() {
+        // given — the value breaks two rules of the schema
+        DataAttributeV2 definition = jsonSchemaDefinition("{\"type\":\"object\",\"required\":[\"a\",\"b\"]}");
         ((JsonSchemaAttributeConstraint) definition.getConstraints().get(0))
                 .setErrorMessage("workers only on this profile");
-        RequestAttributeV2 attribute = stringAttribute(definition, "{\"a\":1}");
+        RequestAttributeV2 attribute = stringAttribute(definition, "{}");
 
+        // when
         ValidationException exception = Assertions
                 .assertThrows(ValidationException.class,
                         () -> validateAttributes(List.of(definition), List.of(attribute)));
 
+        // then
         Assertions
-                .assertTrue(
-                        exception.getErrors().get(0).getErrorDescription().contains("workers only on this profile"));
+                .assertEquals(List.of("workers only on this profile"),
+                        exception.getErrors().stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
+    void testValidateAttributes_jsonSchemaPass_withTheAuthorsErrorMessage() {
+        // given
+        DataAttributeV2 definition = jsonSchemaDefinition("{\"type\":\"object\",\"required\":[\"a\"]}");
+        ((JsonSchemaAttributeConstraint) definition.getConstraints().get(0))
+                .setErrorMessage("workers only on this profile");
+        var conformingValue = "{\"a\":1}";
+
+        // when
+        List<ValidationError> errors = AttributeDefinitionUtils
+                .validateConstraints(definition, List.of(new StringAttributeContentV2(conformingValue)));
+
+        // then
+        Assertions.assertEquals(List.of(), errors);
+    }
+
+    @Test
+    void testValidateAttributes_jsonSchemaRejectsNonJsonContent_withTheAuthorsErrorMessage() {
+        // given
+        DataAttributeV2 definition = jsonSchemaDefinition("{\"type\":\"object\"}");
+        var authorsMessage = "workers only on this profile";
+        ((JsonSchemaAttributeConstraint) definition.getConstraints().get(0)).setErrorMessage(authorsMessage);
+        RequestAttributeV2 attribute = stringAttribute(definition, "MAYBAf8CAQA=");
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+
+        // then
+        Assertions
+                .assertEquals(List.of(authorsMessage),
+                        exception.getErrors().stream().map(ValidationError::getErrorDescription).toList());
     }
 
     @Test
@@ -1649,5 +1791,19 @@ class AttributeDefinitionUtilsTest {
         attribute.setUuid(UUID.fromString(definition.getUuid()));
         attribute.setContent(List.of(new StringAttributeContentV2(value)));
         return attribute;
+    }
+
+    private static DataAttributeV2 constrainedDefinition(AttributeContentType contentType,
+            BaseAttributeConstraint<?> constraint) {
+        DataAttributeV2 definition = new DataAttributeV2();
+        definition.setName("constrained");
+        definition.setUuid("9379ca2c-aa51-42c8-8afd-2a2d16c99c57");
+        definition.setType(AttributeType.DATA);
+        definition.setContentType(contentType);
+        DataAttributeProperties properties = new DataAttributeProperties();
+        properties.setLabel("Constrained");
+        definition.setProperties(properties);
+        definition.setConstraints(List.of(constraint));
+        return definition;
     }
 }

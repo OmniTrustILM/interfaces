@@ -7,8 +7,8 @@ import jakarta.validation.ConstraintValidatorContext;
 import java.util.List;
 
 /**
- * Each violation names the item field it concerns: Core's 422 body lists only field errors. A missing mode, algorithm
- * or item, and an empty item, answer to their own constraints.
+ * Each violation names the item field it concerns, so Core's 422 names that field in its cause. A missing mode,
+ * algorithm or item, and an empty item, answer to their own constraints.
  */
 public class SignRawItemsValidator implements ConstraintValidator<ValidSignRawItems, SignRawRequestDto> {
 

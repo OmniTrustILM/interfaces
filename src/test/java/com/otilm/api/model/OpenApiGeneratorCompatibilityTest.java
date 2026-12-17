@@ -8,6 +8,7 @@ import com.otilm.api.model.client.cryptography.key.KeyExportRequestDto;
 import com.otilm.api.model.client.cryptography.key.KeyImportRequestDto;
 import com.otilm.api.model.client.inspection.InspectionRequestDto;
 import com.otilm.api.model.client.inspection.InspectionResponseDto;
+import com.otilm.api.model.common.error.ProblemDto;
 import com.otilm.api.model.connector.cryptography.v2.key.ExportKeyRequestV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ExportKeyResponseV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ExportableKeyTypeV2Dto;
@@ -53,9 +54,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Holds the key-transfer and content-signing declaration schemas to what an OpenAPI generator can consume without hand
- * edits: an untyped property, a dangling reference or a name two schemas claim becomes broken generated code rather
- * than a build failure here. Running the generators themselves needs the assembled document;
+ * Holds the schemas {@link #CONTRACT_ROOTS} reaches to what an OpenAPI generator can consume without hand edits: an
+ * untyped property, a dangling reference or a name two schemas claim becomes broken generated code rather than a build
+ * failure here. Running the generators themselves needs the assembled document;
  * {@code scripts/openapi-generator-check.sh} does that.
  *
  * <p>
@@ -73,7 +74,7 @@ class OpenApiGeneratorCompatibilityTest {
                     CertificateImportRequestDto.class, CertificateImportResponseDto.class,
                     CertificateKeystoreRequestDto.class, KeyItemDetailDto.class, TokenInstanceDetailDto.class,
                     TokenProfileDetailDto.class, SignatureFormattingDeclarationDto.class,
-                    ValidateSigningProfileRequestDto.class, ValidateSigningProfileResponseDto.class);
+                    ValidateSigningProfileRequestDto.class, ValidateSigningProfileResponseDto.class, ProblemDto.class);
 
     /** Schemas these contracts introduce. Anything else a root pulls in belongs to a contract of its own. */
     private static final Set<String> CONTRIBUTED_SCHEMAS = Set
@@ -85,7 +86,7 @@ class OpenApiGeneratorCompatibilityTest {
                     "InspectedEntryDto", "CertificateEntryKeyDestinationDto", "CertificateKeystoreRequestDto",
                     "KeyTransferAvailabilityDto", "KeyTransferCapabilityDto", "SignatureFormattingDeclaration",
                     "SignatureFamilyDeclaration", "SignatureLevelDeclaration", "ValidateSigningProfileRequest",
-                    "ValidateSigningProfileResponse", "SigningProfileAttributeError");
+                    "ValidateSigningProfileResponse", "SigningProfileAttributeError", "ProblemDto", "ProblemCauseDto");
 
     private static Map<String, Schema> resolveAll() {
         Map<String, Schema> all = new TreeMap<>();

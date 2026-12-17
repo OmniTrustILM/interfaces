@@ -15,17 +15,29 @@ public class AttributeException extends Exception implements PlatformException {
         super();
     }
 
-    public AttributeException(String message) {
-        super(message);
+    public AttributeException(String reason) {
+        super(reason);
     }
 
-    public AttributeException(String message, String uuid, String name, AttributeType type, String connectorUuid) {
-        super(String
-                .format("%s|Attribute[UUID=%s, Name=%s, Type=%s, ConnectorUUID=%s]", message, uuid, name,
-                        type.getLabel(), connectorUuid));
+    public AttributeException(String reason, String uuid, String name, AttributeType type, String connectorUuid) {
+        super(reason);
         this.uuid = uuid;
         this.name = name;
         this.type = type;
         this.connectorUuid = connectorUuid;
+    }
+
+    /** The refusal without the attribute's identity, fit to show beside the attribute it refuses. */
+    public String getReason() {
+        return super.getMessage();
+    }
+
+    /** The reason followed by the attribute's identity, when the exception names an attribute. */
+    @Override
+    public String getMessage() {
+        return type == null
+                ? getReason()
+                : "%s|Attribute[UUID=%s, Name=%s, Type=%s, ConnectorUUID=%s]"
+                        .formatted(getReason(), uuid, name, type.getLabel(), connectorUuid);
     }
 }

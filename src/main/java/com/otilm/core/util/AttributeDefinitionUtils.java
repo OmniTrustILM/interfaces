@@ -476,7 +476,14 @@ public class AttributeDefinitionUtils {
                 case JSON_SCHEMA -> validateJsonSchemaConstraint(contents, constraint, contentType, errors, label);
             }
         }
-        return errors;
+        return withoutRepeatedDescriptions(errors);
+    }
+
+    /** A definition's own error message is the same for every refused value, so each description is reported once. */
+    private static List<ValidationError> withoutRepeatedDescriptions(List<ValidationError> errors) {
+        Map<String, ValidationError> byDescription = new LinkedHashMap<>();
+        errors.forEach(error -> byDescription.putIfAbsent(error.getErrorDescription(), error));
+        return new ArrayList<>(byDescription.values());
     }
 
     private static void validateJsonSchemaConstraint(List<? extends AttributeContent> contents,
@@ -521,9 +528,9 @@ public class AttributeDefinitionUtils {
                         .readTree((String) value.getData());
             } catch (Exception e) {
                 errors
-                        .add(ValidationError
-                                .create("Value of attribute {} violates the attribute's JSON Schema constraint: content is not well-formed JSON",
-                                        label));
+                        .add(violation(constraint,
+                                "Value of attribute {} violates the attribute's JSON Schema constraint: content is not well-formed JSON",
+                                label));
                 continue;
             }
             Set<ValidationMessage> violations;
@@ -537,15 +544,7 @@ public class AttributeDefinitionUtils {
                                         label));
                 return;
             }
-            for (ValidationMessage violation : violations) {
-                String reason = constraint.getErrorMessage() != null
-                        ? constraint.getErrorMessage()
-                        : violation.getMessage();
-                errors
-                        .add(ValidationError
-                                .create("Value of attribute {} violates the attribute's JSON Schema constraint: {} (at {})",
-                                        label, reason, violation.getInstanceLocation()));
-            }
+            errors.addAll(jsonSchemaRefusals(constraint, label, violations));
         }
     }
 
@@ -665,9 +664,9 @@ public class AttributeDefinitionUtils {
             String label) {
         RangeAttributeConstraintData constraintData = (RangeAttributeConstraintData) constraint.getData();
         if (contentType.equals(AttributeContentType.INTEGER)) {
-            validateIntegerRangeConstraint(contents, errors, label, constraintData);
+            validateIntegerRangeConstraint(contents, constraint, errors, label, constraintData);
         } else if (contentType.equals(AttributeContentType.FLOAT)) {
-            validateFloatRangeConstraint(contents, errors, label, constraintData);
+            validateFloatRangeConstraint(contents, constraint, errors, label, constraintData);
         } else {
             errors
                     .add(ValidationError
@@ -676,40 +675,38 @@ public class AttributeDefinitionUtils {
     }
 
     private static void validateFloatRangeConstraint(List<? extends AttributeContent> contents,
-            List<ValidationError> errors, String label, RangeAttributeConstraintData constraintData) {
+            BaseAttributeConstraint<?> constraint, List<ValidationError> errors, String label,
+            RangeAttributeConstraintData constraintData) {
         for (AttributeContent value : contents) {
             if (constraintData.getFrom() != null && (Float) value.getData() < constraintData.getFrom()) {
                 errors
-                        .add(ValidationError
-                                .create("Value {} of attribute {} should be higher than {}", value.getData(), label,
-                                        constraintData.getFrom()));
+                        .add(violation(constraint, "Value {} of attribute {} should be higher than {}", value.getData(),
+                                label, constraintData.getFrom()));
             }
 
             if (constraintData.getTo() != null && (Float) value.getData() > constraintData.getTo()) {
                 errors
-                        .add(ValidationError
-                                .create("Value {} of attribute {} should be lower than {}", value.getData(), label,
-                                        constraintData.getTo()));
+                        .add(violation(constraint, "Value {} of attribute {} should be lower than {}", value.getData(),
+                                label, constraintData.getTo()));
             }
 
         }
     }
 
     private static void validateIntegerRangeConstraint(List<? extends AttributeContent> contents,
-            List<ValidationError> errors, String label, RangeAttributeConstraintData constraintData) {
+            BaseAttributeConstraint<?> constraint, List<ValidationError> errors, String label,
+            RangeAttributeConstraintData constraintData) {
         for (AttributeContent value : contents) {
             if (constraintData.getFrom() != null && (Integer) value.getData() < constraintData.getFrom()) {
                 errors
-                        .add(ValidationError
-                                .create("Value {} of attribute {} should be higher than {}", value.getData(), label,
-                                        constraintData.getFrom()));
+                        .add(violation(constraint, "Value {} of attribute {} should be higher than {}", value.getData(),
+                                label, constraintData.getFrom()));
             }
 
             if (constraintData.getTo() != null && (Integer) value.getData() > constraintData.getTo()) {
                 errors
-                        .add(ValidationError
-                                .create("Value {} of attribute {} should be lower than {}", value.getData(), label,
-                                        constraintData.getTo()));
+                        .add(violation(constraint, "Value {} of attribute {} should be lower than {}", value.getData(),
+                                label, constraintData.getTo()));
             }
         }
     }
@@ -729,17 +726,15 @@ public class AttributeDefinitionUtils {
                 if (constraintData.getFrom() != null
                         && data.isBefore(constraintData.getFrom().atZone(ZoneId.systemDefault()))) {
                     errors
-                            .add(ValidationError
-                                    .create("Value {} of attribute {} should be after {}", data, label,
-                                            constraintData.getFrom()));
+                            .add(violation(constraint, "Value {} of attribute {} should be after {}", data, label,
+                                    constraintData.getFrom()));
                 }
 
                 if (constraintData.getTo() != null
                         && data.isAfter(constraintData.getTo().atZone(ZoneId.systemDefault()))) {
                     errors
-                            .add(ValidationError
-                                    .create("Value {} of attribute {} should be before {}", data, label,
-                                            constraintData.getTo()));
+                            .add(violation(constraint, "Value {} of attribute {} should be before {}", data, label,
+                                    constraintData.getTo()));
                 }
 
             }
@@ -749,6 +744,35 @@ public class AttributeDefinitionUtils {
                             .create("Could not validate value of field {} due to error {}", label,
                                     ExceptionUtils.getRootCauseMessage(e)));
         }
+    }
+
+    /** The definition's own error message once, when it sets one, else one platform message per broken rule. */
+    private static List<ValidationError> jsonSchemaRefusals(BaseAttributeConstraint<?> constraint, String label,
+            Set<ValidationMessage> violations) {
+        if (!violations.isEmpty() && setsErrorMessage(constraint)) {
+            return List.of(ValidationError.create(constraint.getErrorMessage()));
+        }
+        return violations
+                .stream()
+                .map(violation -> ValidationError
+                        .create("Value of attribute {} violates the attribute's JSON Schema constraint: {} (at {})",
+                                label, violation.getMessage(), violation.getInstanceLocation()))
+                .toList();
+    }
+
+    /** The definition's own error message, when it sets one, describes a refused value better than the platform can. */
+    private static ValidationError violation(BaseAttributeConstraint<?> constraint, String template,
+            Object... objects) {
+        return setsErrorMessage(constraint)
+                ? ValidationError.create(constraint.getErrorMessage())
+                : ValidationError.create(template, objects);
+    }
+
+    /**
+     * A blank message counts as unset, because a constraint migrated from a v1 validation regex carries an empty one.
+     */
+    private static boolean setsErrorMessage(BaseAttributeConstraint<?> constraint) {
+        return StringUtils.isNotBlank(constraint.getErrorMessage());
     }
 
     private static void validateRegexpConstraint(List<? extends AttributeContent> contents,
@@ -766,9 +790,8 @@ public class AttributeDefinitionUtils {
                 Matcher matcher = pattern.matcher(value.getData());
                 if (!matcher.matches()) {
                     errors
-                            .add(ValidationError
-                                    .create("Value {} of attribute {} doesn't match regex {}", value.getData(), label,
-                                            constraint.getData()));
+                            .add(violation(constraint, "Value {} of attribute {} doesn't match regex {}",
+                                    value.getData(), label, constraint.getData()));
                 }
             }
 
