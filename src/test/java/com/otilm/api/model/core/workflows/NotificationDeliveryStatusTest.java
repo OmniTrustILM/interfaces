@@ -12,19 +12,29 @@ class NotificationDeliveryStatusTest {
 
     @ParameterizedTest
     @CsvSource({"PENDING,pending", "DELIVERED,delivered", "FAILED,failed", "SUPPRESSED,suppressed"})
-    void writesTheStatusOfANotificationAsItsCode(NotificationDeliveryStatus status, String code) {
+    void writesCode_whenNotificationWithStatusIsSerialized(NotificationDeliveryStatus status, String code) {
+        // given
         TriggerHistoryNotificationDto notification = new TriggerHistoryNotificationDto();
         notification.setStatus(status);
 
-        assertEquals(code, mapper.valueToTree(notification).get("status").asText());
+        // when
+        String written = mapper.valueToTree(notification).get("status").asText();
+
+        // then
+        assertEquals(code, written);
     }
 
     @ParameterizedTest
     @CsvSource({"pending,PENDING", "delivered,DELIVERED", "failed,FAILED", "suppressed,SUPPRESSED"})
-    void readsTheStatusOfANotificationFromItsCode(String code, NotificationDeliveryStatus status) throws Exception {
-        TriggerHistoryNotificationDto notification = mapper
-                .readValue("{\"status\":\"" + code + "\"}", TriggerHistoryNotificationDto.class);
+    void readsStatus_whenNotificationWithCodeIsDeserialized(String code, NotificationDeliveryStatus status)
+            throws Exception {
+        // given
+        String json = "{\"status\":\"" + code + "\"}";
 
+        // when
+        TriggerHistoryNotificationDto notification = mapper.readValue(json, TriggerHistoryNotificationDto.class);
+
+        // then
         assertEquals(status, notification.getStatus());
     }
 }
