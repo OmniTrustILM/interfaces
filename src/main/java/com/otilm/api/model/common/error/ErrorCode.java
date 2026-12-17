@@ -2,6 +2,8 @@ package com.otilm.api.model.common.error;
 
 import com.otilm.api.model.client.connector.v2.ConnectorInterface;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.EnumSet;
+import java.util.Set;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
@@ -123,6 +125,8 @@ public enum ErrorCode {
     private final HttpStatus status;
     private final boolean retryable;
 
+    private static final Set<ErrorCode> CAUSES_REQUIRED = EnumSet.of(ATTRIBUTES_REJECTED);
+
     ErrorCode(ProblemTypeCategory category, ConnectorInterface interfaceCode, String title, HttpStatus status,
             boolean retryable) {
         this.category = category;
@@ -130,6 +134,11 @@ public enum ErrorCode {
         this.title = title;
         this.status = status;
         this.retryable = retryable;
+    }
+
+    /** A problem with this code must list at least one cause, so the caller learns what was refused. */
+    public boolean requiresCauses() {
+        return CAUSES_REQUIRED.contains(this);
     }
 
 }

@@ -102,6 +102,17 @@ class ContentSigningControllerContractTest {
                         + "declare");
     }
 
+    /** The ATTRIBUTES_REJECTED entry is where a connector author learns to list every refused attribute. */
+    @Test
+    void everyAttributeRefusalListsItsAttributesAsCauses() {
+        for (String operation : List.of("computeDtbs", "computeSignatureTimestampImprint", "embedSignatureTimestamp")) {
+            assertTrue(
+                    unprocessableEntry(operation, "ATTRIBUTES_REJECTED")
+                            .contains("the connector must list each refused attribute in `causes`"),
+                    operation + ": the ATTRIBUTES_REJECTED entry does not oblige the connector to list `causes`");
+        }
+    }
+
     /** A stamp the connector cannot draw names no single attribute to fix. */
     @Test
     void computeDtbsRefusesAVisibleSignatureItCannotDrawAsUnsupported() {

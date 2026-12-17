@@ -1,7 +1,10 @@
 package com.otilm.api.model.common.error;
 
 import com.otilm.api.model.client.connector.v2.ConnectorInterface;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -143,6 +146,15 @@ class ErrorCodeTest {
         assertNull(ErrorCode.ATTRIBUTES_REJECTED.getInterfaceCode());
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.ATTRIBUTES_REJECTED.getStatus());
         assertFalse(ErrorCode.ATTRIBUTES_REJECTED.isRetryable());
+    }
+
+    @Test
+    void onlyAttributesRejectedRequiresCauses() {
+        assertEquals(EnumSet.of(ErrorCode.ATTRIBUTES_REJECTED),
+                Arrays
+                        .stream(ErrorCode.values())
+                        .filter(ErrorCode::requiresCauses)
+                        .collect(Collectors.toCollection(() -> EnumSet.noneOf(ErrorCode.class))));
     }
 
     @Test
