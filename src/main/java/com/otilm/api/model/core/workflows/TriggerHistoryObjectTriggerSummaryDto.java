@@ -32,15 +32,15 @@ public class TriggerHistoryObjectTriggerSummaryDto {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED, deprecated = true)
     private Boolean notificationsSent;
 
-    @Schema(description = "Number of notifications of the trigger that were delivered. Present whenever notifications lists an outcome, and missing when it is empty: the trigger sent no notifications, or it ran before outcomes were recorded.",
+    @Schema(description = "Number of notifications of the trigger that were delivered. Present whenever notifications lists an outcome, and missing when it is empty: the trigger sent no notifications, or it ran before outcomes were recorded. Filled in event history only: the trigger history summary of an association object carries no notification outcomes.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer notificationsDelivered;
 
-    @Schema(description = "Number of notifications the trigger attempted or is still to attempt: pending ones are counted, suppressed ones are not. It is 0 when every notification was suppressed. Present whenever notifications lists an outcome, and missing when it is empty: the trigger sent no notifications, or it ran before outcomes were recorded.",
+    @Schema(description = "Number of notifications the trigger attempted or is still to attempt: pending ones are counted, suppressed ones are not. It is 0 when every notification was suppressed. Present whenever notifications lists an outcome, and missing when it is empty: the trigger sent no notifications, or it ran before outcomes were recorded. Filled in event history only: the trigger history summary of an association object carries no notification outcomes.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer notificationsTotal;
 
-    @Schema(description = "Outcome of each notification of the trigger, one per notification profile of each execution. A notification profile used by several executions appears once for each of them.",
+    @Schema(description = "Outcome of each notification of the trigger, one per notification profile of each execution. A notification profile used by several executions appears once for each of them. Filled in event history only: the trigger history summary of an association object leaves it empty.",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private List<TriggerHistoryNotificationDto> notifications = new ArrayList<>();
 
