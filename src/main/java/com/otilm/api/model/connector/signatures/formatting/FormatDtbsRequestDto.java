@@ -35,6 +35,7 @@ public abstract class FormatDtbsRequestDto implements FormatDtbsInterface {
     private byte[] data;
 
     @NotNull
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     @Schema(description = "Formatting-specific parameters (e.g. message imprint hash and algorithm, nonce, policy OID for TSA)",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private List<RequestAttribute> formatAttributes;
