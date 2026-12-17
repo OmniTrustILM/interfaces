@@ -1,0 +1,61 @@
+package com.otilm.api.model.core.workflows;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.otilm.api.exception.ValidationError;
+import com.otilm.api.exception.ValidationException;
+import com.otilm.api.model.common.enums.IPlatformEnum;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.Arrays;
+
+@Schema(enumAsRef = true)
+public enum NotificationDeliveryStatus implements IPlatformEnum {
+
+    PENDING("pending", "Pending", "The notification has not been processed yet"),
+    DELIVERED("delivered", "Delivered", "The notification was sent to at least one of its channels"),
+    FAILED("failed", "Failed", "The notification was not sent"),
+    SUPPRESSED("suppressed", "Suppressed",
+            "The notification was withheld by the frequency or repetition settings of its notification profile");
+
+    private static final NotificationDeliveryStatus[] VALUES;
+
+    static {
+        VALUES = values();
+    }
+
+    private final String code;
+    private final String label;
+    private final String description;
+
+    NotificationDeliveryStatus(String code, String label, String description) {
+        this.code = code;
+        this.label = label;
+        this.description = description;
+    }
+
+    @Override
+    @JsonValue
+    public String getCode() {
+        return this.code;
+    }
+
+    @Override
+    public String getLabel() {
+        return this.label;
+    }
+
+    @Override
+    public String getDescription() {
+        return this.description;
+    }
+
+    @JsonCreator
+    public static NotificationDeliveryStatus findByCode(String code) {
+        return Arrays
+                .stream(VALUES)
+                .filter(k -> k.code.equals(code))
+                .findFirst()
+                .orElseThrow(() -> new ValidationException(
+                        ValidationError.create("Unknown notification delivery status code {}", code)));
+    }
+}
