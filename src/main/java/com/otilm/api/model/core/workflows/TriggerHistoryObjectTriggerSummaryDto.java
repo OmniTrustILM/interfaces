@@ -32,11 +32,11 @@ public class TriggerHistoryObjectTriggerSummaryDto {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED, deprecated = true)
     private Boolean notificationsSent;
 
-    @Schema(description = "Number of notifications of the trigger that were delivered. Missing when no notification outcome is recorded for the trigger: it sent no notifications, or it ran before outcomes were recorded.",
+    @Schema(description = "Number of notifications of the trigger that were delivered. Present whenever notifications lists an outcome, and missing when it is empty: the trigger sent no notifications, or it ran before outcomes were recorded.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer notificationsDelivered;
 
-    @Schema(description = "Number of notifications the trigger attempted or is still to attempt, not counting suppressed ones. It is 0 when every notification was suppressed. Missing when no notification outcome is recorded for the trigger: it sent no notifications, or it ran before outcomes were recorded.",
+    @Schema(description = "Number of notifications the trigger attempted or is still to attempt: pending ones are counted, suppressed ones are not. It is 0 when every notification was suppressed. Present whenever notifications lists an outcome, and missing when it is empty: the trigger sent no notifications, or it ran before outcomes were recorded.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer notificationsTotal;
 

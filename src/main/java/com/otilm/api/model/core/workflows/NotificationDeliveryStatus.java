@@ -13,8 +13,10 @@ public enum NotificationDeliveryStatus implements IPlatformEnum {
 
     PENDING("pending", "Pending",
             "No outcome is recorded for the notification yet; it may still be waiting or its outcome could not be recorded"),
-    DELIVERED("delivered", "Delivered", "The notification was sent to at least one of its channels"),
-    FAILED("failed", "Failed", "The notification was not sent"),
+    DELIVERED("delivered", "Delivered",
+            "The notification provider accepted the notification, or at least one recipient was notified internally; it does not confirm that an external recipient received it"),
+    FAILED("failed", "Failed",
+            "No channel confirmed the notification; a notification provider that did not answer may still have sent it"),
     SUPPRESSED("suppressed", "Suppressed",
             "The notification was withheld: by the frequency or repetition settings of its notification profile, or because the event is notified only once");
 

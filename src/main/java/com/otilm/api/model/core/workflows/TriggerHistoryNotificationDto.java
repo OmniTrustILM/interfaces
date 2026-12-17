@@ -16,6 +16,7 @@ public class TriggerHistoryNotificationDto {
     @Schema(description = "Outcome of sending the notification.", requiredMode = Schema.RequiredMode.REQUIRED)
     private NotificationDeliveryStatus status;
 
-    @Schema(description = "Reason the notification was not sent, or what went wrong while it was being sent.")
+    @Schema(description = "Reason the notification was not sent, or what went wrong while it was being sent. Missing when nothing went wrong, and for a suppressed notification.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String message;
 }
