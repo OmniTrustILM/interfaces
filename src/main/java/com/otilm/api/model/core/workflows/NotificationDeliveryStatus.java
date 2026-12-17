@@ -11,11 +11,12 @@ import java.util.Arrays;
 @Schema(enumAsRef = true)
 public enum NotificationDeliveryStatus implements IPlatformEnum {
 
-    PENDING("pending", "Pending", "The notification has not been processed yet"),
+    PENDING("pending", "Pending",
+            "No outcome is recorded for the notification yet; it may still be waiting or its outcome could not be recorded"),
     DELIVERED("delivered", "Delivered", "The notification was sent to at least one of its channels"),
     FAILED("failed", "Failed", "The notification was not sent"),
     SUPPRESSED("suppressed", "Suppressed",
-            "The notification was withheld by the frequency or repetition settings of its notification profile");
+            "The notification was withheld: by the frequency or repetition settings of its notification profile, or because the event is notified only once");
 
     private static final NotificationDeliveryStatus[] VALUES;
 

@@ -28,19 +28,19 @@ public class TriggerHistoryObjectTriggerSummaryDto {
      * from a failed one
      */
     @Deprecated(since = "2.21.0")
-    @Schema(description = "If trigger was sending notifications, confirmation whether all of them have been sent successfully or not.",
+    @Schema(description = "Whether the conditions of the trigger matched and none of its notification executions recorded a failure. It does not confirm delivery: it can be true while notifications are still pending. Deprecated: use notificationsDelivered and notificationsTotal, which tell a partial delivery from a failed one.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED, deprecated = true)
     private Boolean notificationsSent;
 
-    @Schema(description = "Number of notifications of the trigger that were delivered. Missing when the trigger sent no notifications or their outcomes were not recorded.",
+    @Schema(description = "Number of notifications of the trigger that were delivered. Missing when no notification outcome is recorded for the trigger: it sent no notifications, or it ran before outcomes were recorded.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer notificationsDelivered;
 
-    @Schema(description = "Number of notifications the trigger attempted or is still to attempt, not counting suppressed ones. Missing when the trigger sent no notifications or their outcomes were not recorded.",
+    @Schema(description = "Number of notifications the trigger attempted or is still to attempt, not counting suppressed ones. It is 0 when every notification was suppressed. Missing when no notification outcome is recorded for the trigger: it sent no notifications, or it ran before outcomes were recorded.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer notificationsTotal;
 
-    @Schema(description = "Outcome of each notification of the trigger, one per notification profile.",
+    @Schema(description = "Outcome of each notification of the trigger, one per notification profile of each execution. A notification profile used by several executions appears once for each of them.",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private List<TriggerHistoryNotificationDto> notifications = new ArrayList<>();
 
