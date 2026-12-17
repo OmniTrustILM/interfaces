@@ -24,45 +24,45 @@ import org.springframework.web.bind.annotation.RequestMapping;
                 + "Connector metrics API is exposing standard Prometheus/OpenMetrics metrics that can be scraped by observability solutions and collectors.")
 public interface MetricsController extends AuthProtectedConnectorController {
 
-    Map<String, Object> METRICS_CONFIG = Map
+    Map<String, Object> METRICS_CONFIG = OrderedMaps
             .of("version", 1, "histograms",
-                    Map
+                    OrderedMaps
                             .of("http_server_latency_buckets_seconds",
                                     List.of(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
                                     "http_client_latency_buckets_seconds",
                                     List.of(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0)),
                     "required",
                     List
-                            .of(Map
+                            .of(OrderedMaps
                                     .of("name", "app_build_info", "type", "gauge", "unit", "1", "labels",
                                             List.of("version", "commit", "runtime")),
-                                    Map
+                                    OrderedMaps
                                             .of("name", "process_start_time_seconds", "type", "gauge", "unit",
                                                     "seconds", "labels", List.of()),
-                                    Map
+                                    OrderedMaps
                                             .of("name", "process_cpu_seconds_total", "type", "counter", "unit",
                                                     "seconds", "labels", List.of()),
-                                    Map
+                                    OrderedMaps
                                             .of("name", "process_resident_memory_bytes", "type", "gauge", "unit",
                                                     "bytes", "labels", List.of()),
-                                    Map
+                                    OrderedMaps
                                             .of("name", "http_requests_total", "type", "counter", "unit", "requests",
                                                     "labels", List.of("method", "route", "status")),
-                                    Map
+                                    OrderedMaps
                                             .of("name", "http_request_duration_seconds", "type", "histogram", "unit",
                                                     "seconds", "labels", List.of("method", "route"), "buckets_ref",
                                                     "http_server_latency_buckets_seconds"),
-                                    Map
+                                    OrderedMaps
                                             .of("name", "http_server_in_flight_requests", "type", "gauge", "unit",
                                                     "requests", "labels", List.of("route")),
-                                    Map
+                                    OrderedMaps
                                             .of("name", "http_client_requests_total", "type", "counter", "unit",
                                                     "requests", "labels", List.of("method", "target", "status")),
-                                    Map
+                                    OrderedMaps
                                             .of("name", "http_client_request_duration_seconds", "type", "histogram",
                                                     "unit", "seconds", "labels", List.of("method", "target"),
                                                     "buckets_ref", "http_client_latency_buckets_seconds"),
-                                    Map
+                                    OrderedMaps
                                             .of("name", "connector_events_total", "type", "counter", "unit", "events",
                                                     "labels", List.of("event", "outcome"))));
 
