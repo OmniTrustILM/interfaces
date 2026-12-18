@@ -677,38 +677,49 @@ public class AttributeDefinitionUtils {
     private static void validateFloatRangeConstraint(List<? extends AttributeContent> contents,
             BaseAttributeConstraint<?> constraint, List<ValidationError> errors, String label,
             RangeAttributeConstraintData constraintData) {
+        if (hasNoBounds(constraintData)) {
+            return;
+        }
+        Integer from = constraintData.getFrom();
+        Integer to = constraintData.getTo();
         for (AttributeContent value : contents) {
-            if (constraintData.getFrom() != null && (Float) value.getData() < constraintData.getFrom()) {
-                errors
-                        .add(violation(constraint, "Value {} of attribute {} should be higher than {}", value.getData(),
-                                label, constraintData.getFrom()));
+            Float number = value.getData();
+            if ((from != null && number < from) || (to != null && number > to)) {
+                errors.add(rangeViolation(constraint, number, label, from, to));
             }
-
-            if (constraintData.getTo() != null && (Float) value.getData() > constraintData.getTo()) {
-                errors
-                        .add(violation(constraint, "Value {} of attribute {} should be lower than {}", value.getData(),
-                                label, constraintData.getTo()));
-            }
-
         }
     }
 
     private static void validateIntegerRangeConstraint(List<? extends AttributeContent> contents,
             BaseAttributeConstraint<?> constraint, List<ValidationError> errors, String label,
             RangeAttributeConstraintData constraintData) {
+        if (hasNoBounds(constraintData)) {
+            return;
+        }
+        Integer from = constraintData.getFrom();
+        Integer to = constraintData.getTo();
         for (AttributeContent value : contents) {
-            if (constraintData.getFrom() != null && (Integer) value.getData() < constraintData.getFrom()) {
-                errors
-                        .add(violation(constraint, "Value {} of attribute {} should be higher than {}", value.getData(),
-                                label, constraintData.getFrom()));
-            }
-
-            if (constraintData.getTo() != null && (Integer) value.getData() > constraintData.getTo()) {
-                errors
-                        .add(violation(constraint, "Value {} of attribute {} should be lower than {}", value.getData(),
-                                label, constraintData.getTo()));
+            Integer number = value.getData();
+            if ((from != null && number < from) || (to != null && number > to)) {
+                errors.add(rangeViolation(constraint, number, label, from, to));
             }
         }
+    }
+
+    /** A range that states no bound restricts nothing, so the content is left unread and is never cast. */
+    private static boolean hasNoBounds(RangeAttributeConstraintData constraintData) {
+        return constraintData == null || (constraintData.getFrom() == null && constraintData.getTo() == null);
+    }
+
+    /** Words a refused value for the range's inclusive bounds, unless the definition sets its own error message. */
+    private static ValidationError rangeViolation(BaseAttributeConstraint<?> constraint, Number value, String label,
+            Integer from, Integer to) {
+        if (from != null && to != null) {
+            return violation(constraint, "Value {} of attribute {} must be between {} and {}", value, label, from, to);
+        }
+        return from != null
+                ? violation(constraint, "Value {} of attribute {} must be at least {}", value, label, from)
+                : violation(constraint, "Value {} of attribute {} must be at most {}", value, label, to);
     }
 
     private static void validateDateTimeConstraint(List<? extends AttributeContent> contents,
