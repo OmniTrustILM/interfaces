@@ -55,8 +55,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import static com.otilm.core.util.AttributeDefinitionUtils.containsAttributeDefinition;
 import static com.otilm.core.util.AttributeDefinitionUtils.containsRequestAttributes;
@@ -730,6 +735,147 @@ class AttributeDefinitionUtilsTest {
         validateAttributes(List.of(definition), List.of(attribute)));
 
         Assertions.assertEquals(1, exception.getErrors().size());
+    }
+
+    private static List<String> rangeErrors(AttributeContentType contentType, Integer from, Integer to,
+            String errorMessage, BaseAttributeContentV2<?> content) {
+        RangeAttributeConstraintData data = new RangeAttributeConstraintData();
+        data.setFrom(from);
+        data.setTo(to);
+        return rangeErrors(contentType, data, errorMessage, List.of(content));
+    }
+
+    private static List<String> rangeErrors(AttributeContentType contentType, RangeAttributeConstraintData data,
+            String errorMessage, List<BaseAttributeContentV2<?>> contents) {
+        RangeAttributeConstraint constraint = new RangeAttributeConstraint();
+        constraint.setData(data);
+        constraint.setErrorMessage(errorMessage);
+
+        DataAttributeProperties properties = new DataAttributeProperties();
+        properties.setLabel("Parallel executions");
+        DataAttributeV2 definition = new DataAttributeV2();
+        definition.setName("parallelExecutions");
+        definition.setType(AttributeType.DATA);
+        definition.setContentType(contentType);
+        definition.setProperties(properties);
+        definition.setConstraints(List.of(constraint));
+
+        return AttributeDefinitionUtils
+                .validateConstraints(definition, contents)
+                .stream()
+                .map(ValidationError::getErrorDescription)
+                .toList();
+    }
+
+    @ParameterizedTest
+    @MethodSource("valuesOnABound")
+    void acceptsValue_whenItEqualsABound(AttributeContentType contentType, BaseAttributeContentV2<?> valueOnABound) {
+        // given — a range from 1 to 100
+
+        // when
+        List<String> errors = rangeErrors(contentType, 1, 100, null, valueOnABound);
+
+        // then
+        Assertions.assertEquals(List.of(), errors);
+    }
+
+    private static Stream<Arguments> valuesOnABound() {
+        return Stream
+                .of(Arguments.of(AttributeContentType.INTEGER, new IntegerAttributeContentV2(1)),
+                        Arguments.of(AttributeContentType.INTEGER, new IntegerAttributeContentV2(100)),
+                        Arguments.of(AttributeContentType.FLOAT, new FloatAttributeContentV2(1f)),
+                        Arguments.of(AttributeContentType.FLOAT, new FloatAttributeContentV2(100f)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("valuesOutsideTheRange")
+    void statesBothBounds_whenValueIsOutsideTheRange(AttributeContentType contentType,
+            BaseAttributeContentV2<?> valueOutsideTheRange, String expectedMessage) {
+        // given — a range from 1 to 100
+
+        // when
+        List<String> errors = rangeErrors(contentType, 1, 100, null, valueOutsideTheRange);
+
+        // then
+        Assertions.assertEquals(List.of(expectedMessage), errors);
+    }
+
+    private static Stream<Arguments> valuesOutsideTheRange() {
+        return Stream
+                .of(Arguments
+                        .of(AttributeContentType.INTEGER, new IntegerAttributeContentV2(101),
+                                "Value 101 of attribute Parallel executions must be between 1 and 100"),
+                        Arguments
+                                .of(AttributeContentType.INTEGER, new IntegerAttributeContentV2(0),
+                                        "Value 0 of attribute Parallel executions must be between 1 and 100"),
+                        Arguments
+                                .of(AttributeContentType.FLOAT, new FloatAttributeContentV2(100.5f),
+                                        "Value 100.5 of attribute Parallel executions must be between 1 and 100"));
+    }
+
+    @Test
+    void statesLowerBound_whenRangeHasNoUpperBound() {
+        // given
+        IntegerAttributeContentV2 belowTheLowerBound = new IntegerAttributeContentV2(0);
+
+        // when
+        List<String> errors = rangeErrors(AttributeContentType.INTEGER, 1, null, null, belowTheLowerBound);
+
+        // then
+        Assertions.assertEquals(List.of("Value 0 of attribute Parallel executions must be at least 1"), errors);
+    }
+
+    @Test
+    void statesUpperBound_whenRangeHasNoLowerBound() {
+        // given
+        IntegerAttributeContentV2 aboveTheUpperBound = new IntegerAttributeContentV2(101);
+
+        // when
+        List<String> errors = rangeErrors(AttributeContentType.INTEGER, null, 100, null, aboveTheUpperBound);
+
+        // then
+        Assertions.assertEquals(List.of("Value 101 of attribute Parallel executions must be at most 100"), errors);
+    }
+
+    @Test
+    void statesBothBounds_whenErrorMessageIsBlank() {
+        // given
+        String blankErrorMessage = " ";
+
+        // when
+        List<String> errors = rangeErrors(AttributeContentType.INTEGER, 1, 100, blankErrorMessage,
+                new IntegerAttributeContentV2(101));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value 101 of attribute Parallel executions must be between 1 and 100"), errors);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AttributeContentType.class, names = {"INTEGER", "FLOAT"})
+    void refusesNothing_whenRangeHasNoBounds(AttributeContentType contentType) {
+        // given
+        RangeAttributeConstraintData noBounds = new RangeAttributeConstraintData();
+        List<BaseAttributeContentV2<?>> contentOfAnotherNumberType = List
+                .of(new BaseAttributeContentV2<Double>(null, 1.5d));
+
+        // when
+        List<String> errors = rangeErrors(contentType, noBounds, null, contentOfAnotherNumberType);
+
+        // then
+        Assertions.assertEquals(List.of(), errors);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AttributeContentType.class, names = {"INTEGER", "FLOAT"})
+    void refusesNothing_whenRangeHasNoDataAndNoContent(AttributeContentType contentType) {
+        // given — a range constraint without data, and no content to check
+
+        // when
+        List<String> errors = rangeErrors(contentType, null, null, List.of());
+
+        // then
+        Assertions.assertEquals(List.of(), errors);
     }
 
     @Test
