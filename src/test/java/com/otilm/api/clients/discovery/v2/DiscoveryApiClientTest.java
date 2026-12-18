@@ -250,6 +250,22 @@ class DiscoveryApiClientTest {
     }
 
     @Test
+    void resultsReadsTheRestOfThePageAfterAnUnknownResource() throws ConnectorException {
+        mockServer.stubFor(WireMock.post(DiscoveryPaths.RESULTS).willReturn(WireMock.okJson("""
+                {"items":[
+                    {"sequence":1,"uniqueRef":"first","payload":{"resource":"future"}},
+                    {"sequence":2,"uniqueRef":"second","payload":{"resource":"certificates","certificateData":"YQ=="}}
+                ],"highestSequence":2,"more":false}
+                """)));
+
+        DiscoveryResultsResponseDto page = client.results(connector, new DiscoveryDrainRequestDto());
+
+        Assertions.assertEquals(1L, page.getItems().getFirst().getSequence());
+        Assertions.assertNull(page.getItems().getFirst().getPayload());
+        Assertions.assertEquals(Resource.CERTIFICATE, page.getItems().getLast().getResource());
+    }
+
+    @Test
     void stop_returnsMeta() throws ConnectorException {
         mockServer
                 .stubFor(WireMock

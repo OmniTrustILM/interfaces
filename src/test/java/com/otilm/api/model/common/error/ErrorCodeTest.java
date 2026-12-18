@@ -1,7 +1,10 @@
 package com.otilm.api.model.common.error;
 
 import com.otilm.api.model.client.connector.v2.ConnectorInterface;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -112,6 +115,7 @@ class ErrorCodeTest {
                 ErrorCode.SIGNATURE_NOT_FOUND,
                 ErrorCode.PARAMETER_UNSUPPORTED,
                 ErrorCode.SIGNATURE_PLACEMENT_REJECTED,
+                ErrorCode.SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED,
                 ErrorCode.DOCUMENT_SIGNING_FORBIDDEN};
 
         for (ErrorCode code : documentCodes) {
@@ -124,6 +128,7 @@ class ErrorCodeTest {
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.SIGNATURE_NOT_FOUND.getStatus());
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.PARAMETER_UNSUPPORTED.getStatus());
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.SIGNATURE_PLACEMENT_REJECTED.getStatus());
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED.getStatus());
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.DOCUMENT_SIGNING_FORBIDDEN.getStatus());
     }
 
@@ -133,6 +138,23 @@ class ErrorCodeTest {
         assertNull(ErrorCode.CONTEXT_MISMATCH.getInterfaceCode());
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.CONTEXT_MISMATCH.getStatus());
         assertFalse(ErrorCode.CONTEXT_MISMATCH.isRetryable());
+    }
+
+    @Test
+    void connectorAttributesRejectedEntry() {
+        assertEquals(ProblemTypeCategory.CONNECTOR, ErrorCode.ATTRIBUTES_REJECTED.getCategory());
+        assertNull(ErrorCode.ATTRIBUTES_REJECTED.getInterfaceCode());
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.ATTRIBUTES_REJECTED.getStatus());
+        assertFalse(ErrorCode.ATTRIBUTES_REJECTED.isRetryable());
+    }
+
+    @Test
+    void onlyAttributesRejectedRequiresCauses() {
+        assertEquals(EnumSet.of(ErrorCode.ATTRIBUTES_REJECTED),
+                Arrays
+                        .stream(ErrorCode.values())
+                        .filter(ErrorCode::requiresCauses)
+                        .collect(Collectors.toCollection(() -> EnumSet.noneOf(ErrorCode.class))));
     }
 
     @Test

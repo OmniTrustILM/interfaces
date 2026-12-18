@@ -8,6 +8,7 @@ import com.otilm.api.model.client.cryptography.key.KeyExportRequestDto;
 import com.otilm.api.model.client.cryptography.key.KeyImportRequestDto;
 import com.otilm.api.model.client.inspection.InspectionRequestDto;
 import com.otilm.api.model.client.inspection.InspectionResponseDto;
+import com.otilm.api.model.common.error.ProblemDto;
 import com.otilm.api.model.connector.cryptography.v2.key.ExportKeyRequestV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ExportKeyResponseV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ExportableKeyTypeV2Dto;
@@ -17,6 +18,9 @@ import com.otilm.api.model.connector.cryptography.v2.key.ImportKeyResultRequestV
 import com.otilm.api.model.connector.cryptography.v2.key.ImportableKeyTypeV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.material.EncryptedKeyMaterialV2Dto;
 import com.otilm.api.model.connector.discovery.v2.DiscoveredItemPayloadInterface;
+import com.otilm.api.model.connector.signatures.formatting.v2.ValidateSigningProfileRequestDto;
+import com.otilm.api.model.connector.signatures.formatting.v2.ValidateSigningProfileResponseDto;
+import com.otilm.api.model.connector.signatures.formatting.v2.declaration.SignatureFormattingDeclarationDto;
 import com.otilm.api.model.core.cryptography.key.KeyItemDetailDto;
 import com.otilm.api.model.core.cryptography.token.TokenInstanceDetailDto;
 import com.otilm.api.model.core.cryptography.tokenprofile.TokenProfileDetailDto;
@@ -50,9 +54,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Holds the key-transfer schemas to what an OpenAPI generator can consume without hand edits: an untyped property, a
- * dangling reference or a name two schemas claim becomes broken generated code rather than a build failure here.
- * Running the generators themselves needs the assembled document; {@code scripts/openapi-generator-check.sh} does that.
+ * Holds the schemas {@link #CONTRACT_ROOTS} reaches to what an OpenAPI generator can consume without hand edits: an
+ * untyped property, a dangling reference or a name two schemas claim becomes broken generated code rather than a build
+ * failure here. Running the generators themselves needs the assembled document;
+ * {@code scripts/openapi-generator-check.sh} does that.
  *
  * <p>
  * {@link #noChildOfAPublishedUnionComposesTheUnionItBelongsTo()} is the one invariant here not scoped to those roots:
@@ -68,15 +73,8 @@ class OpenApiGeneratorCompatibilityTest {
                     KeyExportRequestDto.class, InspectionRequestDto.class, InspectionResponseDto.class,
                     CertificateImportRequestDto.class, CertificateImportResponseDto.class,
                     CertificateKeystoreRequestDto.class, KeyItemDetailDto.class, TokenInstanceDetailDto.class,
-                    TokenProfileDetailDto.class);
-
-    /**
-     * {@code ResponseMetadata} binds its version subtypes under "2" and "3" while both the published mapping and the
-     * wire value its discriminator carries are "v2" and "v3", so no value it publishes resolves to a subtype at all.
-     * Correcting that changes what the metadata contract binds, so it is pinned as the one divergence rather than
-     * exempted: repairing the registry fails this too, and takes the entry with it.
-     */
-    private static final Set<String> KNOWN_DIVERGENT_MAPPINGS = Set.of("ResponseMetadataDto");
+                    TokenProfileDetailDto.class, SignatureFormattingDeclarationDto.class,
+                    ValidateSigningProfileRequestDto.class, ValidateSigningProfileResponseDto.class, ProblemDto.class);
 
     /** Schemas these contracts introduce. Anything else a root pulls in belongs to a contract of its own. */
     private static final Set<String> CONTRIBUTED_SCHEMAS = Set
@@ -86,7 +84,9 @@ class OpenApiGeneratorCompatibilityTest {
                     "InspectionRequestDto", "InspectionResponseDto", "CertificateImportRequestDto",
                     "CertificateImportEntryDto", "CertificateImportResponseDto", "CertificateImportResultDto",
                     "InspectedEntryDto", "CertificateEntryKeyDestinationDto", "CertificateKeystoreRequestDto",
-                    "KeyTransferAvailabilityDto", "KeyTransferCapabilityDto");
+                    "KeyTransferAvailabilityDto", "KeyTransferCapabilityDto", "SignatureFormattingDeclaration",
+                    "SignatureFamilyDeclaration", "SignatureLevelDeclaration", "ValidateSigningProfileRequest",
+                    "ValidateSigningProfileResponse", "SigningProfileAttributeError", "ProblemDto", "ProblemCauseDto");
 
     private static Map<String, Schema> resolveAll() {
         Map<String, Schema> all = new TreeMap<>();
@@ -330,8 +330,7 @@ class OpenApiGeneratorCompatibilityTest {
             }
         }
 
-        assertEquals(KNOWN_DIVERGENT_MAPPINGS, drifted.keySet(),
-                () -> "unions whose published mapping is not what Jackson binds: " + drifted);
+        assertTrue(drifted.isEmpty(), () -> "unions whose published mapping is not what Jackson binds: " + drifted);
         assertFalse(checked.isEmpty(), "no union with a Jackson registry was reached at all");
     }
 

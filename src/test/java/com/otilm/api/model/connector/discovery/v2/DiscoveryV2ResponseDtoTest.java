@@ -20,6 +20,8 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,6 +53,31 @@ class DiscoveryV2ResponseDtoTest {
         assertEquals(DiscoveryRunState.RUNNING, back.getState());
         assertEquals(10L, back.getHighestSequence());
         assertNull(back.getProgress());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void coverageIncompleteRoundTripsWithoutFailedTargets(boolean coverageIncomplete) throws Exception {
+        String json = """
+                {"state":"completed","highestSequence":0,"progress":{"coverageIncomplete":%s}}
+                """.formatted(coverageIncomplete);
+        DiscoveryStatusResponseDto dto = mapper.readValue(json, DiscoveryStatusResponseDto.class);
+
+        assertEquals(Boolean.valueOf(coverageIncomplete), dto.getProgress().getCoverageIncomplete());
+        assertNull(dto.getProgress().getTargetsFailed());
+        assertEquals(mapper.readTree(json), mapper.readTree(mapper.writeValueAsString(dto)));
+    }
+
+    @Test
+    void olderProgressWithoutCoverageIncompleteKeepsItsWireShape() throws Exception {
+        String json = """
+                {"state":"completed","highestSequence":0,"progress":{"targetsFailed":1}}
+                """;
+        DiscoveryStatusResponseDto dto = mapper.readValue(json, DiscoveryStatusResponseDto.class);
+
+        assertNull(dto.getProgress().getCoverageIncomplete());
+        assertEquals(1L, dto.getProgress().getTargetsFailed());
+        assertEquals(mapper.readTree(json), mapper.readTree(mapper.writeValueAsString(dto)));
     }
 
     @Test

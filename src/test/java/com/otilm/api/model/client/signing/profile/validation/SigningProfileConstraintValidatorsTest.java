@@ -8,8 +8,8 @@ import com.otilm.api.model.client.signing.profile.workflow.ContentSigningWorkflo
 import com.otilm.api.model.client.signing.profile.workflow.RawSigningWorkflowRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.TimestampingWorkflowRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.timestamp.InternalTimestampSourceRequestDto;
-import com.otilm.api.model.common.signature.SignatureFamily;
 import com.otilm.api.model.common.signature.SignatureLevel;
+import com.otilm.api.model.common.validation.SignatureFamilyFormat;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -60,11 +60,11 @@ class SigningProfileConstraintValidatorsTest {
         return scheme;
     }
 
-    private ContentSigningWorkflowRequestDto contentSigningWorkflow(SignatureLevel maxLevel) {
+    private ContentSigningWorkflowRequestDto contentSigningWorkflow(SignatureLevel level) {
         ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
         workflow.setSignatureFormattingConnectorUuid(UUID.randomUUID());
-        workflow.setFamily(SignatureFamily.PADES);
-        workflow.setMaxLevel(maxLevel);
+        workflow.setFamily("pades");
+        workflow.setLevel(level);
         return workflow;
     }
 
@@ -298,18 +298,16 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aTimestampedLevelWithoutASourceIsRejected() {
-        for (SignatureLevel level : List
-                .of(SignatureLevel.TIMESTAMPED, SignatureLevel.LONG_TERM, SignatureLevel.ARCHIVAL)) {
-            Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
-                    .validate(profileRequest(managedScheme(), contentSigningWorkflow(level)));
+        Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
+                .validate(profileRequest(managedScheme(), contentSigningWorkflow(SignatureLevel.TIMESTAMPED)));
 
-            assertTrue(hasViolationOn(violations, "workflow.timestampSource"), level.name() + " was accepted");
-        }
+        assertTrue(hasViolationOn(violations, "workflow.timestampSource"));
+        assertTrue(hasViolationWithMessage(violations, "timestampSource is required when level is TIMESTAMPED"));
     }
 
     @Test
     void aTimestampedLevelWithASourceIsAccepted() {
-        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.ARCHIVAL);
+        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.TIMESTAMPED);
         workflow.setTimestampSource(new InternalTimestampSourceRequestDto(UUID.randomUUID()));
 
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
@@ -320,7 +318,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aTimestampSourceMissingItsProfileIsRejected() {
-        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.ARCHIVAL);
+        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.TIMESTAMPED);
         workflow.setTimestampSource(new InternalTimestampSourceRequestDto(null));
 
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
@@ -341,15 +339,26 @@ class SigningProfileConstraintValidatorsTest {
     }
 
     @Test
-    void aManagedProfileWithoutAMaxLevelIsRejected() {
-        Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
-                .validate(profileRequest(managedScheme(), contentSigningWorkflow(null)));
+    void aManagedProfileWithAMalformedFamilyIsRejected() {
+        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.SIGNED);
+        workflow.setFamily("PAdES");
 
-        assertTrue(hasViolationOn(violations, "workflow.maxLevel"));
+        Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
+                .validate(profileRequest(managedScheme(), workflow));
+
+        assertTrue(hasViolationWithMessage(violations, SignatureFamilyFormat.MESSAGE));
     }
 
     @Test
-    void aManagedProfileMissingBothFamilyAndMaxLevelReportsBoth() {
+    void aManagedProfileWithoutALevelIsRejected() {
+        Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
+                .validate(profileRequest(managedScheme(), contentSigningWorkflow(null)));
+
+        assertTrue(hasViolationOn(violations, "workflow.level"));
+    }
+
+    @Test
+    void aManagedProfileMissingBothFamilyAndLevelReportsBoth() {
         ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(null);
         workflow.setFamily(null);
 
@@ -357,12 +366,12 @@ class SigningProfileConstraintValidatorsTest {
                 .validate(profileRequest(managedScheme(), workflow));
 
         assertTrue(hasViolationOn(violations, "workflow.family"));
-        assertTrue(hasViolationOn(violations, "workflow.maxLevel"));
+        assertTrue(hasViolationOn(violations, "workflow.level"));
     }
 
     @Test
     void aManagedProfileMissingFamilyStillReportsTheMissingTimestampSource() {
-        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.ARCHIVAL);
+        ContentSigningWorkflowRequestDto workflow = contentSigningWorkflow(SignatureLevel.TIMESTAMPED);
         workflow.setFamily(null);
 
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
@@ -380,25 +389,25 @@ class SigningProfileConstraintValidatorsTest {
                 .validate(profileRequest(delegatedScheme(), workflow));
 
         assertFalse(hasViolationOn(violations, "workflow.family"));
-        assertFalse(hasViolationOn(violations, "workflow.maxLevel"));
+        assertFalse(hasViolationOn(violations, "workflow.level"));
     }
 
     @Test
     void aDelegatedProfileCarryingAManagedLevelIsRejectedAtThatField() {
         ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
-        workflow.setMaxLevel(SignatureLevel.TIMESTAMPED);
+        workflow.setLevel(SignatureLevel.TIMESTAMPED);
 
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
                 .validate(profileRequest(delegatedScheme(), workflow));
 
-        assertTrue(hasViolationOn(violations, "workflow.maxLevel"));
+        assertTrue(hasViolationOn(violations, "workflow.level"));
         assertFalse(hasViolationOn(violations, "workflow.timestampSource"));
     }
 
     @Test
     void aDelegatedProfileCarryingASignatureFamilyIsRejected() {
         ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
-        workflow.setFamily(SignatureFamily.PADES);
+        workflow.setFamily("pades");
 
         assertTrue(hasViolationOn(validator.validate(profileRequest(delegatedScheme(), workflow)), "workflow.family"));
     }
@@ -518,7 +527,7 @@ class SigningProfileConstraintValidatorsTest {
                 .validate(profileRequest(managedScheme(), workflow));
 
         assertTrue(hasViolationOn(violations, "workflow.timestampSource"));
-        assertTrue(hasViolationWithMessage(violations, "timestampSource must be omitted when maxLevel is SIGNED"));
+        assertTrue(hasViolationWithMessage(violations, "timestampSource must be omitted when level is SIGNED"));
     }
 
     @Test

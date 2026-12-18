@@ -1,15 +1,17 @@
 package com.otilm.api.interfaces.core.web;
 
 import com.otilm.api.model.common.ErrorMessageDto;
-import com.otilm.api.model.common.attribute.common.BaseAttribute;
-import com.otilm.api.model.common.signature.SignatureFamily;
+import com.otilm.api.model.common.error.ProblemDto;
 import com.otilm.api.model.common.signature.SignatureLevel;
+import com.otilm.api.model.common.validation.SignatureFamilyFormat;
+import com.otilm.api.model.connector.signatures.formatting.v2.SignatureFormattingAttributesDto;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.constraints.Pattern;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
-import java.lang.reflect.ParameterizedType;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -32,15 +34,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Pins the signing-profile routes the admin UI and Core build against, namely the formatting attribute discovery routes
- * and the ILM Native activation pair, against their annotation values. A changed path, verb, parameter or response
- * shape has to fail a build rather than surface as an empty form or a broken client.
+ * Pins the signing-profile routes the admin UI and Core build against to their annotation values. A changed path, verb,
+ * parameter or response shape has to fail a build rather than surface as an empty form or a broken client.
  */
 class SigningProfileControllerContractTest {
 
     private static final String TIMESTAMPING_PATH = "/signatureFormattingConnectors/{connectorUuid}/formattingAttributes";
 
-    private static final String CONTENT_SIGNING_PATH = "/signatureFormattingConnectors/{connectorUuid}/contentSigningFormattingAttributes";
+    private static final String CONTENT_SIGNING_PATH = "/signatureFormattingConnectors/{connectorUuid}/contentSigningAttributes";
 
     private static Method method(String name) {
         return Arrays
@@ -62,7 +63,7 @@ class SigningProfileControllerContractTest {
     @Test
     void contentSigningDiscoveryIsItsOwnRouteBesideTheTimestampingOne() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
         Method timestamping = method("listSignatureFormattingConnectorAttributes");
 
         // when
@@ -79,16 +80,15 @@ class SigningProfileControllerContractTest {
     }
 
     @Test
-    void contentSigningDiscoveryReturnsAFlatBaseAttributeList() {
+    void contentSigningDiscoveryReturnsSigningProfileAndSigningRequestAttributesApart() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
-        ParameterizedType returnType = (ParameterizedType) contentSigning.getGenericReturnType();
+        Class<?> returnType = contentSigning.getReturnType();
 
         // then
-        assertEquals(List.class, contentSigning.getReturnType());
-        assertEquals(BaseAttribute.class, returnType.getActualTypeArguments()[0]);
+        assertEquals(SignatureFormattingAttributesDto.class, returnType);
     }
 
     /**
@@ -96,29 +96,54 @@ class SigningProfileControllerContractTest {
      * back on and must not invent one.
      */
     @Test
-    void familyAndMaxLevelAreRequiredQueryParameters() {
+    void familyAndLevelAreRequiredQueryParameters() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
-        RequestParam family = parameterOfType(contentSigning, SignatureFamily.class).getAnnotation(RequestParam.class);
-        RequestParam maxLevel = parameterOfType(contentSigning, SignatureLevel.class).getAnnotation(RequestParam.class);
+        RequestParam family = parameterOfType(contentSigning, String.class).getAnnotation(RequestParam.class);
+        RequestParam level = parameterOfType(contentSigning, SignatureLevel.class).getAnnotation(RequestParam.class);
 
         // then
         assertNotNull(family, "family must be a request parameter");
-        assertNotNull(maxLevel, "maxLevel must be a request parameter");
+        assertNotNull(level, "level must be a request parameter");
         assertTrue(family.required(), "family must be required");
-        assertTrue(maxLevel.required(), "maxLevel must be required");
+        assertTrue(level.required(), "level must be required");
         assertEquals(ValueConstants.DEFAULT_NONE, family.defaultValue(),
                 "a default would make family omittable, which is the invented value this endpoint must not have");
-        assertEquals(ValueConstants.DEFAULT_NONE, maxLevel.defaultValue(),
-                "a default would make maxLevel omittable, which is the invented value this endpoint must not have");
+        assertEquals(ValueConstants.DEFAULT_NONE, level.defaultValue(),
+                "a default would make level omittable, which is the invented value this endpoint must not have");
+    }
+
+    @Test
+    void theLevelIsPublishedAsTheLevelQueryParameter() {
+        // given
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
+
+        // when
+        Parameter level = parameterOfType(contentSigning, SignatureLevel.class);
+
+        // then
+        assertEquals("level", level.getName());
+    }
+
+    @Test
+    void familyIsCheckedAgainstTheFamilyCodeFormat() {
+        // given
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
+
+        // when
+        Pattern pattern = parameterOfType(contentSigning, String.class).getAnnotation(Pattern.class);
+
+        // then
+        assertNotNull(pattern, "family must carry the family code pattern");
+        assertEquals(SignatureFamilyFormat.REGEX, pattern.regexp());
     }
 
     @Test
     void theConnectorIsAPathVariableAndTheProfileAnOptionalQueryParameter() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
         List<Parameter> uuidParameters = Arrays
@@ -137,13 +162,13 @@ class SigningProfileControllerContractTest {
 
     /**
      * Discovery reuses the save-time aggregation, so the rejections a form can provoke — a name declared twice with two
-     * definitions, an unadvertised family, a maxLevel above the connector's ceiling, and a maxLevel this platform
-     * version cannot execute — reach the caller as the 422 that profile save produces.
+     * definitions, an unadvertised family, a level the connector does not declare, and a level this platform version
+     * cannot execute — reach the caller as a 422.
      */
     @Test
     void contentSigningDiscoveryDocumentsTheSaveTimeRejection() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
         Set<String> documentedStatuses = Arrays
@@ -158,16 +183,16 @@ class SigningProfileControllerContractTest {
     @Test
     void theOperationIdNamesTheContentSigningContract() {
         // given
-        Method contentSigning = method("listContentSigningFormattingConnectorAttributes");
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
 
         // when
         Operation operation = contentSigning.getAnnotation(Operation.class);
 
         // then
-        assertEquals("listContentSigningFormattingConnectorAttributes", operation.operationId(),
+        assertEquals("listSignatureFormattingConnectorContentSigningAttributes", operation.operationId(),
                 "the generated client method name is contract");
-        assertTrue(operation.description().contains("does not narrow the returned descriptors"),
-                "the description must state that family does not filter, which callers cannot infer");
+        assertTrue(operation.description().contains("the descriptors of the given family"),
+                "the description must state that family selects the descriptors, which callers cannot infer");
     }
 
     @Test
@@ -192,14 +217,72 @@ class SigningProfileControllerContractTest {
             assertEquals("Signing Profile not found", notFound.description());
             assertEquals(ErrorMessageDto.class, notFound.content()[0].schema().implementation());
         }
-        assertTrue(activate
-                .getAnnotation(Operation.class)
-                .description()
-                .contains("Refused with 422 on a timestamping profile and on a profile that uses delegated signing."));
+        String activation = activate.getAnnotation(Operation.class).description();
+        for (String refusal : List
+                .of("on a timestamping profile", "on a profile that uses delegated signing",
+                        "on a raw-signing profile whose signing key signs, or has signed, for a content-signing or "
+                                + "timestamping profile, including through another certificate on the same key")) {
+            assertTrue(activation.contains(refusal), "activateIlmNative omits '" + refusal + "': " + activation);
+        }
         ApiResponse unprocessable = documented(activate, "422");
         assertEquals("Unprocessable Content", unprocessable.description());
         assertEquals(String.class, unprocessable.content()[0].array().schema().implementation(),
                 "Core renders a validation failure as an array of messages");
+    }
+
+    @Test
+    void disableDocumentsItsValidationFailure() {
+        // given
+        Method disable = method("disableSigningProfile");
+
+        // when
+        ApiResponse unprocessable = documented(disable, "422");
+
+        // then
+        assertEquals("Unprocessable Content", unprocessable.description());
+        assertEquals(String.class, unprocessable.content()[0].array().schema().implementation(),
+                "Core renders a validation failure as an array of messages");
+    }
+
+    @Test
+    void createAndUpdateAnswerARefusalWithAProblemDocument() {
+        for (String operation : List.of("createSigningProfile", "updateSigningProfile")) {
+            // given
+            Method save = method(operation);
+
+            // when
+            Content content = documented(save, "422").content()[0];
+
+            // then
+            assertEquals(MediaType.APPLICATION_PROBLEM_JSON_VALUE, content.mediaType(), operation);
+            assertEquals(ProblemDto.class, content.schema().implementation(), operation);
+        }
+    }
+
+    @Test
+    void contentSigningDiscoveryAnswersARefusalWithAnArrayOfMessages() {
+        // given
+        Method contentSigning = method("listSignatureFormattingConnectorContentSigningAttributes");
+
+        // when
+        ApiResponse unprocessable = documented(contentSigning, "422");
+
+        // then
+        assertEquals(String.class, unprocessable.content()[0].array().schema().implementation(),
+                "discovery answers a refusal as an array of messages");
+    }
+
+    @Test
+    void bulkDisableReportsEachProfileItCannotDisable() {
+        // given
+        Method bulkDisable = method("bulkDisableSigningProfiles");
+
+        // when
+        String description = bulkDisable.getAnnotation(Operation.class).description();
+
+        // then
+        assertTrue(description.contains("a failure for each Signing Profile that cannot be disabled"),
+                "bulkDisableSigningProfiles omits its per-profile failures: " + description);
     }
 
     private static ApiResponse documented(Method operation, String status) {

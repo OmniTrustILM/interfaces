@@ -22,6 +22,7 @@ import com.otilm.api.model.common.attribute.v2.content.FileAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.SecretAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.StringAttributeContentV2;
 import com.otilm.api.model.common.error.ErrorCode;
+import com.otilm.api.model.common.error.ProblemCauseDto;
 import com.otilm.api.model.core.connector.AuthType;
 import com.otilm.api.model.core.connector.ConnectorStatus;
 import com.otilm.api.model.core.proxy.ProxyDto;
@@ -512,16 +513,17 @@ class BaseApiClientTest {
                         "the problem document must survive a status outside Spring's HttpStatus enum");
     }
 
-    /** A connector sends per-field validation causes as top-level members, which only the properties map keeps. */
+    /** The client decodes a connector's causes into the typed member, so a reader finds them in one place. */
     @Test
-    void problemDocumentKeepsItsExtensionMembers() {
+    void problemDocumentCarriesItsCausesTyped() {
         mockServer
                 .stubFor(get(urlEqualTo("/problem-with-causes"))
                         .willReturn(aResponse()
                                 .withStatus(422)
                                 .withHeader("Content-Type", "application/problem+json")
-                                .withBody("{\"status\":422,\"errorCode\":\"VALIDATION_FAILED\","
-                                        + "\"causes\":[{\"field\":\"name\"}]}")));
+                                .withBody("{\"status\":422,\"errorCode\":\"ATTRIBUTES_REJECTED\","
+                                        + "\"causes\":[{\"name\":\"visibleSignature\",\"reason\":\"no placement\","
+                                        + "\"fillableBy\":\"visible_signature_placement\"}]}")));
         TestConnectorInfo connector = new TestConnectorInfo("http://localhost:" + mockServer.port(), AuthType.NONE,
                 List.of());
 
@@ -536,8 +538,38 @@ class BaseApiClientTest {
                                                 .block(),
                                         client.prepareRequest(HttpMethod.GET, connector, false), connector));
 
+        ProblemCauseDto expected = new ProblemCauseDto("visibleSignature", "no placement");
+        expected.setFillableBy("visible_signature_placement");
+        Assertions.assertEquals(List.of(expected), ex.getProblemDetail().getCauses());
+        Assertions.assertNull(ex.getProblemDetail().getProperties(), "a typed member must stay out of the properties");
+    }
+
+    @Test
+    void problemDocumentKeepsItsExtensionMembers() {
+        mockServer
+                .stubFor(get(urlEqualTo("/problem-with-extension"))
+                        .willReturn(aResponse()
+                                .withStatus(422)
+                                .withHeader("Content-Type", "application/problem+json")
+                                .withBody("{\"status\":422,\"errorCode\":\"VALIDATION_FAILED\","
+                                        + "\"hints\":[{\"field\":\"name\"}]}")));
+        TestConnectorInfo connector = new TestConnectorInfo("http://localhost:" + mockServer.port(), AuthType.NONE,
+                List.of());
+
+        ConnectorProblemException ex = Assertions
+                .assertThrows(ConnectorProblemException.class,
+                        () -> BaseApiClient
+                                .processRequest(
+                                        r -> r
+                                                .uri("http://localhost:" + mockServer.port()
+                                                        + "/problem-with-extension")
+                                                .retrieve()
+                                                .toBodilessEntity()
+                                                .block(),
+                                        client.prepareRequest(HttpMethod.GET, connector, false), connector));
+
         Assertions
-                .assertEquals(Map.of("causes", List.of(Map.of("field", "name"))), ex.getProblemDetail().getProperties(),
+                .assertEquals(Map.of("hints", List.of(Map.of("field", "name"))), ex.getProblemDetail().getProperties(),
                         "an extension member must reach ProblemDetail.getProperties()");
     }
 

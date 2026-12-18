@@ -1,13 +1,21 @@
 package com.otilm.api.model.common.enums;
 
 import com.fasterxml.jackson.databind.type.TypeFactory;
+import com.otilm.api.model.client.discovery.DiscoveryWindowMode;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificateApplyState;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformSource;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformState;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
 import com.otilm.api.model.core.acme.AcmeIdentifierAuthorizationMode;
 import com.otilm.api.model.core.acme.AcmeIdentifierMatchType;
 import com.otilm.api.model.core.cbom.CbomAssetSyncState;
 import com.otilm.api.model.core.cbom.CbomSyncSkipState;
+import com.otilm.api.model.core.certificate.CvcTerminalType;
+import com.otilm.api.model.core.certificate.RenewalWindowSource;
 import com.otilm.api.model.core.cryptoasset.CryptographicAssetType;
 import com.otilm.api.model.core.cryptoasset.PqcExplanationStepOutcome;
 import com.otilm.api.model.core.cryptoasset.PqcVerdict;
+import com.otilm.api.model.core.cryptography.key.TokenKeyOnboardingOutcome;
 import com.otilm.api.model.core.notification.NotificationDataCategory;
 import com.otilm.api.model.core.protocol.ProtocolChallengeSource;
 import com.otilm.api.model.core.scheduler.ScheduledJobScheduleState;
@@ -43,6 +51,50 @@ class PlatformEnumTest {
     }
 
     @Test
+    void cvcTerminalTypeIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(CvcTerminalType.class);
+        assertNotNull(entry);
+        assertEquals(PlatformEnum.CVC_TERMINAL_TYPE, entry);
+        assertEquals("CvcTerminalType", entry.getCode());
+    }
+
+    @Test
+    void trustedCertificatePurposeIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(TrustedCertificatePurpose.class);
+        assertNotNull(entry);
+        assertEquals(PlatformEnum.TRUSTED_CERTIFICATE_PURPOSE, entry);
+        assertEquals(TrustedCertificatePurpose.class, entry.getEnumClass());
+        assertEquals("TrustedCertificatePurpose", entry.getCode());
+    }
+
+    @Test
+    void trustedCertificatePlatformStateIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(TrustedCertificatePlatformState.class);
+        assertNotNull(entry);
+        assertEquals(PlatformEnum.TRUSTED_CERTIFICATE_PLATFORM_STATE, entry);
+        assertEquals(TrustedCertificatePlatformState.class, entry.getEnumClass());
+        assertEquals("TrustedCertificatePlatformState", entry.getCode());
+    }
+
+    @Test
+    void trustedCertificateApplyStateIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(TrustedCertificateApplyState.class);
+        assertNotNull(entry);
+        assertEquals(PlatformEnum.TRUSTED_CERTIFICATE_APPLY_STATE, entry);
+        assertEquals(TrustedCertificateApplyState.class, entry.getEnumClass());
+        assertEquals("TrustedCertificateApplyState", entry.getCode());
+    }
+
+    @Test
+    void trustedCertificatePlatformSourceIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(TrustedCertificatePlatformSource.class);
+        assertNotNull(entry);
+        assertEquals(PlatformEnum.TRUSTED_CERTIFICATE_PLATFORM_SOURCE, entry);
+        assertEquals(TrustedCertificatePlatformSource.class, entry.getEnumClass());
+        assertEquals("TrustedCertificatePlatformSource", entry.getCode());
+    }
+
+    @Test
     void acmeIdentifierEnumsAreRegistered() {
         assertEquals(PlatformEnum.ACME_IDENTIFIER_MATCH_TYPE, PlatformEnum.findByClass(AcmeIdentifierMatchType.class));
         assertEquals("AcmeIdentifierMatchType", PlatformEnum.findByClass(AcmeIdentifierMatchType.class).getCode());
@@ -50,6 +102,22 @@ class PlatformEnumTest {
                 PlatformEnum.findByClass(AcmeIdentifierAuthorizationMode.class));
         assertEquals("AcmeIdentifierAuthorizationMode",
                 PlatformEnum.findByClass(AcmeIdentifierAuthorizationMode.class).getCode());
+    }
+
+    @Test
+    void discoveryWindowModeIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(DiscoveryWindowMode.class);
+        assertEquals(PlatformEnum.DISCOVERY_WINDOW_MODE, entry);
+        assertEquals(DiscoveryWindowMode.class, entry.getEnumClass());
+        assertEquals("DiscoveryWindowMode", entry.getCode());
+    }
+
+    @Test
+    void renewalWindowSourceIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(RenewalWindowSource.class);
+        assertEquals(PlatformEnum.RENEWAL_WINDOW_SOURCE, entry);
+        assertEquals(RenewalWindowSource.class, entry.getEnumClass());
+        assertEquals("RenewalWindowSource", entry.getCode());
     }
 
     @Test
@@ -135,6 +203,14 @@ class PlatformEnumTest {
         assertEquals(PlatformEnum.SCHEDULED_JOB_SCHEDULE_STATE, entry);
         assertEquals(ScheduledJobScheduleState.class, entry.getEnumClass());
         assertEquals("ScheduledJobScheduleState", entry.getCode());
+    }
+
+    @Test
+    void tokenKeyOnboardingOutcomeIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(TokenKeyOnboardingOutcome.class);
+        assertEquals(PlatformEnum.TOKEN_KEY_ONBOARDING_OUTCOME, entry);
+        assertEquals(TokenKeyOnboardingOutcome.class, entry.getEnumClass());
+        assertEquals("TokenKeyOnboardingOutcome", entry.getCode());
     }
 
     private static String openApiSchemaNameOf(Class<?> enumClass) {

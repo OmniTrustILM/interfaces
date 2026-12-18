@@ -7,8 +7,11 @@ import com.otilm.api.exception.ValidationException;
 import com.otilm.api.model.common.enums.IPlatformEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Arrays;
+import java.util.Locale;
 
-@Schema(enumAsRef = true)
+@Schema(enumAsRef = true,
+        description = "Code of a connector interface. A common interface is shared by all connectors. "
+                + "A functional interface provides one connector capability.")
 public enum ConnectorInterface implements IPlatformEnum {
 
     // Common interfaces
@@ -26,12 +29,8 @@ public enum ConnectorInterface implements IPlatformEnum {
             "Key lifecycle hooks for binding and certifying keys under a signature activation module."),
     NOTIFICATION("notification", "Notification", InterfaceCategory.FUNCTIONAL),
     SECRET("secret", "Secret", InterfaceCategory.FUNCTIONAL),
-    SIGNATURE_FORMATTING("signatureFormatting", "Signature Formatting", InterfaceCategory.FUNCTIONAL),
-    // Content-signing formatting
-    CADES_FORMATTING("cadesFormatting", "CAdES Formatting", InterfaceCategory.FUNCTIONAL),
-    JADES_FORMATTING("jadesFormatting", "JAdES Formatting", InterfaceCategory.FUNCTIONAL),
-    PADES_FORMATTING("padesFormatting", "PAdES Formatting", InterfaceCategory.FUNCTIONAL),
-    XADES_FORMATTING("xadesFormatting", "XAdES Formatting", InterfaceCategory.FUNCTIONAL);
+    SIGNATURE_FORMATTING("signatureFormatting", "Signature Formatting", InterfaceCategory.FUNCTIONAL,
+            "Formatting of digital signatures.");
 
     /**
      * Groups a connector interface as a common baseline interface (info/health/metrics/attributes) or a
@@ -85,6 +84,12 @@ public enum ConnectorInterface implements IPlatformEnum {
 
     public InterfaceCategory getCategory() {
         return this.category;
+    }
+
+    @Override
+    public String getReferenceDescription() {
+        String heading = "**%s** (%s)".formatted(label, category.name().toLowerCase(Locale.ROOT));
+        return headingWithDescription(heading);
     }
 
     @JsonCreator

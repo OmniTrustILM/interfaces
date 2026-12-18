@@ -54,6 +54,10 @@ public class CryptographicAssetDto implements AttributeProjectable {
             + "pending reconciliation", requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean quarantined;
 
+    @Schema(description = "One authorized CBOM revision and its supporting evidence, when filtered by application, "
+            + "producer host, observed service or port", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private CryptographicAssetSourceMatchDto matchingSource;
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @Schema(description = AttributeProjectable.ATTRIBUTE_VALUES_DESCRIPTION,
             example = AttributeProjectable.ATTRIBUTE_VALUES_EXAMPLE, requiredMode = Schema.RequiredMode.NOT_REQUIRED)

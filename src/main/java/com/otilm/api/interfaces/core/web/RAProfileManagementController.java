@@ -11,19 +11,25 @@ import com.otilm.api.model.client.approvalprofile.ApprovalProfileDto;
 import com.otilm.api.model.client.compliance.SimplifiedComplianceProfileDto;
 import com.otilm.api.model.client.raprofile.ActivateAcmeForRaProfileRequestDto;
 import com.otilm.api.model.client.raprofile.ActivateCmpForRaProfileRequestDto;
+import com.otilm.api.model.client.raprofile.ActivateEstForRaProfileRequestDto;
 import com.otilm.api.model.client.raprofile.ActivateScepForRaProfileRequestDto;
 import com.otilm.api.model.client.raprofile.AddRaProfileRequestDto;
 import com.otilm.api.model.client.raprofile.EditRaProfileRequestDto;
 import com.otilm.api.model.client.raprofile.RaProfileAcmeDetailResponseDto;
 import com.otilm.api.model.client.raprofile.RaProfileCmpDetailResponseDto;
+import com.otilm.api.model.client.raprofile.RaProfileEstDetailResponseDto;
 import com.otilm.api.model.client.raprofile.RaProfileScepDetailResponseDto;
 import com.otilm.api.model.common.ErrorMessageDto;
 import com.otilm.api.model.common.UuidDto;
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
 import com.otilm.api.model.core.certificate.CertificateDetail;
+import com.otilm.api.model.core.certificate.EarlyRenewalRequestDto;
+import com.otilm.api.model.core.certificate.SupportedCertificateTypeDto;
 import com.otilm.api.model.core.raprofile.RaProfileCertificateRequestAttributesUpdateDto;
 import com.otilm.api.model.core.raprofile.RaProfileCertificateValidationSettingsUpdateDto;
 import com.otilm.api.model.core.raprofile.RaProfileDto;
+import com.otilm.api.model.core.raprofile.RaProfileEarlyRenewalResponseDto;
+import com.otilm.api.model.core.raprofile.RaProfileRenewalSettingsUpdateDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -123,6 +129,35 @@ public interface RAProfileManagementController extends AuthProtectedController {
             @Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
             @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid,
             @RequestBody @Valid RaProfileCertificateValidationSettingsUpdateDto request) throws NotFoundException;
+
+    @Operation(summary = "Update renewal window settings of RA Profile")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Renewal window settings of RA Profile updated"),
+            @ApiResponse(responseCode = "422", description = "Unprocessable Content",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)))),
+            @ApiResponse(responseCode = "404", description = "RA Profile not found",
+                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+    @PatchMapping(path = "/authorities/{authorityUuid}/raProfiles/{raProfileUuid}/renewal",
+            consumes = {"application/json"}, produces = {"application/json"})
+    RaProfileDto updateRaProfileRenewalSettings(
+            @Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
+            @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid,
+            @RequestBody @Valid RaProfileRenewalSettingsUpdateDto request) throws NotFoundException;
+
+    @Operation(summary = "Request early renewal of the certificates of RA Profile")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200",
+                    description = "Early renewal requested for the certificates of RA Profile"),
+            @ApiResponse(responseCode = "422", description = "Unprocessable Content",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)))),
+            @ApiResponse(responseCode = "404", description = "RA Profile not found",
+                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+    @PostMapping(path = "/authorities/{authorityUuid}/raProfiles/{raProfileUuid}/earlyRenewal",
+            consumes = {"application/json"}, produces = {"application/json"})
+    RaProfileEarlyRenewalResponseDto requestRaProfileEarlyRenewal(
+            @Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
+            @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid,
+            @RequestBody @Valid EarlyRenewalRequestDto request) throws NotFoundException;
 
     @Operation(summary = "Update request-attribute configuration of RA Profile")
     @ApiResponses(value = {
@@ -370,6 +405,47 @@ public interface RAProfileManagementController extends AuthProtectedController {
             @Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
             @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid) throws NotFoundException;
 
+    @Operation(operationId = "getEstForRaProfile", summary = "Get EST details for RA Profile")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "EST details retrieved"),
+            @ApiResponse(responseCode = "404", description = "RA Profile not found",
+                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+    @GetMapping(path = "/authorities/{authorityUuid}/raProfiles/{raProfileUuid}/protocols/est",
+            produces = {"application/json"})
+    RaProfileEstDetailResponseDto getEstForRaProfile(
+            @Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
+            @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid) throws NotFoundException;
+
+    @Operation(operationId = "activateEstForRaProfile", summary = "Activate EST for RA Profile")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "EST activated"),
+            @ApiResponse(responseCode = "422", description = "Unprocessable Content",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")})),
+            @ApiResponse(responseCode = "404", description = "RA Profile or EST Profile not found",
+                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+    @PatchMapping(
+            path = "/authorities/{authorityUuid}/raProfiles/{raProfileUuid}/protocols/est/activate/{estProfileUuid}",
+            consumes = {"application/json"}, produces = {"application/json"})
+    RaProfileEstDetailResponseDto activateEstForRaProfile(
+            @Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
+            @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid,
+            @Parameter(description = "EST Profile UUID") @PathVariable String estProfileUuid,
+            @RequestBody @Valid ActivateEstForRaProfileRequestDto request)
+            throws ConnectorException, AttributeException, NotFoundException;
+
+    @Operation(operationId = "deactivateEstForRaProfile", summary = "Deactivate EST for RA Profile")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "EST deactivated"),
+            @ApiResponse(responseCode = "404", description = "RA Profile not found",
+                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+    @PatchMapping(path = "/authorities/{authorityUuid}/raProfiles/{raProfileUuid}/protocols/est/deactivate",
+            produces = {"application/json"})
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deactivateEstForRaProfile(
+            @Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
+            @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid) throws NotFoundException;
+
     @Operation(summary = "Get revocation Attributes", operationId = "listRaProfileRevokeCertificateAttributes")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Revocation attributes list obtained"),
@@ -390,6 +466,19 @@ public interface RAProfileManagementController extends AuthProtectedController {
     @GetMapping(path = "/authorities/{authorityUuid}/raProfiles/{raProfileUuid}/attributes/issue",
             produces = {"application/json"})
     List<BaseAttribute> listIssueCertificateAttributes(
+            @Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
+            @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid)
+            throws ConnectorException, NotFoundException;
+
+    @Operation(summary = "List supported Certificate types", operationId = "listRaProfileSupportedCertificateTypes",
+            description = "Return the certificate types that can be issued through this RA profile, as its certificate authority reports them. An authority that does not report its types issues X.509 only.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Supported certificate types obtained"),
+            @ApiResponse(responseCode = "404", description = "RA Profile not found",
+                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+    @GetMapping(path = "/authorities/{authorityUuid}/raProfiles/{raProfileUuid}/certificateTypes",
+            produces = {"application/json"})
+    List<SupportedCertificateTypeDto> listSupportedCertificateTypes(
             @Parameter(description = "Authority Instance UUID") @PathVariable String authorityUuid,
             @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid)
             throws ConnectorException, NotFoundException;

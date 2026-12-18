@@ -4,6 +4,7 @@ import com.otilm.api.model.client.cryptography.key.KeyRequestType;
 import com.otilm.api.model.common.attribute.common.AttributeContent;
 import com.otilm.api.model.common.attribute.common.AttributeVersion;
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
+import com.otilm.api.model.common.attribute.common.MetadataAttribute;
 import com.otilm.api.model.common.attribute.common.content.AttributeContentType;
 import com.otilm.api.model.common.attribute.common.properties.DataAttributeProperties;
 import com.otilm.api.model.common.attribute.v3.DataAttributeV3;
@@ -15,16 +16,16 @@ import com.otilm.api.model.connector.cryptography.v2.key.CreateKeyRequestV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyCreationResponseV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyCreationStatusResponseV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyDestructionStatusResponseV2Dto;
+import com.otilm.api.model.connector.cryptography.v2.key.KeyEntryV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyHandles;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyOperationResponseV2Dto;
-import com.otilm.api.model.connector.cryptography.v2.key.KeyResolutionV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyTypeV2;
 import com.otilm.api.model.connector.cryptography.v2.key.ListKeysRequestV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ListKeysResponseV2Dto;
+import com.otilm.api.model.connector.cryptography.v2.key.ListedKeyPairV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ListedKeyV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ResolveKeysRequestV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ResolveKeysResponseV2Dto;
-import com.otilm.api.model.connector.cryptography.v2.key.UnusableKeyV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.lifecycle.CertificateIssuedResponseV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.lifecycle.CertificateRequestCreationResponseV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.lifecycle.CreateCertificateRequestV2Dto;
@@ -454,9 +455,10 @@ public final class OperationResponseValidator extends ResponseChecks {
         return validate(() -> {
             requireRequest(request, "Key listing");
             validateRequiredBean(response);
-            requireFullPage(request, response);
-            requireRequestedType(request.getKeyRequestType(), response);
-            requireNameableHandles(response.getItems());
+            requirePageSize(request, response);
+            requireKeyRequestType(request.getKeyRequestType(), "Key listing");
+            requireNoEntryOfOtherType(request.getKeyRequestType(), response.getItems());
+            requireNameableHandles(fullKeysOf(response.getItems()));
         });
     }
 
@@ -467,19 +469,13 @@ public final class OperationResponseValidator extends ResponseChecks {
             validateRequiredBean(response);
             requireMatchingIdentifiers(request.getKeys(), response.getResults(),
                     "Key resolution response identifiers must match request identifiers");
-            List<ListedKeyV2Dto> found = response
-                    .getResults()
-                    .stream()
-                    .map(KeyResolutionV2Dto::getKey)
-                    .filter(Objects::nonNull)
-                    .toList();
-            requireKeysOfType(request.getKeyRequestType(), found);
-            requireNameableHandles(found);
+            requireKeyRequestType(request.getKeyRequestType(), "Key resolution");
+            requireNoEntryOfOtherType(request.getKeyRequestType(), response.getResults());
+            requireNameableHandles(fullKeysOf(response.getResults()));
         });
     }
 
-    /** Every key the listing counts for the page appears, as an item or as an unusable key. */
-    private static void requireFullPage(ListKeysRequestV2Dto request, ListKeysResponseV2Dto response) {
+    private static void requirePageSize(ListKeysRequestV2Dto request, ListKeysResponseV2Dto response) {
         Integer limit = request.getLimit();
         if (limit == null) {
             throw new IllegalArgumentException("Key listing limit is required");
@@ -489,46 +485,57 @@ public final class OperationResponseValidator extends ResponseChecks {
             throw new IllegalArgumentException("Key listing offset is required");
         }
         long expected = Math.min(limit, Math.max(0L, response.getTotalItems() - offset));
-        int returned = response.getItems().size() + unusableKeysOf(response).size();
+        int returned = response.getItems().size();
         if (returned != expected) {
             throw new IllegalArgumentException(
                     "Connector returned %d keys on a page that holds %d".formatted(returned, expected));
         }
     }
 
-    private static void requireRequestedType(KeyRequestType requested, ListKeysResponseV2Dto response) {
+    private static void requireKeyRequestType(KeyRequestType requested, String operation) {
         if (requested == null) {
-            throw new IllegalArgumentException("Key listing key request type is required");
+            throw new IllegalArgumentException(operation + " key request type is required");
         }
-        requireKeysOfType(requested, response.getItems());
-        boolean unusableOfType = unusableKeysOf(response)
-                .stream()
-                .filter(key -> key.getKeyData() != null)
-                .allMatch(key -> unusableKeyTypeOf(requested) == key.getKeyData().getType());
-        if (!unusableOfType) {
+    }
+
+    private static void requireNoEntryOfOtherType(KeyRequestType requested, List<? extends KeyEntryV2Dto> entries) {
+        if (entries.stream().anyMatch(entry -> isOfOtherType(requested, entry))) {
             throw new IllegalArgumentException(ANOTHER_KEY_TYPE_MESSAGE);
         }
     }
 
-    private static void requireKeysOfType(KeyRequestType requested, List<ListedKeyV2Dto> keys) {
-        if (!keys.stream().allMatch(key -> key.getKeyRequestType() == requested)) {
-            throw new IllegalArgumentException(ANOTHER_KEY_TYPE_MESSAGE);
+    private static boolean isOfOtherType(KeyRequestType requested, KeyEntryV2Dto entry) {
+        if (entry.getKey() != null) {
+            return entry.getKey().getKeyRequestType() != requested;
         }
+        return entry.getKeyData() != null && entry.getKeyData().getType() != descriptorTypeOf(requested);
     }
 
-    /** A key pair the token cannot use is reported by its private key. */
-    private static KeyTypeV2 unusableKeyTypeOf(KeyRequestType requested) {
-        return requested == KeyRequestType.SECRET ? KeyTypeV2.SECRET : KeyTypeV2.PRIVATE;
+    private static KeyTypeV2 descriptorTypeOf(KeyRequestType requested) {
+        return switch (requested) {
+            case SECRET -> KeyTypeV2.SECRET;
+            case KEY_PAIR -> KeyTypeV2.PRIVATE;
+        };
+    }
+
+    private static List<ListedKeyV2Dto> fullKeysOf(List<? extends KeyEntryV2Dto> entries) {
+        return entries.stream().map(KeyEntryV2Dto::getKey).filter(Objects::nonNull).toList();
     }
 
     private static void requireNameableHandles(List<ListedKeyV2Dto> keys) {
-        if (!keys.stream().allMatch(key -> KeyHandles.isUnambiguous(key.handle()))) {
+        if (!keys.stream().allMatch(OperationResponseValidator::hasNameableHandles)) {
             throw new IllegalArgumentException("Connector returned a key whose metadata cannot serve as a handle");
         }
     }
 
-    private static List<UnusableKeyV2Dto> unusableKeysOf(ListKeysResponseV2Dto response) {
-        return Objects.requireNonNullElse(response.getUnusableKeys(), List.of());
+    /** A pair's private handle counts too. The platform recognises a private key listed alone by it. */
+    private static boolean hasNameableHandles(ListedKeyV2Dto key) {
+        return KeyHandles.isUnambiguous(key.handle())
+                && (!(key instanceof ListedKeyPairV2Dto pair) || KeyHandles.isUnambiguous(privateHandleOf(pair)));
+    }
+
+    private static List<MetadataAttribute> privateHandleOf(ListedKeyPairV2Dto pair) {
+        return pair.getPrivateKeyData().getKeyMeta();
     }
 
     public OperationValidationResult validateEncrypt(CipherDataRequestV2Dto request,

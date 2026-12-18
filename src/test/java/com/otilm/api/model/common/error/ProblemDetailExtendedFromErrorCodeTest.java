@@ -1,8 +1,15 @@
 package com.otilm.api.model.common.error;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ProblemDetailExtendedFromErrorCodeTest {
 
@@ -43,5 +50,36 @@ class ProblemDetailExtendedFromErrorCodeTest {
         ProblemDetailExtended pd = ProblemDetailExtended
                 .fromErrorCode(ErrorCode.SERVICE_UNAVAILABLE, "detail", null, "corr-4");
         assertEquals(30, pd.getRetryAfterSeconds());
+    }
+
+    @ParameterizedTest
+    @MethodSource("codesRequiringCauses")
+    void aCodeThatRequiresCausesRefusesAProblemWithoutThem(ErrorCode code) {
+        List<ProblemCauseDto> none = List.of();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> ProblemDetailExtended.withCauses(code, "detail", null, "corr-6", none));
+    }
+
+    @Test
+    void theCausesReachTheProblem() {
+        List<ProblemCauseDto> causes = List.of(new ProblemCauseDto("visibleSignature", "No placement mode is set."));
+
+        ProblemDetailExtended pd = ProblemDetailExtended
+                .withCauses(ErrorCode.ATTRIBUTES_REJECTED, "detail", null, "corr-7", causes);
+
+        assertEquals(causes, pd.getCauses());
+    }
+
+    @Test
+    void aCodeThatNeedsNoCausesTakesNone() {
+        ProblemDetailExtended pd = ProblemDetailExtended
+                .withCauses(ErrorCode.VALIDATION_FAILED, "detail", null, "corr-8", List.of());
+
+        assertNull(pd.getCauses(), "an empty list must stay off the problem");
+    }
+
+    static Stream<ErrorCode> codesRequiringCauses() {
+        return Arrays.stream(ErrorCode.values()).filter(ErrorCode::requiresCauses);
     }
 }

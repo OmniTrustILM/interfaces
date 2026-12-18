@@ -1,6 +1,7 @@
 package com.otilm.api.model.connector.discovery.v2;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.otilm.api.model.common.attribute.common.MetadataAttribute;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -20,9 +21,15 @@ import lombok.ToString;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DiscoveryResultsResponseDto {
 
+    /**
+     * The element constraint rejects a null item when a page built in code is validated. On the wire it never fires:
+     * {@link DrainedItemDeserializer} turns a JSON null into an unreadable placeholder, which Core reports as that one
+     * item rather than failing the page.
+     */
     @Schema(description = "Items after the requested cursor, within the batch limits. A page with no items MUST be "
             + "an empty array; an omitted field is rejected.", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "items is required (send an explicit empty array for a page with no items)")
+    @JsonDeserialize(contentUsing = DrainedItemDeserializer.class)
     private List<@NotNull(message = "items must not contain a null item") @Valid DiscoveredItemDto> items;
 
     @Schema(description = "Highest item sequence assigned in the whole run so far, not just this page; 0 means none "

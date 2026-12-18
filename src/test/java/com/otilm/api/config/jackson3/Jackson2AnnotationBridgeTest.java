@@ -42,13 +42,17 @@ class Jackson2AnnotationBridgeTest {
         assertEquals(Set.of(), untranslated, "Add a Jackson 3 twin to Jackson2AnnotationBridge");
     }
 
-    /** The bridge reads {@code using} only, so any other attribute must be left at its default. */
+    /**
+     * The bridge reads {@code using} on both annotations and {@code contentUsing} only on {@link JsonDeserialize}. All
+     * other attributes must keep their defaults.
+     */
     private static boolean translated(Annotation annotation) throws ReflectiveOperationException {
         for (Method attribute : annotation.annotationType().getDeclaredMethods()) {
             Object value = attribute.invoke(annotation);
-            boolean ok = attribute.getName().equals("using")
-                    ? Jackson2AnnotationBridge.translates((Class<?>) value)
-                    : Objects.deepEquals(value, attribute.getDefaultValue());
+            boolean ok = (attribute.getName().equals("using")
+                    || annotation instanceof JsonDeserialize && attribute.getName().equals("contentUsing"))
+                            ? Jackson2AnnotationBridge.translates((Class<?>) value)
+                            : Objects.deepEquals(value, attribute.getDefaultValue());
             if (!ok) {
                 return false;
             }

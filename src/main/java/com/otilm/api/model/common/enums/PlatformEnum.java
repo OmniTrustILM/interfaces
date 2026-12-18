@@ -10,11 +10,16 @@ import com.otilm.api.model.client.connector.v2.ConnectorVersion;
 import com.otilm.api.model.client.connector.v2.FeatureFlag;
 import com.otilm.api.model.client.cryptography.key.KeyCompromiseReason;
 import com.otilm.api.model.client.cryptography.key.KeyRequestType;
+import com.otilm.api.model.client.discovery.DiscoveryWindowMode;
 import com.otilm.api.model.client.signing.profile.record.SigningRecordPersistenceMode;
 import com.otilm.api.model.client.signing.profile.scheme.ManagedSigningType;
 import com.otilm.api.model.client.signing.profile.scheme.SigningScheme;
 import com.otilm.api.model.client.signing.profile.workflow.SigningWorkflowType;
 import com.otilm.api.model.client.signing.profile.workflow.timestamp.TimestampSourceType;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificateApplyState;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformSource;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformState;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
 import com.otilm.api.model.common.HealthStatus;
 import com.otilm.api.model.common.attribute.common.AttributeType;
 import com.otilm.api.model.common.attribute.common.AttributeVersion;
@@ -29,18 +34,7 @@ import com.otilm.api.model.common.enums.cryptography.KeyFormat;
 import com.otilm.api.model.common.enums.cryptography.KeyType;
 import com.otilm.api.model.common.enums.cryptography.RsaEncryptionScheme;
 import com.otilm.api.model.common.enums.cryptography.RsaSignatureScheme;
-import com.otilm.api.model.common.signature.SignatureFamily;
 import com.otilm.api.model.common.signature.SignatureLevel;
-import com.otilm.api.model.common.signature.SignatureParameterGroup;
-import com.otilm.api.model.common.signature.parameters.pades.CommitmentType;
-import com.otilm.api.model.common.signature.parameters.pades.HorizontalAlignment;
-import com.otilm.api.model.common.signature.parameters.pades.ImageScaling;
-import com.otilm.api.model.common.signature.parameters.pades.PadesSignatureScope;
-import com.otilm.api.model.common.signature.parameters.pades.TextHorizontalAlignment;
-import com.otilm.api.model.common.signature.parameters.pades.TextPosition;
-import com.otilm.api.model.common.signature.parameters.pades.TextVerticalAlignment;
-import com.otilm.api.model.common.signature.parameters.pades.TextWrapping;
-import com.otilm.api.model.common.signature.parameters.pades.VerticalAlignment;
 import com.otilm.api.model.connector.cryptography.enums.TokenInstanceStatus;
 import com.otilm.api.model.connector.secrets.SecretType;
 import com.otilm.api.model.connector.secrets.content.KeyStoreType;
@@ -60,7 +54,9 @@ import com.otilm.api.model.core.certificate.CertificateSubjectType;
 import com.otilm.api.model.core.certificate.CertificateType;
 import com.otilm.api.model.core.certificate.CertificateValidationCheck;
 import com.otilm.api.model.core.certificate.CertificateValidationStatus;
+import com.otilm.api.model.core.certificate.CvcTerminalType;
 import com.otilm.api.model.core.certificate.QcType;
+import com.otilm.api.model.core.certificate.RenewalWindowSource;
 import com.otilm.api.model.core.cmp.CmpProfileVariant;
 import com.otilm.api.model.core.cmp.ProtectionMethod;
 import com.otilm.api.model.core.compliance.ComplianceRuleStatus;
@@ -73,11 +69,13 @@ import com.otilm.api.model.core.cryptoasset.PqcExplanationStepOutcome;
 import com.otilm.api.model.core.cryptoasset.PqcVerdict;
 import com.otilm.api.model.core.cryptography.key.KeyState;
 import com.otilm.api.model.core.cryptography.key.KeyUsage;
+import com.otilm.api.model.core.cryptography.key.TokenKeyOnboardingOutcome;
 import com.otilm.api.model.core.cryptography.key.TokenKeyStatus;
 import com.otilm.api.model.core.discovery.DiscoveryMessageSeverity;
 import com.otilm.api.model.core.discovery.DiscoveryStatus;
 import com.otilm.api.model.core.enums.CertificateProtocol;
 import com.otilm.api.model.core.enums.CertificateRequestFormat;
+import com.otilm.api.model.core.est.EstAuthenticationPolicy;
 import com.otilm.api.model.core.logging.enums.ActorType;
 import com.otilm.api.model.core.logging.enums.AuthMethod;
 import com.otilm.api.model.core.logging.enums.Module;
@@ -138,11 +136,18 @@ public enum PlatformEnum implements IPlatformEnum {
     CERTIFICATE_REQUEST_FORMAT(CertificateRequestFormat.class, "Certificate request format"),
     DISCOVERY_STATUS(DiscoveryStatus.class, "Discovery status"),
     DISCOVERY_MESSAGE_SEVERITY(DiscoveryMessageSeverity.class, "Discovery run message severity"),
+    DISCOVERY_WINDOW_MODE(DiscoveryWindowMode.class, "Discovery window mode"),
     PROTOCOL(CertificateProtocol.class, "Protocol used to issue certificate"),
     CERTIFICATE_SUBJECT_TYPE(CertificateSubjectType.class, "Subject Type of certificate"),
+    CVC_TERMINAL_TYPE(CvcTerminalType.class, "Terminal type of a card verifiable certificate"),
     CERTIFICATE_KEY_USAGE(CertificateKeyUsage.class, "Key Usage of Certificate"),
     CERTIFICATE_RELATION_TYPE(CertificateRelationType.class,
             "Type of relation between successor and predecessor certificate"),
+    RENEWAL_WINDOW_SOURCE(RenewalWindowSource.class, "Source of a certificate renewal window"),
+    TRUSTED_CERTIFICATE_PURPOSE(TrustedCertificatePurpose.class, "Trusted certificate purpose"),
+    TRUSTED_CERTIFICATE_PLATFORM_STATE(TrustedCertificatePlatformState.class, "Trusted certificate platform state"),
+    TRUSTED_CERTIFICATE_PLATFORM_SOURCE(TrustedCertificatePlatformSource.class, "Trusted certificate platform source"),
+    TRUSTED_CERTIFICATE_APPLY_STATE(TrustedCertificateApplyState.class, "Trusted certificate apply state"),
 
     // oid
     OID_CATEGORY(OidCategory.class, "OID Category"),
@@ -155,6 +160,7 @@ public enum PlatformEnum implements IPlatformEnum {
     KEY_USAGE(KeyUsage.class, "Key usage"),
     KEY_REQUEST_TYPE(KeyRequestType.class, "Key request type"),
     TOKEN_KEY_STATUS(TokenKeyStatus.class, "Status of a key found on a token"),
+    TOKEN_KEY_ONBOARDING_OUTCOME(TokenKeyOnboardingOutcome.class, "Outcome of onboarding a key found on a token"),
     KEY_COMPROMISE_REASON(KeyCompromiseReason.class, "Key compromise reason"),
     TOKEN_STATUS(TokenInstanceStatus.class, "Token instance status"),
     DIGEST_ALGORITHM(DigestAlgorithm.class, "Digest algorithm"),
@@ -174,6 +180,7 @@ public enum PlatformEnum implements IPlatformEnum {
 
     // Protocols
     PROTOCOL_CHALLENGE_SOURCE(ProtocolChallengeSource.class, "Protocol challenge source"),
+    EST_AUTHENTICATION_POLICY(EstAuthenticationPolicy.class, "EST authentication policy"),
     ACME_IDENTIFIER_MATCH_TYPE(AcmeIdentifierMatchType.class, "ACME identifier match type"),
     ACME_IDENTIFIER_AUTHORIZATION_MODE(AcmeIdentifierAuthorizationMode.class, "ACME identifier authorization mode"),
 
@@ -219,26 +226,13 @@ public enum PlatformEnum implements IPlatformEnum {
     // Signing
     MANAGED_SIGNING_TYPE(ManagedSigningType.class, "Managed Signing Type"),
     QC_TYPE(QcType.class, "QC Type"),
-    SIGNATURE_FAMILY(SignatureFamily.class, "Signature Family"),
     SIGNATURE_LEVEL(SignatureLevel.class, "Signature Level"),
-    SIGNATURE_PARAMETER_GROUP(SignatureParameterGroup.class, "Signature Parameter Group"),
     SIGNING_PROTOCOL(SigningProtocol.class, "Signing Protocol"),
     SIGNING_RECORD_PERSISTENCE_MODE(SigningRecordPersistenceMode.class, "Signing Record Persistence Mode"),
     SIGNING_SCHEME(SigningScheme.class, "Signing Scheme"),
     SIGNING_WORKFLOW_TYPE(SigningWorkflowType.class, "Signing Workflow Type"),
     TIMESTAMP_SOURCE_TYPE(TimestampSourceType.class, "Timestamp Source Type"),
     TSP_AUTHENTICATION_METHOD(TspAuthenticationMethod.class, "TSP Authentication Method"),
-
-    // PAdES signature parameters
-    PADES_SIGNATURE_SCOPE(PadesSignatureScope.class, "PAdES Signature Scope"),
-    PADES_COMMITMENT_TYPE(CommitmentType.class, "PAdES Commitment Type"),
-    PADES_ANCHOR_HORIZONTAL_ALIGNMENT(HorizontalAlignment.class, "PAdES Anchor Horizontal Alignment"),
-    PADES_ANCHOR_VERTICAL_ALIGNMENT(VerticalAlignment.class, "PAdES Anchor Vertical Alignment"),
-    PADES_TEXT_WRAPPING(TextWrapping.class, "PAdES Text Wrapping"),
-    PADES_TEXT_POSITION(TextPosition.class, "PAdES Text Position"),
-    PADES_TEXT_HORIZONTAL_ALIGNMENT(TextHorizontalAlignment.class, "PAdES Text Horizontal Alignment"),
-    PADES_TEXT_VERTICAL_ALIGNMENT(TextVerticalAlignment.class, "PAdES Text Vertical Alignment"),
-    PADES_IMAGE_SCALING(ImageScaling.class, "PAdES Image Scaling"),
 
     // CBOM
     CBOM_ASSET_SYNC_STATE(CbomAssetSyncState.class, "CBOM asset sync state"),

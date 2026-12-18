@@ -29,7 +29,7 @@ public class ComplianceRulesResponseDto {
     private String name;
 
     @Schema(description = "Type of the certificate to which this rule can be applied",
-            requiredMode = Schema.RequiredMode.REQUIRED, examples = {"X509"})
+            requiredMode = Schema.RequiredMode.REQUIRED, examples = {"X.509"})
     private CertificateType certificateType;
 
     @Schema(description = "Rule attributes")

@@ -3,13 +3,22 @@ package com.otilm.api.interfaces.connector.v3;
 import com.otilm.api.interfaces.connector.common.v2.AuthProtectedConnectorController;
 import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
+import com.otilm.api.model.common.error.ProblemDetailExtended;
+import com.otilm.api.model.connector.v3.authority.AuthorityConnectionResponseDto;
 import com.otilm.api.model.connector.v3.authority.CaCertificatesRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CaCertificatesResponseDto;
+import com.otilm.api.model.connector.v3.authority.CertificateTypesRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlRequestDtoV3;
 import com.otilm.api.model.connector.v3.authority.CrlResponseDto;
+import com.otilm.api.model.connector.v3.authority.SupportedCertificateTypeDtoV3;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -30,11 +39,20 @@ public interface AuthorityController extends AuthProtectedConnectorController {
     List<BaseAttribute> listAuthorityAttributes();
 
     @Operation(summary = "Check authority connection",
-            description = "Validate authority attributes by attempting to reach the upstream CA")
-    @ApiResponse(responseCode = "204", description = "Upstream CA is reachable with these attributes")
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<Void> checkAuthorityConnection(@io.swagger.v3.oas.annotations.parameters.RequestBody(
-            description = "Authority attributes", required = true) @RequestBody List<RequestAttribute> attributes);
+            description = "Validate and prepare the authority: validate the authority attributes by reaching the "
+                    + "upstream CA, and return any metadata learned from it. Core calls this on every create and edit "
+                    + "of the authority and replaces the authority's metadata with the returned list; a 204, or a 200 "
+                    + "whose metadata is absent, null or empty, clears it. Metadata must never carry secrets.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                    description = "Upstream CA is reachable with these attributes; the body carries authority metadata"),
+            @ApiResponse(responseCode = "204",
+                    description = "Upstream CA is reachable with these attributes; no authority metadata",
+                    content = @Content(schema = @Schema(hidden = true)))})
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<AuthorityConnectionResponseDto> checkAuthorityConnection(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Authority attributes",
+                    required = true) @RequestBody List<RequestAttribute> attributes);
 
     @Operation(summary = "List RA Profile Attributes",
             description = "RA profile attribute schema given authority context")
@@ -57,4 +75,25 @@ public interface AuthorityController extends AuthProtectedConnectorController {
     @PostMapping(path = "/caCertificates", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     CaCertificatesResponseDto getCaCertificates(@RequestBody CaCertificatesRequestDtoV3 request);
+
+    @Operation(summary = "List supported certificate types",
+            description = "List the certificate types the authority issues, or the types it issues through one RA "
+                    + "profile when the RA profile attributes are given. Each type appears at most once, and X.509 is "
+                    + "listed like any other type: a non-empty response is the whole answer, and an empty one means "
+                    + "X.509 only. Core ignores a listed type it does not know, and refuses a response in which it knows none. Optional endpoint — see responses.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                    description = "Supported certificate types retrieved; an empty array means X.509 only"),
+            @ApiResponse(responseCode = "404",
+                    description = "Endpoint not served by this connector — Core treats the authority as issuing X.509 only",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetailExtended.class))),
+            @ApiResponse(responseCode = "501",
+                    description = "Connector declines the operation (ErrorCode.OPERATION_NOT_SUPPORTED) — Core treats the authority as issuing X.509 only",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ProblemDetailExtended.class)))})
+    @PostMapping(path = "/certificateTypes", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    List<@NotNull SupportedCertificateTypeDtoV3> listCertificateTypes(
+            @RequestBody @Valid CertificateTypesRequestDtoV3 request);
 }

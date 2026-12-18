@@ -1,15 +1,23 @@
 package com.otilm.api.model.core.logging;
 
+import com.otilm.api.model.client.attribute.RequestAttributeV3;
 import com.otilm.api.model.client.auth.UserIdentificationRequestDto;
 import com.otilm.api.model.client.authority.ClientBaseEndEntityRequestDto;
 import com.otilm.api.model.client.authority.LegacyClientCertificateSignRequestDto;
+import com.otilm.api.model.client.certificate.UploadCertificateRequestDto;
 import com.otilm.api.model.client.cmp.BaseCmpProfileRequestDto;
 import com.otilm.api.model.client.scep.BaseScepProfileRequestDto;
+import com.otilm.api.model.client.signing.nativesigning.SignDocumentItemDto;
+import com.otilm.api.model.client.signing.nativesigning.SignDocumentRequestDto;
+import com.otilm.api.model.client.signing.nativesigning.SignDocumentResultDto;
+import com.otilm.api.model.client.signing.nativesigning.SignRawResultDto;
 import com.otilm.api.model.client.signing.protocols.tsp.TspBasicCredentialCreateRequestDto;
 import com.otilm.api.model.client.signing.protocols.tsp.TspBasicCredentialUpdateRequestDto;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePurpose;
+import com.otilm.api.model.client.trustedcertificate.TrustedCertificateRequestDto;
+import com.otilm.api.model.client.trustedcertificate.v2.TrustedCertificateAddRequestDto;
 import com.otilm.api.model.common.attribute.common.content.data.FileAttributeContentData;
 import com.otilm.api.model.common.events.data.CertificateRegisteredEventData;
-import com.otilm.api.model.common.signature.parameters.pades.PadesVisibleSignatureDto;
 import com.otilm.api.model.connector.cryptography.v2.key.ExportKeyRequestV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ImportKeyRequestV2Dto;
 import com.otilm.api.model.connector.secrets.content.ApiKeySecretContent;
@@ -24,11 +32,14 @@ import com.otilm.api.model.core.acme.AcmeEabKeyDto;
 import com.otilm.api.model.core.authority.BaseEndEntityRequestDto;
 import com.otilm.api.model.core.authority.CertificateSignRequestDto;
 import com.otilm.api.model.core.cryptography.key.KeyItemDetailDto;
+import com.otilm.api.model.core.secret.UploadedFile;
 import com.otilm.api.model.core.settings.authentication.OAuth2ProviderSettingsUpdateDto;
 import com.otilm.api.model.core.v2.ClientCertificateIssueRequestDto;
 import com.otilm.api.model.core.v2.ClientCertificateRegistrationDto;
 import com.otilm.api.model.core.v2.ClientCertificateRekeyRequestDto;
 import com.otilm.api.model.core.v2.ClientCertificateRenewRequestDto;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -75,18 +86,19 @@ class SensitiveFieldsTest {
                         Arguments.of(CertificateRegisteredEventData.class, "credential"),
                         Arguments.of(AcmeEabKeyDto.class, "key"),
                         Arguments.of(BaseEndEntityRequestDto.class, "password"),
-                        Arguments.of(ClientBaseEndEntityRequestDto.class, "password"));
+                        Arguments.of(ClientBaseEndEntityRequestDto.class, "password"),
+                        Arguments.of(SignDocumentItemDto.class, "document"),
+                        Arguments.of(SignDocumentResultDto.class, "output"),
+                        Arguments.of(SignRawResultDto.class, "signature"),
+                        Arguments.of(TrustedCertificateAddRequestDto.class, "certificateContent"),
+                        Arguments.of(TrustedCertificateRequestDto.class, "certificateContent"),
+                        Arguments.of(UploadCertificateRequestDto.class, "certificate"));
     }
 
     @ParameterizedTest(name = "{0}.{1}")
     @MethodSource("secretFields")
     void everySecretField_isMarkedSensitive(Class<?> type, String fieldName) throws NoSuchFieldException {
         assertTrue(type.getDeclaredField(fieldName).isAnnotationPresent(Sensitive.class));
-    }
-
-    @Test
-    void stampImage_isMarkedSensitive() throws NoSuchFieldException {
-        assertTrue(PadesVisibleSignatureDto.class.getDeclaredField("image").isAnnotationPresent(Sensitive.class));
     }
 
     @Test
@@ -136,6 +148,56 @@ class SensitiveFieldsTest {
         data.setMimeType("application/x-pkcs12");
 
         assertTrue(data.toString().contains("none"));
+    }
+
+    @Test
+    void nativeSigningPayloads_stayOutOfToString() {
+        SignDocumentRequestDto request = new SignDocumentRequestDto();
+        request.setItems(List.of(new SignDocumentItemDto("first", "document-bytes".getBytes(), null)));
+        request.setSigningRequestAttributes(List.of(new RequestAttributeV3()));
+        SignDocumentResultDto result = new SignDocumentResultDto("first", null, "output-bytes".getBytes(),
+                "application/pdf");
+
+        String renderedRequest = request.toString();
+        String renderedResult = result.toString();
+
+        assertTrue(renderedRequest.contains("first"));
+        assertFalse(renderedRequest.contains("document="));
+        assertFalse(renderedRequest.contains("signingRequestAttributes="));
+        assertTrue(renderedResult.contains("application/pdf"));
+        assertFalse(renderedResult.contains("output="));
+    }
+
+    @Test
+    void trustedCertificateUpload_staysOutOfToString() {
+        TrustedCertificateAddRequestDto request = new TrustedCertificateAddRequestDto();
+        request.setCertificateContent(new UploadedFile("uploaded-file-with-a-private-key".getBytes()));
+        request.setPurposes(Set.of(TrustedCertificatePurpose.VALIDATION));
+
+        String rendered = request.toString();
+
+        assertTrue(rendered.contains("VALIDATION"));
+        assertFalse(rendered.contains("uploaded-file-with-a-private-key"));
+    }
+
+    @Test
+    void deprecatedTrustedCertificateUpload_staysOutOfToString() {
+        TrustedCertificateRequestDto request = new TrustedCertificateRequestDto();
+        request.setCertificateContent("uploaded-file-with-a-private-key".getBytes());
+
+        String rendered = request.toString();
+
+        assertFalse(rendered.contains("certificateContent="));
+    }
+
+    @Test
+    void certificateUpload_staysOutOfToString() {
+        UploadCertificateRequestDto request = new UploadCertificateRequestDto();
+        request.setCertificate("uploaded-file-with-a-private-key");
+
+        String rendered = request.toString();
+
+        assertFalse(rendered.contains("uploaded-file-with-a-private-key"));
     }
 
     @Test

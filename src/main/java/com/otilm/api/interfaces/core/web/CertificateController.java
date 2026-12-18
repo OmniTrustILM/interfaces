@@ -25,6 +25,7 @@ import com.otilm.api.model.client.certificate.UploadCertificateRequestDto;
 import com.otilm.api.model.common.ErrorMessageDto;
 import com.otilm.api.model.common.UuidDto;
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
+import com.otilm.api.model.core.certificate.BulkEarlyRenewalRequestDto;
 import com.otilm.api.model.core.certificate.CertificateChainDownloadResponseDto;
 import com.otilm.api.model.core.certificate.CertificateChainResponseDto;
 import com.otilm.api.model.core.certificate.CertificateContentDto;
@@ -122,8 +123,20 @@ public interface CertificateController extends AuthProtectedController {
             @RequestParam CertificateFormatEncoding encoding)
             throws NotFoundException, CertificateException, IOException;
 
-    @Operation(summary = "Delete a certificate")
-    @ApiResponses(value = {@ApiResponse(responseCode = "204", description = "Certificate deleted")})
+    @Operation(summary = "Delete a certificate",
+            description = "Refused while a user or a Signing Profile version, current or superseded, uses the "
+                    + "certificate, and while the certificate is trusted: remove its trust first. A certificate "
+                    + "trusted for the platform through the deployment configuration stays until it leaves that "
+                    + "configuration.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Certificate deleted"),
+            @ApiResponse(responseCode = "422",
+                    description = "Certificate is in use or trusted, or a location's connector refused to remove it",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                            examples = {
+                                    @ExampleObject(value = "[\"Could not delete certificate signer.example.com with "
+                                            + "UUID 6f1c2a4e-0b7d-4c1e-9a53-2d8e7f6a1b90: it is used by the current "
+                                            + "version of Signing Profile(s): code-signing.\"]")}))})
     @DeleteMapping(path = "/{uuid}", produces = {MediaType.APPLICATION_JSON_VALUE})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteCertificate(@Parameter(description = "Certificate UUID") @PathVariable UUID uuid)
@@ -246,19 +259,29 @@ public interface CertificateController extends AuthProtectedController {
             @RequestBody @Valid CertificateKeystoreRequestDto request) throws NotFoundException, ValidationException,
             ConnectorException, AttributeException, CertificateException, IOException;
 
-    @Operation(summary = "Delete multiple certificates", description = "In this operation, when the list of "
-            + "Certificate UUIDs are provided and the filter is left as null or undefined, then the change will "
-            + "be applied only to the list of Certificate UUIDs provided. When the filter is provided in the request, "
-            + "the list of UUIDs will be ignored and the change will be applied for the all the certificates that matches "
-            + "the filter criteria. To apply this change for all the Certificates in the inventory, "
-            + "provide an empty array \"[]\" for the value of \"filters\" in the request body")
+    @Operation(summary = "Delete multiple certificates", description = "Deletes the certificates listed in "
+            + "\"uuids\". Deleting by filters is not supported: a request with filters and no UUIDs is refused, and "
+            + "filters sent beside UUIDs are ignored. Deletion runs in the background. It skips certificates that "
+            + "are bound to a user, are trusted, or are used by a current or superseded Signing Profile version. "
+            + "The requester gets a notification for each skipped certificate.")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Certificates deleted"),
+            @ApiResponse(responseCode = "200", description = "Bulk delete started"),
             @ApiResponse(responseCode = "501", description = "Certificate objects delete by filters not supported")})
     @PostMapping(path = "/delete", consumes = {MediaType.APPLICATION_JSON_VALUE},
             produces = {MediaType.APPLICATION_JSON_VALUE})
     BulkOperationResponse bulkDeleteCertificate(@RequestBody RemoveCertificateDto request)
             throws NotFoundException, NotSupportedException;
+
+    @Operation(summary = "Request early renewal of multiple certificates",
+            description = "Marks the certificates "
+                    + "with the provided UUIDs for early renewal, spread over the requested period")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Early renewal requested for the certificates"),
+            @ApiResponse(responseCode = "422", description = "Unprocessable Content",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class))))})
+    @PostMapping(path = "/earlyRenewal", consumes = {MediaType.APPLICATION_JSON_VALUE},
+            produces = {MediaType.APPLICATION_JSON_VALUE})
+    BulkOperationResponse bulkRequestEarlyRenewal(@RequestBody @Valid BulkEarlyRenewalRequestDto request);
 
     @Operation(operationId = "getCertificateSearchableFields",
             summary = "Get Certificate searchable fields information",

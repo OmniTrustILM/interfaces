@@ -3,11 +3,10 @@ package com.otilm.api.model.client.signing.profile.workflow;
 import com.otilm.api.model.client.attribute.ResponseAttribute;
 import com.otilm.api.model.client.signing.profile.workflow.timestamp.TimestampSourceDto;
 import com.otilm.api.model.common.NameAndUuidDto;
-import com.otilm.api.model.common.signature.SignatureFamily;
 import com.otilm.api.model.common.signature.SignatureLevel;
-import com.otilm.api.model.common.signature.SignatureParameterGroup;
-import com.otilm.api.model.common.signature.parameters.SignatureParametersDto;
+import com.otilm.api.model.common.validation.SignatureFamilyFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Pattern;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,9 +24,7 @@ import lombok.ToString;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@Schema(name = "ContentSigningWorkflowDto",
-        description = "Content signing workflow configuration. The validation material that LONG_TERM and ARCHIVAL "
-                + "embed is fetched by the Signature Formatting Provider and is not configured here.")
+@Schema(name = "ContentSigningWorkflowDto", description = "Content signing workflow configuration")
 @ToString(callSuper = true)
 public class ContentSigningWorkflowDto extends WorkflowDto {
 
@@ -36,24 +33,25 @@ public class ContentSigningWorkflowDto extends WorkflowDto {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private NameAndUuidDto signatureFormattingConnector;
 
-    @Schema(description = "Attributes configured on the Signature Formatting Provider that control DTBS construction "
-            + "for the content signing workflow. Applicable only when ILM-managed signing is used. These attributes "
-            + "carry operator-only settings; a request supplies signature parameters only in the groups that "
-            + "allowedRequestParameterGroups lists.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Values of the Signature Formatting Provider's signing profile attributes and signing "
+            + "request attributes, which control DTBS construction for the content-signing workflow. A signing "
+            + "request attribute's value here is the one a signing request inherits. Applicable only when "
+            + "ILM-managed signing is used.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<ResponseAttribute> signatureFormattingConnectorAttributes = new ArrayList<>();
 
     @Schema(description = "Signature family this profile produces. "
             + "Present only when ILM-managed signing is used; null for delegated signing.",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    private SignatureFamily family;
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED, example = "pades")
+    @Pattern(regexp = SignatureFamilyFormat.REGEX, message = SignatureFamilyFormat.MESSAGE)
+    private String family;
 
-    @Schema(description = "Highest signature level a request may ask for. A request asking for more is rejected. "
+    @Schema(description = "Signature level at which the profile signs every document. "
             + "Present only when ILM-managed signing is used; null for delegated signing.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    private SignatureLevel maxLevel;
+    private SignatureLevel level;
 
-    @Schema(description = "Source of the timestamps embedded at level TIMESTAMPED and above. "
-            + "Set when maxLevel is TIMESTAMPED or higher.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Source of the timestamps embedded at level TIMESTAMPED. Set when level is TIMESTAMPED.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private TimestampSourceDto timestampSource;
 
     @Schema(description = "Demand the nonRepudiation key-usage bit specifically, for commitment-grade profiles. "
@@ -66,19 +64,12 @@ public class ContentSigningWorkflowDto extends WorkflowDto {
             + "usage. Applies to ILM-managed signing only.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Set<String> requiredExtendedKeyUsageOids = new LinkedHashSet<>();
 
-    @Schema(description = "Signature parameter groups which a signing request may supply. Empty for delegated signing. "
-            + "Membership is the only permission mechanism. A request carrying any field of a group absent from this "
-            + "list is rejected, even when the value matches the profile's own. An empty list accepts no "
-            + "request-supplied group. Independent of defaultSignatureParameters: a group may be allowed with no "
-            + "default (pure pass-through), or carry a default without being allowed (operator-fixed).",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    private Set<SignatureParameterGroup> allowedRequestParameterGroups = new LinkedHashSet<>();
-
-    @Schema(description = "Signature parameters this profile applies when a request does not override them. Null for "
-            + "delegated signing. Merged field by field with the request winning; list-typed fields, and a placement "
-            + "in a different addressing mode, replace the default wholesale.",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    private SignatureParametersDto defaultSignatureParameters;
+    @Schema(description = "Names of the permission groups and signing request attributes the Signing Profile allows. A "
+            + "group name from `properties.group` allows a signing request to set every signing request attribute in "
+            + "that group, and an attribute name allows it to set that attribute alone. A request setting any other "
+            + "signing request attribute is refused, even when its value matches the profile value. Empty allows none "
+            + "and is always empty for delegated signing.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private Set<String> allowedSigningRequestAttributes = new LinkedHashSet<>();
 
     public ContentSigningWorkflowDto() {
         super(SigningWorkflowType.CONTENT_SIGNING);

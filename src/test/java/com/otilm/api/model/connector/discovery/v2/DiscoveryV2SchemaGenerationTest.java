@@ -65,10 +65,43 @@ class DiscoveryV2SchemaGenerationTest {
     void thePayloadSubschemasPublishTheirOwnFields() {
         Map<String, Schema> schemas = openApi31Schemas(DiscoveredItemPayloadDto.class);
 
-        assertEquals(Set.of("resource", "certificateData"),
+        assertEquals(Set.of("resource", "certificateData", "certificateType"),
                 schemas.get("DiscoveredCertificateDto").getProperties().keySet());
-        assertEquals(Set.of("resource", "type", "algorithm", "length", "fingerprint", "publicKeyFormat", "publicKey"),
+        assertEquals(Set
+                .of("resource", "type", "algorithm", "length", "fingerprint", "publicKeyFormat", "publicKey",
+                        "algorithmIdentifier"),
                 schemas.get("DiscoveredKeyDto").getProperties().keySet());
+    }
+
+    @Test
+    void drainPublishesAnOptionalCertificateTypeAndKeepsItemDecodingInternal() {
+        Map<String, Schema> schemas = openApi31Schemas(DiscoveryResultsResponseDto.class);
+        Schema<?> certificate = schemas.get("DiscoveredCertificateDto");
+        Schema<?> type = certificate.getProperties().get("certificateType");
+        assertNotNull(type);
+        assertEquals("#/components/schemas/CertificateType", type.get$ref());
+        assertEquals("X.509", type.getDefault());
+        assertEquals(List.of("X.509", "SSH", "CVC"), schemas.get("CertificateType").getEnum());
+        assertFalse(certificate.getRequired().contains("certificateType"));
+
+        Schema<?> items = (Schema<?>) schemas.get("DiscoveryResultsResponseDto").getProperties().get("items");
+        assertEquals("#/components/schemas/DiscoveredItemDto", items.getItems().get$ref());
+        assertEquals(Set.of("sequence", "uniqueRef", "payload", "meta", "discoveredAt"),
+                schemas.get("DiscoveredItemDto").getProperties().keySet());
+    }
+
+    @Test
+    void theKeyPayloadPublishesItsAlgorithmIdentifierAsAByteString() {
+        Map<String, Schema> schemas = openApi31Schemas(DiscoveredItemPayloadDto.class);
+
+        Schema<?> algorithmIdentifier = (Schema<?>) schemas
+                .get("DiscoveredKeyDto")
+                .getProperties()
+                .get("algorithmIdentifier");
+
+        assertEquals(Set.of("string"), algorithmIdentifier.getTypes());
+        assertEquals("byte", algorithmIdentifier.getFormat());
+        assertFalse(schemas.get("DiscoveredKeyDto").getRequired().contains("algorithmIdentifier"));
     }
 
     /**
@@ -140,6 +173,8 @@ class DiscoveryV2SchemaGenerationTest {
 
         assertTrue(resolvesProperty(viaStatus.get("DiscoveryProgressDto"), "byResource", viaStatus),
                 "DiscoveryProgressDto must carry byResource on the status path");
+        assertTrue(resolvesProperty(viaStatus.get("DiscoveryProgressDto"), "coverageIncomplete", viaStatus));
+        assertTrue(resolvesProperty(viaDetail.get("DiscoveryProgressDto"), "coverageIncomplete", viaDetail));
 
         Schema<?> leafViaStatus = viaStatus.get("DiscoveryResourceProgressDto");
         assertNotNull(leafViaStatus, "the per-resource leaf component must be emitted on the status path");
@@ -456,5 +491,19 @@ class DiscoveryV2SchemaGenerationTest {
         assertTrue(items.getTypes() != null && items.getTypes().contains("string"),
                 "the offer's items must be strings: " + items);
         assertNotNull(offer.getDescription(), "the offer must keep its description");
+    }
+
+    /** An optional instant: a generated client must see a date-time it need not send. */
+    @Test
+    void discoverSinceIsAnOptionalDateTime() {
+        Schema<?> request = openApi31Schemas(DiscoveryInitiateRequestDto.class).get("DiscoveryInitiateRequestDto");
+        Schema<?> discoverSince = (Schema<?>) request.getProperties().get("discoverSince");
+
+        assertNotNull(discoverSince, "DiscoveryInitiateRequestDto publishes no discoverSince");
+        assertTrue(discoverSince.getTypes() != null && discoverSince.getTypes().contains("string"),
+                "discoverSince must be a string: " + discoverSince);
+        assertEquals("date-time", discoverSince.getFormat());
+        assertNotNull(discoverSince.getDescription(), "discoverSince must keep its description");
+        assertRequired(DiscoveryInitiateRequestDto.class, "discoverSince", false);
     }
 }

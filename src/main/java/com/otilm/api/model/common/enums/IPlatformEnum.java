@@ -12,4 +12,17 @@ public interface IPlatformEnum extends Serializable {
 
     String getDescription();
 
+    /** Markdown shown beside this value in the API reference. */
+    default String getReferenceDescription() {
+        return headingWithDescription("**" + getLabel() + "**");
+    }
+
+    default boolean hasDescription() {
+        return getDescription() != null && !getDescription().isBlank();
+    }
+
+    default String headingWithDescription(String heading) {
+        return hasDescription() ? heading + ". " + getDescription() : heading;
+    }
+
 }

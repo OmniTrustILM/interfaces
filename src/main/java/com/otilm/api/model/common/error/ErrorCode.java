@@ -2,6 +2,8 @@ package com.otilm.api.model.common.error;
 
 import com.otilm.api.model.client.connector.v2.ConnectorInterface;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.EnumSet;
+import java.util.Set;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
@@ -40,19 +42,24 @@ public enum ErrorCode {
     // rather than surfacing the failure to the API caller. Not client-retryable (retryable=false).
     ATTRIBUTE_DEFINITION_NOT_FOUND(ProblemTypeCategory.CONNECTOR, null, "Attribute definition not found",
             HttpStatus.NOT_FOUND, false),
+    PARAMETER_UNSUPPORTED(ProblemTypeCategory.CONNECTOR, null,
+            "Requested parameter or signature family is not supported by this connector",
+            HttpStatus.UNPROCESSABLE_CONTENT, false),
 
-    // Document handling — raised by the content-signing formatting contract.
+    // Document handling — raised by the content-signing contract.
     DOCUMENT_MALFORMED(ProblemTypeCategory.CONNECTOR, null, "Document cannot be parsed as the declared format",
             HttpStatus.UNPROCESSABLE_CONTENT, false),
     SIGNATURE_NOT_FOUND(ProblemTypeCategory.CONNECTOR, null, "Document contains no signature this operation can act on",
             HttpStatus.UNPROCESSABLE_CONTENT, false),
-    PARAMETER_UNSUPPORTED(ProblemTypeCategory.CONNECTOR, null,
-            "Requested parameter or signature family is not supported by this connector",
-            HttpStatus.UNPROCESSABLE_CONTENT, false),
     SIGNATURE_PLACEMENT_REJECTED(ProblemTypeCategory.CONNECTOR, null,
             "Document cannot hold the visible signature at the requested place", HttpStatus.UNPROCESSABLE_CONTENT,
             false),
+    SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED(ProblemTypeCategory.CONNECTOR, null,
+            "Signature cannot hold its timestamp at the requested placement", HttpStatus.UNPROCESSABLE_CONTENT, false),
     DOCUMENT_SIGNING_FORBIDDEN(ProblemTypeCategory.CONNECTOR, null, "Document forbids the requested signature",
+            HttpStatus.UNPROCESSABLE_CONTENT, false),
+    ATTRIBUTES_REJECTED(ProblemTypeCategory.CONNECTOR, null,
+            "Signing request attribute is undeclared or invalid, or the merged values are incomplete or contradictory",
             HttpStatus.UNPROCESSABLE_CONTENT, false),
 
     // Replayed-context divergence. Distinct from VALIDATION_FAILED: the body is well formed, so no field
@@ -118,6 +125,8 @@ public enum ErrorCode {
     private final HttpStatus status;
     private final boolean retryable;
 
+    private static final Set<ErrorCode> CAUSES_REQUIRED = EnumSet.of(ATTRIBUTES_REJECTED);
+
     ErrorCode(ProblemTypeCategory category, ConnectorInterface interfaceCode, String title, HttpStatus status,
             boolean retryable) {
         this.category = category;
@@ -125,6 +134,11 @@ public enum ErrorCode {
         this.title = title;
         this.status = status;
         this.retryable = retryable;
+    }
+
+    /** A problem with this code must list at least one cause, so the caller learns what was refused. */
+    public boolean requiresCauses() {
+        return CAUSES_REQUIRED.contains(this);
     }
 
 }

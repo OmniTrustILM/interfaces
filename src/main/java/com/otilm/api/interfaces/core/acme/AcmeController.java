@@ -16,7 +16,9 @@ import com.otilm.api.model.core.acme.Directory;
 import com.otilm.api.model.core.acme.KeyRollover;
 import com.otilm.api.model.core.acme.NewAccountRequest;
 import com.otilm.api.model.core.acme.Order;
+import com.otilm.api.model.core.acme.OrderList;
 import com.otilm.api.model.core.acme.ProblemDocument;
+import com.otilm.api.model.core.acme.RenewalInfo;
 import io.swagger.v3.oas.annotations.ExternalDocumentation;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,7 +31,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
 import java.security.spec.InvalidKeySpecException;
-import java.util.List;
 import java.util.Map;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -69,6 +70,25 @@ public interface AcmeController extends NoAuthController {
     @GetMapping(path = "/directory", produces = {"application/json"})
     ResponseEntity<Directory> getDirectory(
             @Parameter(description = "ACME Profile name") @PathVariable String acmeProfileName)
+            throws NotFoundException, AcmeProblemDocumentException;
+
+    @Operation(summary = "Get Renewal Information",
+            externalDocs = @ExternalDocumentation(description = "RFC 9773, section 4.2",
+                    url = "https://datatracker.ietf.org/doc/html/rfc9773#section-4.2"))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Renewal information retrieved"),
+            @ApiResponse(responseCode = "400", description = "Malformed certificate identifier",
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDocument.class))),
+            @ApiResponse(responseCode = "404", description = "Renewal information not available",
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDocument.class)))})
+    @GetMapping(path = "/renewal-info/{certId}", produces = {"application/json"})
+    ResponseEntity<RenewalInfo> getRenewalInfo(
+            @Parameter(description = "ACME Profile name") @PathVariable String acmeProfileName,
+            @Parameter(
+                    description = "Certificate identifier: the base64url-encoded authority key identifier and serial number, "
+                            + "joined by `.`") @PathVariable String certId)
             throws NotFoundException, AcmeProblemDocumentException;
 
     @Operation(summary = "New Nonce",
@@ -150,10 +170,10 @@ public interface AcmeController extends NoAuthController {
     @PostMapping(path = "/orders/{accountId}", consumes = {"application/jose+json"}, produces = {"application/json"})
     @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "List Orders JWS Payload", required = true,
             content = @Content(mediaType = "application/jose+json", examples = {@ExampleObject(value = "")}))
-    ResponseEntity<List<Order>> listOrders(
+    ResponseEntity<OrderList> listOrders(
             @Parameter(description = "ACME Profile name") @PathVariable String acmeProfileName,
-            @Parameter(description = "Account Id") @PathVariable String accountId)
-            throws NotFoundException, AcmeProblemDocumentException;
+            @Parameter(description = "Account Id") @PathVariable String accountId,
+            @RequestBody(required = false) String jwsBody) throws NotFoundException, AcmeProblemDocumentException;
 
     @Operation(summary = "Get Authorizations for an Order",
             externalDocs = @ExternalDocumentation(description = "RFC 8555, section 7.5",
@@ -179,7 +199,8 @@ public interface AcmeController extends NoAuthController {
             content = @Content(schema = @Schema(implementation = Map.class), mediaType = "application/jose+json"))
     ResponseEntity<Challenge> validateChallenge(
             @Parameter(description = "ACME Profile name") @PathVariable String acmeProfileName,
-            @Parameter(description = "Challenge Id") @PathVariable String challengeId)
+            @Parameter(description = "Challenge Id") @PathVariable String challengeId,
+            @RequestBody(required = false) String jwsBody)
             throws NotFoundException, NoSuchAlgorithmException, InvalidKeySpecException, AcmeProblemDocumentException;
 
     @Operation(summary = "Get Order details",
@@ -190,8 +211,8 @@ public interface AcmeController extends NoAuthController {
     @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Get Order details payload", required = true,
             content = @Content(mediaType = "application/jose+json", examples = {@ExampleObject(value = "")}))
     ResponseEntity<Order> getOrder(@Parameter(description = "ACME Profile name") @PathVariable String acmeProfileName,
-            @Parameter(description = "Order Id") @PathVariable String orderId)
-            throws NotFoundException, AcmeProblemDocumentException;
+            @Parameter(description = "Order Id") @PathVariable String orderId,
+            @RequestBody(required = false) String jwsBody) throws NotFoundException, AcmeProblemDocumentException;
 
     @Operation(summary = "Finalize Order", externalDocs = @ExternalDocumentation(description = "RFC 8555, section 7.4",
             url = "https://datatracker.ietf.org/doc/html/rfc8555#:~:text=the%20order%20resource%27s-,finalize,-URL.%0A%20%20%20The%20POST"))
@@ -219,8 +240,9 @@ public interface AcmeController extends NoAuthController {
             content = @Content(mediaType = "application/jose+json", examples = {@ExampleObject(value = "")}))
     ResponseEntity<Resource> downloadCertificate(
             @Parameter(description = "ACME Profile name") @PathVariable String acmeProfileName,
-            @Parameter(description = "Certificate Id") @PathVariable String certificateId)
-            throws NotFoundException, CertificateException;
+            @Parameter(description = "Certificate Id") @PathVariable String certificateId,
+            @RequestBody(required = false) String jwsBody)
+            throws NotFoundException, CertificateException, AcmeProblemDocumentException;
 
     @Operation(summary = "Revoke Certificate",
             externalDocs = @ExternalDocumentation(description = "RFC 8555, section 7.6",

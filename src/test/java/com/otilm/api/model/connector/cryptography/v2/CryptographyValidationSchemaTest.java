@@ -6,8 +6,8 @@ import com.otilm.api.model.connector.cryptography.v2.key.ImportKeyRequestV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.ImportableKeyTypeV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyOperationResponseV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.KeyPairDataResponseV2Dto;
+import com.otilm.api.model.connector.cryptography.v2.key.KeyResolutionV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.PrivateKeyDataV2Dto;
-import com.otilm.api.model.connector.cryptography.v2.key.PublicKeyDataV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.SecretKeyDataResponseV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.SecretKeyDataV2Dto;
 import com.otilm.api.model.connector.cryptography.v2.key.TransferableKeyTypeV2Dto;
@@ -15,7 +15,9 @@ import com.otilm.api.model.connector.cryptography.v2.operations.RandomDataReques
 import com.otilm.api.model.connector.cryptography.v2.operations.SignDataResponseV2Dto;
 import io.swagger.v3.oas.models.media.Schema;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -61,6 +63,21 @@ class CryptographyValidationSchemaTest {
     }
 
     @Test
+    void keyResolutionSchema_publishesCreateKeyAttributesAsAnOptionalArrayOfRequestAttributes() {
+        // given
+        Map<String, Schema> schemas = openApi31Schemas(KeyResolutionV2Dto.class);
+
+        // when
+        Schema<?> createKeyAttributes = property(schemas, KeyResolutionV2Dto.class, "createKeyAttributes");
+
+        // then
+        List<String> required = schemas.get("KeyResolutionV2Dto").getRequired();
+        assertFalse(required != null && required.contains("createKeyAttributes"));
+        assertEquals(Set.of("array"), createKeyAttributes.getTypes());
+        assertEquals("#/components/schemas/RequestAttribute", createKeyAttributes.getItems().get$ref());
+    }
+
+    @Test
     void randomDataRequestSchema_publishesLengthBounds() {
         // given
         BigDecimal minimumLength = BigDecimal.ONE;
@@ -91,8 +108,7 @@ class CryptographyValidationSchemaTest {
 
     static Stream<Named<Class<?>>> keyDataSchemas() {
         return Stream
-                .of(named("secret key", SecretKeyDataV2Dto.class), named("public key", PublicKeyDataV2Dto.class),
-                        named("private key", PrivateKeyDataV2Dto.class));
+                .of(named("secret key", SecretKeyDataV2Dto.class), named("private key", PrivateKeyDataV2Dto.class));
     }
 
     @ParameterizedTest(name = "{0}")

@@ -41,6 +41,7 @@ public abstract class FormatResponseRequestDto implements FormatResponseInterfac
     private List<byte[]> certificateChain;
 
     @NotNull
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     @Schema(description = "Formatting-specific parameters, same attributes as passed to formatDtbs",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private List<RequestAttribute> formatAttributes;
