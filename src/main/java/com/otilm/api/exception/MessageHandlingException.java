@@ -1,15 +1,17 @@
 package com.otilm.api.exception;
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.Getter;
+import lombok.Setter;
 
-@EqualsAndHashCode(callSuper = true)
-@Data
-@ToString
+@Getter
+@Setter
 public class MessageHandlingException extends Exception implements PlatformException {
 
     private String queueName;
+    /**
+     * The message object the handler failed to process, left out of the exception's string. That message can carry
+     * secrets.
+     */
     private Object messageData;
 
     public MessageHandlingException(String message) {
