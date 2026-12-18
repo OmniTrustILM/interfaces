@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class MessageHandlingExceptionTest {
 
     @Test
-    void stringNamesTheFailureAndLeavesOutTheMessageData() {
+    void toString_leavesOutMessageData_whenMessageDataIsSet() {
         // given
         Map<String, String> messageData = Map.of("encryptedContent", "secret-payload");
 
