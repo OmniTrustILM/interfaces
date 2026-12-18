@@ -783,6 +783,7 @@ class AttributeDefinitionUtilsTest {
         return Stream
                 .of(Arguments.of(AttributeContentType.INTEGER, new IntegerAttributeContentV2(1)),
                         Arguments.of(AttributeContentType.INTEGER, new IntegerAttributeContentV2(100)),
+                        Arguments.of(AttributeContentType.FLOAT, new FloatAttributeContentV2(1f)),
                         Arguments.of(AttributeContentType.FLOAT, new FloatAttributeContentV2(100f)));
     }
 
