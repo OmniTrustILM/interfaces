@@ -55,8 +55,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import static com.otilm.core.util.AttributeDefinitionUtils.containsAttributeDefinition;
 import static com.otilm.core.util.AttributeDefinitionUtils.containsRequestAttributes;
@@ -762,62 +767,114 @@ class AttributeDefinitionUtilsTest {
                 .toList();
     }
 
-    @Test
-    void testValidateConstraints_RangeBoundsAreInclusive() {
-        Assertions
-                .assertEquals(List.of(),
-                        rangeErrors(AttributeContentType.INTEGER, 1, 100, null, new IntegerAttributeContentV2(1)));
-        Assertions
-                .assertEquals(List.of(),
-                        rangeErrors(AttributeContentType.INTEGER, 1, 100, null, new IntegerAttributeContentV2(100)));
-        Assertions
-                .assertEquals(List.of(),
-                        rangeErrors(AttributeContentType.FLOAT, 1, 100, null, new FloatAttributeContentV2(100f)));
+    @ParameterizedTest
+    @MethodSource("valuesOnABound")
+    void acceptsValue_whenItEqualsABound(AttributeContentType contentType, BaseAttributeContentV2<?> valueOnABound) {
+        // given — a range from 1 to 100
+
+        // when
+        List<String> errors = rangeErrors(contentType, 1, 100, null, valueOnABound);
+
+        // then
+        Assertions.assertEquals(List.of(), errors);
+    }
+
+    private static Stream<Arguments> valuesOnABound() {
+        return Stream
+                .of(Arguments.of(AttributeContentType.INTEGER, new IntegerAttributeContentV2(1)),
+                        Arguments.of(AttributeContentType.INTEGER, new IntegerAttributeContentV2(100)),
+                        Arguments.of(AttributeContentType.FLOAT, new FloatAttributeContentV2(100f)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("valuesOutsideTheRange")
+    void statesBothBounds_whenValueIsOutsideTheRange(AttributeContentType contentType,
+            BaseAttributeContentV2<?> valueOutsideTheRange, String expectedMessage) {
+        // given — a range from 1 to 100
+
+        // when
+        List<String> errors = rangeErrors(contentType, 1, 100, null, valueOutsideTheRange);
+
+        // then
+        Assertions.assertEquals(List.of(expectedMessage), errors);
+    }
+
+    private static Stream<Arguments> valuesOutsideTheRange() {
+        return Stream
+                .of(Arguments
+                        .of(AttributeContentType.INTEGER, new IntegerAttributeContentV2(101),
+                                "Value 101 of attribute Parallel executions must be between 1 and 100"),
+                        Arguments
+                                .of(AttributeContentType.INTEGER, new IntegerAttributeContentV2(0),
+                                        "Value 0 of attribute Parallel executions must be between 1 and 100"),
+                        Arguments
+                                .of(AttributeContentType.FLOAT, new FloatAttributeContentV2(100.5f),
+                                        "Value 100.5 of attribute Parallel executions must be between 1 and 100"));
     }
 
     @Test
-    void testValidateConstraints_RangeMessageStatesInclusiveBounds() {
-        Assertions
-                .assertEquals(List.of("Value 101 of attribute Parallel executions must be between 1 and 100"),
-                        rangeErrors(AttributeContentType.INTEGER, 1, 100, null, new IntegerAttributeContentV2(101)));
-        Assertions
-                .assertEquals(List.of("Value 0 of attribute Parallel executions must be between 1 and 100"),
-                        rangeErrors(AttributeContentType.INTEGER, 1, 100, null, new IntegerAttributeContentV2(0)));
-        Assertions
-                .assertEquals(List.of("Value 100.5 of attribute Parallel executions must be between 1 and 100"),
-                        rangeErrors(AttributeContentType.FLOAT, 1, 100, null, new FloatAttributeContentV2(100.5f)));
+    void statesLowerBound_whenRangeHasNoUpperBound() {
+        // given
+        IntegerAttributeContentV2 belowTheLowerBound = new IntegerAttributeContentV2(0);
+
+        // when
+        List<String> errors = rangeErrors(AttributeContentType.INTEGER, 1, null, null, belowTheLowerBound);
+
+        // then
+        Assertions.assertEquals(List.of("Value 0 of attribute Parallel executions must be at least 1"), errors);
     }
 
     @Test
-    void testValidateConstraints_RangeMessageWithOneBound() {
-        Assertions
-                .assertEquals(List.of("Value 0 of attribute Parallel executions must be at least 1"),
-                        rangeErrors(AttributeContentType.INTEGER, 1, null, null, new IntegerAttributeContentV2(0)));
-        Assertions
-                .assertEquals(List.of("Value 101 of attribute Parallel executions must be at most 100"),
-                        rangeErrors(AttributeContentType.INTEGER, null, 100, null, new IntegerAttributeContentV2(101)));
+    void statesUpperBound_whenRangeHasNoLowerBound() {
+        // given
+        IntegerAttributeContentV2 aboveTheUpperBound = new IntegerAttributeContentV2(101);
+
+        // when
+        List<String> errors = rangeErrors(AttributeContentType.INTEGER, null, 100, null, aboveTheUpperBound);
+
+        // then
+        Assertions.assertEquals(List.of("Value 101 of attribute Parallel executions must be at most 100"), errors);
     }
 
     @Test
-    void testValidateConstraints_RangeMessageIgnoresBlankErrorMessage() {
+    void statesBothBounds_whenErrorMessageIsBlank() {
+        // given
+        String blankErrorMessage = " ";
+
+        // when
+        List<String> errors = rangeErrors(AttributeContentType.INTEGER, 1, 100, blankErrorMessage,
+                new IntegerAttributeContentV2(101));
+
+        // then
         Assertions
-                .assertEquals(List.of("Value 101 of attribute Parallel executions must be between 1 and 100"),
-                        rangeErrors(AttributeContentType.INTEGER, 1, 100, " ", new IntegerAttributeContentV2(101)));
+                .assertEquals(List.of("Value 101 of attribute Parallel executions must be between 1 and 100"), errors);
     }
 
-    @Test
-    void testValidateConstraints_RangeWithoutBoundsDoesNotCastContent() {
+    @ParameterizedTest
+    @EnumSource(value = AttributeContentType.class, names = {"INTEGER", "FLOAT"})
+    void refusesNothing_whenRangeHasNoBounds(AttributeContentType contentType) {
+        // given
         RangeAttributeConstraintData noBounds = new RangeAttributeConstraintData();
-        List<BaseAttributeContentV2<?>> doubleContent = List.of(new BaseAttributeContentV2<Double>(null, 1.5d));
+        List<BaseAttributeContentV2<?>> contentOfAnotherNumberType = List
+                .of(new BaseAttributeContentV2<Double>(null, 1.5d));
 
-        Assertions.assertEquals(List.of(), rangeErrors(AttributeContentType.FLOAT, noBounds, null, doubleContent));
-        Assertions.assertEquals(List.of(), rangeErrors(AttributeContentType.INTEGER, noBounds, null, doubleContent));
+        // when
+        List<String> errors = rangeErrors(contentType, noBounds, null, contentOfAnotherNumberType);
+
+        // then
+        Assertions.assertEquals(List.of(), errors);
     }
 
-    @Test
-    void testValidateConstraints_RangeWithoutDataAndWithoutContent() {
-        Assertions.assertEquals(List.of(), rangeErrors(AttributeContentType.FLOAT, null, null, List.of()));
-        Assertions.assertEquals(List.of(), rangeErrors(AttributeContentType.INTEGER, null, null, List.of()));
+    @ParameterizedTest
+    @EnumSource(value = AttributeContentType.class, names = {"INTEGER", "FLOAT"})
+    void refusesNothing_whenRangeHasNoDataAndNoContent(AttributeContentType contentType) {
+        // given — a range constraint without data, and no content to check
+
+        // when
+        List<String> errors = rangeErrors(contentType, null, null, List.of());
+
+        // then
+        Assertions.assertEquals(List.of(), errors);
     }
 
     @Test
