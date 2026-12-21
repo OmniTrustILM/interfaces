@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK 21
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
           distribution: 'temurin'
@@ -136,13 +136,11 @@ jobs:
       # a restored local repository could carry a planted resolver or plugin jar,
       # which Maven trusts without re-verifying.
       - name: Set up JDK 21
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
           distribution: 'temurin'
           server-id: github
-          server-username: GITHUB_ACTOR
-          server-password: GITHUB_TOKEN
 
       # Live, not from the payload: the payload is frozen at event time, so it still
       # says "labelled" after the label is removed, and a re-run replays it. Checked
@@ -195,7 +193,7 @@ jobs:
           # latest. deploy-file reads the pom as data - no parent resolution, no
           # plugins, no lifecycle. Files named explicitly so nothing in the archive
           # can redirect them.
-          mvn -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file \
+          mvn -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.2.0:deploy-file \
               -Durl=https://maven.pkg.github.com/omnitrustilm/interfaces \
               -DrepositoryId=github \
               -DpomFile="$STAGE/pom.xml" \
