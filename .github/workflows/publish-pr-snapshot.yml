@@ -141,8 +141,6 @@ jobs:
           java-version: 21
           distribution: 'temurin'
           server-id: github
-          server-username: GITHUB_ACTOR
-          server-password: GITHUB_TOKEN
 
       # Live, not from the payload: the payload is frozen at event time, so it still
       # says "labelled" after the label is removed, and a re-run replays it. Checked

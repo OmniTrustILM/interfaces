@@ -94,8 +94,6 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           server-id: github
-          server-username: GITHUB_ACTOR
-          server-password: GITHUB_TOKEN
 
       - name: Publish to GitHub Packages
         run: mvn --batch-mode -Pgithub source:jar javadoc:jar -f pom.xml deploy
@@ -159,8 +157,6 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           server-id: github
-          server-username: GITHUB_ACTOR
-          server-password: GITHUB_TOKEN
 
       - name: Publish immutable build version
         env:
