@@ -79,6 +79,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.jspecify.annotations.Nullable;
@@ -425,18 +426,23 @@ public class AttributeDefinitionUtils {
         int errorsBeforeContentCheck = errors.size();
         validateAttributeContent(definition, attribute, errors);
         if (attributeContent != null && errors.size() == errorsBeforeContentCheck) {
-            validateListMembership(definition, attribute.getContent(), label, decryptor, errors);
+            validateListMembership(definition, attribute, label, decryptor, errors);
         }
         errors.addAll(validateConstraints(definition, attribute.getContent()));
     }
 
-    private static void validateListMembership(BaseAttribute definition, List<? extends AttributeContent> values,
-            String label, @Nullable ProtectedDefinitionValuesDecryptor decryptor, List<ValidationError> errors) {
+    private static void validateListMembership(BaseAttribute definition, RequestAttribute attribute, String label,
+            @Nullable ProtectedDefinitionValuesDecryptor decryptor, List<ValidationError> errors) {
+        List<? extends AttributeContent> values = attribute.getContent();
         ListProperties listProperties = ListProperties.of(definition);
-        if (listProperties == null || !listProperties.list() || listProperties.extensibleList()) {
+        if (listProperties == null || !listProperties.list() || listProperties.extensibleList() || values == null
+                || values.isEmpty()) {
             return;
         }
-        List<? extends AttributeContent> definitionValues;
+        List<? extends AttributeContent> definitionValues = definition.getContent();
+        if (offersNothingToCompare(definitionValues, label, errors)) {
+            return;
+        }
         if (listProperties.protectionLevel() == ProtectionLevel.ENCRYPTED) {
             if (decryptor == null) {
                 return;
@@ -448,40 +454,77 @@ public class AttributeDefinitionUtils {
                 errors.add(ValidationError.create("Options of attribute {} could not be decrypted.", label));
                 return;
             }
-        } else {
-            definitionValues = definition.getContent();
+            if (offersNothingToCompare(definitionValues, label, errors)) {
+                return;
+            }
         }
-        if (definitionValues == null || definitionValues.isEmpty() || values == null) {
+        List<ComparableValue> offered;
+        List<ComparableValue> sent;
+        try {
+            offered = definitionValues.stream().map(ComparableValue::of).toList();
+            sent = values.stream().map(ComparableValue::of).toList();
+        } catch (IllegalArgumentException e) {
+            logger.warn("Cannot compare the values of Attribute '{}' with its definition", definition.getName(), e);
+            errors
+                    .add(ValidationError
+                            .create("Values of attribute {} cannot be compared with the offered options.", label));
             return;
         }
-        for (AttributeContent value : values) {
-            if (definitionValues.stream().noneMatch(definitionValue -> isSameDefinitionValue(definitionValue, value))) {
-                errors.add(listMembershipViolation(listProperties.contentType(), value, label));
+        for (int i = 0; i < sent.size(); i++) {
+            ComparableValue value = sent.get(i);
+            if (offered.stream().noneMatch(value::matches)) {
+                errors
+                        .add(listMembershipViolation(values.get(i), label, listProperties.contentType(),
+                                attribute.getContentType()));
             }
         }
     }
 
     /**
-     * Compares reference and data, as Core does when it stores the value. Data is compared as JSON, so a definition
-     * value built as a Java object matches the same value read from a request. A v2 content item names no content type,
-     * so the content type is compared only when both name one.
+     * Whether the definition values leave nothing to compare with. None means a callback fills the list; an empty item
+     * means the definition is malformed, which is reported rather than skipped so that a list of empty items cannot
+     * accept any value.
      */
-    private static boolean isSameDefinitionValue(AttributeContent definitionValue, AttributeContent value) {
-        if (!Objects.equals(definitionValue.getReference(), value.getReference())) {
-            return false;
+    private static boolean offersNothingToCompare(@Nullable List<? extends AttributeContent> definitionValues,
+            String label, List<ValidationError> errors) {
+        if (definitionValues == null || definitionValues.isEmpty()) {
+            return true;
         }
-        if (definitionValue.getContentType() != null && value.getContentType() != null
-                && definitionValue.getContentType() != value.getContentType()) {
-            return false;
+        if (definitionValues.stream().anyMatch(Objects::isNull)) {
+            errors.add(ValidationError.create("Values offered for attribute {} contain an empty item.", label));
+            return true;
         }
-        return Objects
-                .equals(ATTRIBUTES_OBJECT_MAPPER.valueToTree(definitionValue.getData()),
-                        ATTRIBUTES_OBJECT_MAPPER.valueToTree(value.getData()));
+        return false;
     }
 
-    private static ValidationError listMembershipViolation(AttributeContentType contentType, AttributeContent value,
-            String label) {
-        if (contentType == AttributeContentType.SECRET || contentType == AttributeContentType.CREDENTIAL) {
+    /**
+     * A content item as Core compares it when it stores the value: reference, content type and data. Data is held as
+     * JSON, so a definition value built as a Java object matches the same value read from a request. A v2 content item
+     * names no content type, so it matches only a v2 value, as in Core.
+     */
+    private record ComparableValue(String reference, AttributeContentType contentType, JsonNode data) {
+
+        private static ComparableValue of(AttributeContent content) {
+            return new ComparableValue(content.getReference(), content.getContentType(),
+                    ATTRIBUTES_OBJECT_MAPPER.valueToTree(content.getData()));
+        }
+
+        private boolean matches(ComparableValue other) {
+            return Objects.equals(reference, other.reference) && contentType == other.contentType
+                    && Objects.equals(data, other.data);
+        }
+    }
+
+    /**
+     * Names the refused value unless anything declares it sensitive: the definition, the request attribute or the
+     * content item. A request can declare a type its definition does not have, so the definition alone is not enough.
+     */
+    private static ValidationError listMembershipViolation(AttributeContent value, String label,
+            AttributeContentType... declaredContentTypes) {
+        boolean sensitive = Stream
+                .concat(Stream.of(declaredContentTypes), Stream.of(value.getContentType()))
+                .anyMatch(type -> type == AttributeContentType.SECRET || type == AttributeContentType.CREDENTIAL);
+        if (sensitive) {
             return ValidationError.create("Value of attribute {} is not one of the offered options.", label);
         }
         return ValidationError
