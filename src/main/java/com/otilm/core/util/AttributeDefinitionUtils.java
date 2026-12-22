@@ -43,6 +43,9 @@ import com.otilm.api.model.common.attribute.common.content.AttributeContentType;
 import com.otilm.api.model.common.attribute.common.content.ZonedDateTimeDeserializer;
 import com.otilm.api.model.common.attribute.common.content.data.CredentialAttributeContentData;
 import com.otilm.api.model.common.attribute.common.content.data.FileAttributeContentData;
+import com.otilm.api.model.common.attribute.common.content.data.ProtectionLevel;
+import com.otilm.api.model.common.attribute.common.properties.CustomAttributeProperties;
+import com.otilm.api.model.common.attribute.common.properties.DataAttributeProperties;
 import com.otilm.api.model.common.attribute.v2.DataAttributeV2;
 import com.otilm.api.model.common.attribute.v2.content.BaseAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.CredentialAttributeContentV2;
@@ -70,6 +73,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -77,6 +81,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -326,9 +331,18 @@ public class AttributeDefinitionUtils {
         }).collect(Collectors.toList());
     }
 
-    // TODO - Rework
     public static void validateAttributes(List<? extends BaseAttribute> definitions, List<RequestAttribute> attributes)
             throws ValidationException {
+        validateAttributes(definitions, attributes, null);
+    }
+
+    /**
+     * Validates the attributes against their definitions. A value of a non-extensible list must be one of the options
+     * its definition carries. Options protected as {@code ENCRYPTED} are checked only when {@code decryptor} is given,
+     * since only the party that stored them can decrypt them.
+     */
+    public static void validateAttributes(List<? extends BaseAttribute> definitions, List<RequestAttribute> attributes,
+            @Nullable ProtectedDefinitionValuesDecryptor decryptor) throws ValidationException {
         List<ValidationError> errors = new ArrayList<>();
 
         // When the Group Attribute contains a group of other attributes, we currently do not have the definition of
@@ -345,7 +359,7 @@ public class AttributeDefinitionUtils {
         }
 
         for (BaseAttribute definition : definitions) {
-            validateSingleAttribute(attributes, definition, errors);
+            validateSingleAttribute(attributes, definition, errors, decryptor);
         }
 
         if (!errors.isEmpty()) {
@@ -354,7 +368,7 @@ public class AttributeDefinitionUtils {
     }
 
     private static void validateSingleAttribute(List<RequestAttribute> attributes, BaseAttribute definition,
-            List<ValidationError> errors) {
+            List<ValidationError> errors, @Nullable ProtectedDefinitionValuesDecryptor decryptor) {
         RequestAttribute attribute = getRequestAttributes(definition.getName(), attributes);
 
         boolean isRequired = false;
@@ -408,8 +422,88 @@ public class AttributeDefinitionUtils {
             validateReadOnly(definition, errors, attributeContent, label);
         }
 
+        int errorsBeforeContentCheck = errors.size();
         validateAttributeContent(definition, attribute, errors);
+        if (attributeContent != null && errors.size() == errorsBeforeContentCheck) {
+            validateListMembership(definition, attribute.getContent(), label, decryptor, errors);
+        }
         errors.addAll(validateConstraints(definition, attribute.getContent()));
+    }
+
+    private static void validateListMembership(BaseAttribute definition, List<? extends AttributeContent> values,
+            String label, @Nullable ProtectedDefinitionValuesDecryptor decryptor, List<ValidationError> errors) {
+        ListProperties listProperties = ListProperties.of(definition);
+        if (listProperties == null || !listProperties.list() || listProperties.extensibleList()) {
+            return;
+        }
+        List<? extends AttributeContent> definitionValues;
+        if (listProperties.protectionLevel() == ProtectionLevel.ENCRYPTED) {
+            if (decryptor == null) {
+                return;
+            }
+            try {
+                definitionValues = decryptor.decrypt(definition);
+            } catch (Exception e) {
+                logger.warn("Cannot decrypt the options of Attribute '{}'", definition.getName(), e);
+                errors.add(ValidationError.create("Options of attribute {} could not be decrypted.", label));
+                return;
+            }
+        } else {
+            definitionValues = definition.getContent();
+        }
+        if (definitionValues == null || definitionValues.isEmpty() || values == null) {
+            return;
+        }
+        for (AttributeContent value : values) {
+            if (definitionValues.stream().noneMatch(definitionValue -> isSameDefinitionValue(definitionValue, value))) {
+                errors.add(listMembershipViolation(listProperties.contentType(), value, label));
+            }
+        }
+    }
+
+    /**
+     * Compares reference and data, as Core does when it stores the value. Data is compared as JSON, so a definition
+     * value built as a Java object matches the same value read from a request. A v2 content item names no content type,
+     * so the content type is compared only when both name one.
+     */
+    private static boolean isSameDefinitionValue(AttributeContent definitionValue, AttributeContent value) {
+        if (!Objects.equals(definitionValue.getReference(), value.getReference())) {
+            return false;
+        }
+        if (definitionValue.getContentType() != null && value.getContentType() != null
+                && definitionValue.getContentType() != value.getContentType()) {
+            return false;
+        }
+        return Objects
+                .equals(ATTRIBUTES_OBJECT_MAPPER.valueToTree(definitionValue.getData()),
+                        ATTRIBUTES_OBJECT_MAPPER.valueToTree(value.getData()));
+    }
+
+    private static ValidationError listMembershipViolation(AttributeContentType contentType, AttributeContent value,
+            String label) {
+        if (contentType == AttributeContentType.SECRET || contentType == AttributeContentType.CREDENTIAL) {
+            return ValidationError.create("Value of attribute {} is not one of the offered options.", label);
+        }
+        return ValidationError
+                .create("Value {} of attribute {} is not one of the offered options.", value.getData(), label);
+    }
+
+    private record ListProperties(boolean list, boolean extensibleList, ProtectionLevel protectionLevel,
+            AttributeContentType contentType) {
+
+        private static ListProperties of(BaseAttribute definition) {
+            if (definition instanceof DataAttribute dataAttribute && dataAttribute.getProperties() != null) {
+                DataAttributeProperties properties = dataAttribute.getProperties();
+                return new ListProperties(properties.isList(), properties.isExtensibleList(),
+                        properties.getProtectionLevel(), dataAttribute.getContentType());
+            }
+            if (definition instanceof CustomAttribute customAttribute && customAttribute.getProperties() != null) {
+                CustomAttributeProperties properties = customAttribute.getProperties();
+                return new ListProperties(properties.isList(), properties.isExtensibleList(),
+                        properties.getProtectionLevel(), customAttribute.getContentType());
+            }
+            return null;
+        }
     }
 
     private static Object getAttributeContent(int version, Object attributeContent, RequestAttribute attribute,

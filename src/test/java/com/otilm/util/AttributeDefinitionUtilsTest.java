@@ -4,6 +4,7 @@ import com.otilm.api.exception.ValidationError;
 import com.otilm.api.exception.ValidationException;
 import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.otilm.api.model.client.attribute.RequestAttributeV2;
+import com.otilm.api.model.client.attribute.RequestAttributeV3;
 import com.otilm.api.model.client.attribute.ResponseAttributeV2;
 import com.otilm.api.model.common.NameAndIdDto;
 import com.otilm.api.model.common.NameAndUuidDto;
@@ -23,7 +24,9 @@ import com.otilm.api.model.common.attribute.common.constraint.data.DateTimeAttri
 import com.otilm.api.model.common.attribute.common.constraint.data.RangeAttributeConstraintData;
 import com.otilm.api.model.common.attribute.common.content.AttributeContentType;
 import com.otilm.api.model.common.attribute.common.content.data.CredentialAttributeContentData;
+import com.otilm.api.model.common.attribute.common.content.data.ProtectionLevel;
 import com.otilm.api.model.common.attribute.common.content.data.SecretAttributeContentData;
+import com.otilm.api.model.common.attribute.common.properties.CustomAttributeProperties;
 import com.otilm.api.model.common.attribute.common.properties.DataAttributeProperties;
 import com.otilm.api.model.common.attribute.v2.DataAttributeV2;
 import com.otilm.api.model.common.attribute.v2.content.BaseAttributeContentV2;
@@ -37,7 +40,11 @@ import com.otilm.api.model.common.attribute.v2.content.ObjectAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.SecretAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.StringAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.TimeAttributeContentV2;
+import com.otilm.api.model.common.attribute.v3.CustomAttributeV3;
+import com.otilm.api.model.common.attribute.v3.DataAttributeV3;
+import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
 import com.otilm.core.util.AttributeDefinitionUtils;
+import com.otilm.core.util.ProtectedDefinitionValuesDecryptor;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -1913,6 +1920,276 @@ class AttributeDefinitionUtilsTest {
 
         Assertions
                 .assertTrue(exception.getErrors().get(0).getErrorDescription().contains("valid JSON Schema document"));
+    }
+
+    @Test
+    void validateAttributes_refusesAValueTheNonExtensibleListDoesNotOffer() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B", "C");
+        RequestAttributeV2 attribute = stringAttribute(definition, "D");
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value D of attribute Closed list is not one of the offered options."),
+                        exception.getErrors().stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
+    void validateAttributes_acceptsAValueTheNonExtensibleListOffers() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B", "C");
+        RequestAttributeV2 attribute = stringAttribute(definition, "B");
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_refusesAnOfferedValueUnderAnotherReference() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B", "C");
+        RequestAttributeV2 attribute = stringAttribute(definition, "B");
+        attribute.setContent(List.of(new StringAttributeContentV2("Bee", "B")));
+
+        // when / then
+        Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_refusesAMultiSelectWhenOneValueIsNotOffered() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B", "C");
+        RequestAttributeV2 attribute = stringAttribute(definition, "A");
+        attribute.setContent(List.of(new StringAttributeContentV2("A"), new StringAttributeContentV2("D")));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+
+        // then
+        Assertions.assertEquals(1, exception.getErrors().size());
+        Assertions.assertTrue(exception.getErrors().get(0).getErrorDescription().contains("Value D "));
+    }
+
+    @Test
+    void validateAttributes_skipsAListACallbackFills() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING);
+        definition.setContent(null);
+        RequestAttributeV2 attribute = stringAttribute(definition, "D");
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_acceptsAnyValueOfAnExtensibleList() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B", "C");
+        definition.getProperties().setExtensibleList(true);
+        RequestAttributeV2 attribute = stringAttribute(definition, "D");
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_treatsTheContentOfANonListAsADefaultValue() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A");
+        definition.getProperties().setList(false);
+        RequestAttributeV2 attribute = stringAttribute(definition, "D");
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_refusesAV3ValueTheNonExtensibleListDoesNotOffer() {
+        // given
+        DataAttributeV3 definition = closedListDefinitionV3("A", "B");
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
+                definition.getName(), AttributeContentType.STRING, List.of(new StringAttributeContentV3("D")));
+
+        // when / then
+        Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_acceptsAV3ValueTheNonExtensibleListOffers() {
+        // given
+        DataAttributeV3 definition = closedListDefinitionV3("A", "B");
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
+                definition.getName(), AttributeContentType.STRING, List.of(new StringAttributeContentV3("B")));
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_acceptsAV3ValueOfferedByAV2Definition() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B");
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
+                definition.getName(), AttributeContentType.STRING, List.of(new StringAttributeContentV3("B")));
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_refusesACustomAttributeValueTheNonExtensibleListDoesNotOffer() {
+        // given
+        CustomAttributeV3 definition = new CustomAttributeV3();
+        definition.setName("customList");
+        definition.setUuid("9379ca2c-aa51-42c8-8afd-2a2d16c99c58");
+        definition.setType(AttributeType.CUSTOM);
+        definition.setContentType(AttributeContentType.STRING);
+        CustomAttributeProperties properties = new CustomAttributeProperties();
+        properties.setLabel("Custom list");
+        properties.setList(true);
+        definition.setProperties(properties);
+        definition.setContent(List.of(new StringAttributeContentV3("A")));
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
+                definition.getName(), AttributeContentType.STRING, List.of(new StringAttributeContentV3("D")));
+
+        // when / then
+        Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_matchesAnObjectOptionBuiltAsAJavaObjectToTheSameValueSentAsJson() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.OBJECT);
+        definition.setContent(List.of(new ObjectAttributeContentV2("first", new NameAndIdDto(1, "first"))));
+        RequestAttributeV2 attribute = new RequestAttributeV2();
+        attribute.setName(definition.getName());
+        attribute.setUuid(UUID.fromString(definition.getUuid()));
+        attribute
+                .setContent(List
+                        .of(new ObjectAttributeContentV2("first", new HashMap<>(Map.of("id", 1, "name", "first")))));
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_skipsEncryptedOptionsWithoutADecryptor() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "masked");
+        definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
+        RequestAttributeV2 attribute = stringAttribute(definition, "D");
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+    }
+
+    @Test
+    void validateAttributes_refusesAValueOutsideTheDecryptedOptions() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "masked");
+        definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
+        RequestAttributeV2 attribute = stringAttribute(definition, "D");
+        ProtectedDefinitionValuesDecryptor decryptor = d -> List.of(new StringAttributeContentV2("A"));
+
+        // when / then
+        Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(List.of(definition), List.of(attribute), decryptor));
+    }
+
+    @Test
+    void validateAttributes_acceptsAValueAmongTheDecryptedOptions() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "masked");
+        definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
+        RequestAttributeV2 attribute = stringAttribute(definition, "A");
+        ProtectedDefinitionValuesDecryptor decryptor = d -> List.of(new StringAttributeContentV2("A"));
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute), decryptor));
+    }
+
+    @Test
+    void validateAttributes_reportsOptionsThatCannotBeDecryptedWithoutTheCause() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "masked");
+        definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
+        RequestAttributeV2 attribute = stringAttribute(definition, "A");
+        ProtectedDefinitionValuesDecryptor decryptor = d -> {
+            throw new IllegalStateException("bad key alias secret-kek-1");
+        };
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(List.of(definition), List.of(attribute), decryptor));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Options of attribute Closed list could not be decrypted."),
+                        exception.getErrors().stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @Test
+    void validateAttributes_doesNotQuoteARefusedSecret() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.SECRET);
+        definition.setContent(List.of(new SecretAttributeContentV2("a", new SecretAttributeContentData("offered"))));
+        RequestAttributeV2 attribute = new RequestAttributeV2();
+        attribute.setName(definition.getName());
+        attribute.setUuid(UUID.fromString(definition.getUuid()));
+        attribute.setContent(List.of(new SecretAttributeContentV2("a", new SecretAttributeContentData("hunter2"))));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value of attribute Closed list is not one of the offered options."),
+                        exception.getErrors().stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    private static DataAttributeV2 closedListDefinition(AttributeContentType contentType, String... options) {
+        DataAttributeV2 definition = new DataAttributeV2();
+        definition.setName("closedList");
+        definition.setUuid("9379ca2c-aa51-42c8-8afd-2a2d16c99c57");
+        definition.setType(AttributeType.DATA);
+        definition.setContentType(contentType);
+        DataAttributeProperties properties = new DataAttributeProperties();
+        properties.setLabel("Closed list");
+        properties.setList(true);
+        definition.setProperties(properties);
+        definition.setContent(Stream.of(options).map(StringAttributeContentV2::new).toList());
+        return definition;
+    }
+
+    private static DataAttributeV3 closedListDefinitionV3(String... options) {
+        DataAttributeV3 definition = new DataAttributeV3();
+        definition.setName("closedList");
+        definition.setUuid("9379ca2c-aa51-42c8-8afd-2a2d16c99c57");
+        definition.setType(AttributeType.DATA);
+        definition.setContentType(AttributeContentType.STRING);
+        DataAttributeProperties properties = new DataAttributeProperties();
+        properties.setLabel("Closed list");
+        properties.setList(true);
+        definition.setProperties(properties);
+        definition.setContent(Stream.of(options).map(StringAttributeContentV3::new).toList());
+        return definition;
     }
 
     private static DataAttributeV2 jsonSchemaDefinition(String schemaDocument) {
