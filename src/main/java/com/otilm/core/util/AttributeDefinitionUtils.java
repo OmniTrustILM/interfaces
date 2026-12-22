@@ -527,9 +527,10 @@ public class AttributeDefinitionUtils {
     }
 
     /**
-     * A content item as Core compares it when it stores the value: reference, content type and data. Data is compared
-     * as the JSON it travels as, so a definition value matches the same value sent back in a request, whatever Java
-     * types the two hold. A v2 content item names no content type, so it matches only a v2 value, as in Core.
+     * A content item compared by the fields Core compares when it stores the value: reference, content type and data.
+     * Data is compared as the JSON it travels as, so a definition value matches the same value sent back in a request
+     * whatever Java types the two hold, and a FLOAT matches at {@code Float} precision. A v2 content item names no
+     * content type, so it matches only a v2 value, as in Core.
      */
     private record ComparableValue(String reference, AttributeContentType contentType, JsonNode data) {
 

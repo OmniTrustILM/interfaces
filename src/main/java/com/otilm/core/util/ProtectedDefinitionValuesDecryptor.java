@@ -15,7 +15,8 @@ public interface ProtectedDefinitionValuesDecryptor {
 
     /**
      * The definition's values in plaintext, in any order. An empty list or {@code null} means the definition carries no
-     * values, so any value is accepted.
+     * values, so any value is accepted. A runtime exception it throws refuses the attribute with an error that names
+     * only the attribute.
      */
     @Nullable
     List<AttributeContent> decrypt(BaseAttribute definition);
