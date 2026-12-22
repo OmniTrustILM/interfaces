@@ -1,5 +1,7 @@
 package com.otilm.util;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.otilm.api.exception.ValidationError;
 import com.otilm.api.exception.ValidationException;
 import com.otilm.api.model.client.attribute.RequestAttribute;
@@ -91,6 +93,8 @@ import static com.otilm.core.util.AttributeDefinitionUtils.validateAttributes;
 import static com.otilm.core.util.AttributeDefinitionUtils.validateCallback;
 
 class AttributeDefinitionUtilsTest {
+
+    private static final ObjectMapper WIRE = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @Test
     void testGetAttribute() {
@@ -1934,8 +1938,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -1950,7 +1953,7 @@ class AttributeDefinitionUtilsTest {
         RequestAttributeV2 attribute = stringAttribute(definition, "B");
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     @Test
@@ -1962,8 +1965,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -1980,8 +1982,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -1998,8 +1999,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions.assertEquals(List.of("Wrong value of Attribute Closed list DATA."), errorDescriptions(exception));
@@ -2013,7 +2013,7 @@ class AttributeDefinitionUtilsTest {
         RequestAttributeV2 attribute = stringAttribute(definition, "D");
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     @Test
@@ -2024,7 +2024,7 @@ class AttributeDefinitionUtilsTest {
         RequestAttributeV2 attribute = stringAttribute(definition, "D");
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     @Test
@@ -2035,7 +2035,7 @@ class AttributeDefinitionUtilsTest {
         RequestAttributeV2 attribute = stringAttribute(definition, "D");
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     @Test
@@ -2047,8 +2047,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -2068,8 +2067,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -2085,7 +2083,7 @@ class AttributeDefinitionUtilsTest {
                 definition.getName(), AttributeContentType.STRING, List.of(new StringAttributeContentV3("B")));
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     @Test
@@ -2097,8 +2095,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -2115,8 +2112,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -2132,7 +2128,7 @@ class AttributeDefinitionUtilsTest {
                 definition.getName(), AttributeContentType.STRING, List.of(new StringAttributeContentV3("A")));
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     @Test
@@ -2146,8 +2142,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -2165,7 +2160,7 @@ class AttributeDefinitionUtilsTest {
         attribute.setContent(List.of(new StringAttributeContentV2("A")));
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     @Test
@@ -2180,8 +2175,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -2202,7 +2196,7 @@ class AttributeDefinitionUtilsTest {
                         .of(new ObjectAttributeContentV2("first", new HashMap<>(Map.of("id", 1, "name", "first")))));
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     @Test
@@ -2219,8 +2213,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions.assertEquals(1, exception.getErrors().size());
@@ -2237,7 +2230,7 @@ class AttributeDefinitionUtilsTest {
         RequestAttributeV2 attribute = stringAttribute(definition, "D");
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     @Test
@@ -2249,8 +2242,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -2266,7 +2258,7 @@ class AttributeDefinitionUtilsTest {
         RequestAttributeV2 attribute = stringAttribute(definition, "D");
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute)));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     @Test
@@ -2279,8 +2271,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute), decryptor));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute, decryptor));
 
         // then
         Assertions
@@ -2290,8 +2281,7 @@ class AttributeDefinitionUtilsTest {
 
     @ParameterizedTest
     @MethodSource("decryptedValuesThatOfferNothing")
-    void validateAttributes_acceptsAnyValueWhenTheDecryptorFindsNoValues(
-            List<? extends AttributeContent> decryptedValues) {
+    void validateAttributes_acceptsAnyValueWhenTheDecryptorFindsNoValues(List<AttributeContent> decryptedValues) {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "masked");
         definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
@@ -2299,7 +2289,7 @@ class AttributeDefinitionUtilsTest {
         ProtectedDefinitionValuesDecryptor decryptor = d -> decryptedValues;
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute), decryptor));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute, decryptor));
     }
 
     private static Stream<Arguments> decryptedValuesThatOfferNothing() {
@@ -2316,8 +2306,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute), decryptor));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute, decryptor));
 
         // then
         Assertions
@@ -2334,7 +2323,7 @@ class AttributeDefinitionUtilsTest {
         ProtectedDefinitionValuesDecryptor decryptor = d -> List.of(new StringAttributeContentV2("A"));
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute), decryptor));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute, decryptor));
     }
 
     @Test
@@ -2348,7 +2337,7 @@ class AttributeDefinitionUtilsTest {
         };
 
         // when / then
-        Assertions.assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute), decryptor));
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute, decryptor));
     }
 
     @Test
@@ -2362,8 +2351,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute), decryptor));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute, decryptor));
 
         // then
         Assertions
@@ -2383,8 +2371,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute), decryptor));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute, decryptor));
 
         // then
         Assertions
@@ -2404,13 +2391,55 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
                 .assertEquals(List.of("Value of attribute Closed list is not one of the offered options."),
                         exception.getErrors().stream().map(ValidationError::getErrorDescription).toList());
+    }
+
+    @ParameterizedTest
+    @MethodSource("definitionValuesThatChangeJavaTypeOnTheWire")
+    void validateAttributes_acceptsADefinitionValueSentBackOverTheWire(AttributeContentType contentType,
+            BaseAttributeContentV2<?> definitionValue) throws Exception {
+        // given
+        DataAttributeV2 definition = closedListDefinition(contentType);
+        definition.setContent(List.of(definitionValue));
+        RequestAttributeV2 attribute = sentBackOverTheWire(definition);
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
+    }
+
+    private static Stream<Arguments> definitionValuesThatChangeJavaTypeOnTheWire() {
+        return Stream
+                .of(Arguments.of(AttributeContentType.FLOAT, new FloatAttributeContentV2(1.1f)),
+                        Arguments
+                                .of(AttributeContentType.OBJECT,
+                                        new ObjectAttributeContentV2("first", new HashMap<>(Map.of("id", 1L)))),
+                        Arguments
+                                .of(AttributeContentType.DATETIME, new DateTimeAttributeContentV2("noon",
+                                        ZonedDateTime.parse("2024-01-01T12:00:00Z"))));
+    }
+
+    @Test
+    void validateAttributes_refusesAValueSentOverTheWireThatTheListDoesNotOffer() throws Exception {
+        // given
+        DataAttributeV2 offered = closedListDefinition(AttributeContentType.FLOAT);
+        offered.setContent(List.of(new FloatAttributeContentV2(1.2f)));
+        RequestAttributeV2 attribute = sentBackOverTheWire(offered);
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.FLOAT);
+        definition.setContent(List.of(new FloatAttributeContentV2("1.2", 1.1f)));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value 1.2 of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
     }
 
     @Test
@@ -2427,8 +2456,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -2446,7 +2474,7 @@ class AttributeDefinitionUtilsTest {
 
         // when / then
         Assertions
-                .assertDoesNotThrow(() -> validateAttributes(List.of(definition), List.of(attribute),
+                .assertDoesNotThrow(() -> validate(definition, attribute,
                         AttributeDefinitionUtilsTest::decryptorThatMustNotBeCalled));
     }
 
@@ -2460,8 +2488,8 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class, () -> validateAttributes(List.of(definition),
-                        List.of(attribute), AttributeDefinitionUtilsTest::decryptorThatMustNotBeCalled));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute,
+                        AttributeDefinitionUtilsTest::decryptorThatMustNotBeCalled));
 
         // then
         Assertions
@@ -2484,8 +2512,7 @@ class AttributeDefinitionUtilsTest {
         // when
         ValidationException exception = Assertions
                 .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(malformedDefinition, otherDefinition),
-                                List.of(malformed, unoffered)));
+                        () -> validate(List.of(malformedDefinition, otherDefinition), List.of(malformed, unoffered)));
 
         // then
         Assertions
@@ -2508,8 +2535,7 @@ class AttributeDefinitionUtilsTest {
 
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validateAttributes(List.of(definition), List.of(attribute)));
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
         Assertions
@@ -2524,8 +2550,28 @@ class AttributeDefinitionUtilsTest {
         return credential;
     }
 
-    private static List<? extends AttributeContent> decryptorThatMustNotBeCalled(BaseAttribute definition) {
+    private static List<AttributeContent> decryptorThatMustNotBeCalled(BaseAttribute definition) {
         throw new AssertionError("a request without values has nothing to compare");
+    }
+
+    private static void validate(BaseAttribute definition, RequestAttribute attribute) throws ValidationException {
+        validateAttributes(List.of(definition), List.of(attribute));
+    }
+
+    private static void validate(BaseAttribute definition, RequestAttribute attribute,
+            ProtectedDefinitionValuesDecryptor decryptor) throws ValidationException {
+        validateAttributes(List.of(definition), List.of(attribute), decryptor);
+    }
+
+    private static void validate(List<BaseAttribute> definitions, List<RequestAttribute> attributes)
+            throws ValidationException {
+        validateAttributes(definitions, attributes);
+    }
+
+    /** The request a client sends back after reading the definition's values from the wire. */
+    private static RequestAttributeV2 sentBackOverTheWire(DataAttributeV2 definition) throws Exception {
+        String json = WIRE.writeValueAsString(Map.of("name", definition.getName(), "content", definition.getContent()));
+        return WIRE.readValue(json, RequestAttributeV2.class);
     }
 
     private static List<String> errorDescriptions(ValidationException exception) {

@@ -1,5 +1,6 @@
 package com.otilm.core.util;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -339,8 +340,7 @@ public class AttributeDefinitionUtils {
 
     /**
      * Validates the attributes against their definitions. A value of a non-extensible list must be one of the options
-     * its definition carries. Options protected as {@code ENCRYPTED} are checked only when {@code decryptor} is given,
-     * since only the party that stored them can decrypt them.
+     * its definition carries. Options protected as {@code ENCRYPTED} are checked only when {@code decryptor} is given.
      */
     public static void validateAttributes(List<? extends BaseAttribute> definitions, List<RequestAttribute> attributes,
             @Nullable ProtectedDefinitionValuesDecryptor decryptor) throws ValidationException {
@@ -423,12 +423,19 @@ public class AttributeDefinitionUtils {
             validateReadOnly(definition, errors, attributeContent, label);
         }
 
+        validateContentAndListMembership(definition, attribute, attributeContent != null, label, decryptor, errors);
+        errors.addAll(validateConstraints(definition, attribute.getContent()));
+    }
+
+    /** List membership is checked only for content that passed the content check, so a malformed item is not quoted. */
+    private static void validateContentAndListMembership(BaseAttribute definition, RequestAttribute attribute,
+            boolean hasContent, String label, @Nullable ProtectedDefinitionValuesDecryptor decryptor,
+            List<ValidationError> errors) {
         int errorsBeforeContentCheck = errors.size();
         validateAttributeContent(definition, attribute, errors);
-        if (attributeContent != null && errors.size() == errorsBeforeContentCheck) {
+        if (hasContent && errors.size() == errorsBeforeContentCheck) {
             validateListMembership(definition, attribute, label, decryptor, errors);
         }
-        errors.addAll(validateConstraints(definition, attribute.getContent()));
     }
 
     private static void validateListMembership(BaseAttribute definition, RequestAttribute attribute, String label,
@@ -461,9 +468,9 @@ public class AttributeDefinitionUtils {
         List<ComparableValue> offered;
         List<ComparableValue> sent;
         try {
-            offered = definitionValues.stream().map(ComparableValue::of).toList();
-            sent = values.stream().map(ComparableValue::of).toList();
-        } catch (IllegalArgumentException e) {
+            offered = ComparableValue.allOf(definitionValues, listProperties.contentType());
+            sent = ComparableValue.allOf(values, listProperties.contentType());
+        } catch (IllegalArgumentException | JsonProcessingException e) {
             logger.warn("Cannot compare the values of Attribute '{}' with its definition", definition.getName(), e);
             errors
                     .add(ValidationError
@@ -498,15 +505,32 @@ public class AttributeDefinitionUtils {
     }
 
     /**
-     * A content item as Core compares it when it stores the value: reference, content type and data. Data is held as
-     * JSON, so a definition value built as a Java object matches the same value read from a request. A v2 content item
-     * names no content type, so it matches only a v2 value, as in Core.
+     * A content item as Core compares it when it stores the value: reference, content type and data. Data is compared
+     * as the JSON it travels as, so a definition value matches the same value sent back in a request, whatever Java
+     * types the two hold. A v2 content item names no content type, so it matches only a v2 value, as in Core.
      */
     private record ComparableValue(String reference, AttributeContentType contentType, JsonNode data) {
 
-        private static ComparableValue of(AttributeContent content) {
-            return new ComparableValue(content.getReference(), content.getContentType(),
-                    ATTRIBUTES_OBJECT_MAPPER.valueToTree(content.getData()));
+        private static List<ComparableValue> allOf(List<? extends AttributeContent> contents,
+                AttributeContentType definitionContentType) throws JsonProcessingException {
+            List<ComparableValue> comparable = new ArrayList<>(contents.size());
+            for (AttributeContent content : contents) {
+                comparable.add(of(content, definitionContentType));
+            }
+            return comparable;
+        }
+
+        /**
+         * A v2 item read from a request holds untyped data, so it takes the definition's content class first: that
+         * class carries the number type and the date format the definition's own values are written with.
+         */
+        private static ComparableValue of(AttributeContent content, AttributeContentType definitionContentType)
+                throws JsonProcessingException {
+            Object typed = content instanceof BaseAttributeContentV2<?> && definitionContentType != null
+                    ? ATTRIBUTES_OBJECT_MAPPER.convertValue(content, definitionContentType.getContentV2Class())
+                    : content;
+            JsonNode json = ATTRIBUTES_OBJECT_MAPPER.readTree(ATTRIBUTES_OBJECT_MAPPER.writeValueAsString(typed));
+            return new ComparableValue(content.getReference(), content.getContentType(), json.get("data"));
         }
 
         private boolean matches(ComparableValue other) {

@@ -18,5 +18,5 @@ public interface ProtectedDefinitionValuesDecryptor {
      * values, so any value is accepted.
      */
     @Nullable
-    List<? extends AttributeContent> decrypt(BaseAttribute definition) throws Exception;
+    List<AttributeContent> decrypt(BaseAttribute definition);
 }
