@@ -108,6 +108,14 @@ public class AttributeDefinitionUtils {
             .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
             .build();
 
+    /** Compares offered values; a fraction is not truncated to an offered integer. */
+    private static final ObjectMapper COMPARISON_OBJECT_MAPPER = ATTRIBUTES_OBJECT_MAPPER
+            .copy()
+            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
+
+    private static final Set<AttributeContentType> SENSITIVE_CONTENT_TYPES = Set
+            .of(AttributeContentType.SECRET, AttributeContentType.CREDENTIAL, AttributeContentType.FILE);
+
     private static final Logger logger = LoggerFactory.getLogger(AttributeDefinitionUtils.class);
 
     static <T extends BaseAttribute> T getAttributeDefinition(String name, List<T> attributes) {
@@ -466,25 +474,37 @@ public class AttributeDefinitionUtils {
             }
         }
         List<ComparableValue> offered;
-        List<ComparableValue> sent;
         try {
             offered = ComparableValue.allOf(definitionValues, listProperties.contentType());
-            sent = ComparableValue.allOf(values, listProperties.contentType());
         } catch (IllegalArgumentException | JsonProcessingException e) {
-            logger.warn("Cannot compare the values of Attribute '{}' with its definition", definition.getName(), e);
+            // The exception text can quote the value, so only its type is logged.
+            logger
+                    .warn("Cannot compare the values offered for Attribute '{}': {}", definition.getName(),
+                            e.getClass().getSimpleName());
             errors
                     .add(ValidationError
                             .create("Values of attribute {} cannot be compared with the offered options.", label));
             return;
         }
-        for (int i = 0; i < sent.size(); i++) {
-            ComparableValue value = sent.get(i);
-            if (offered.stream().noneMatch(value::matches)) {
+        for (AttributeContent value : values) {
+            if (!isOffered(value, offered, listProperties.contentType())) {
                 errors
-                        .add(listMembershipViolation(values.get(i), label, listProperties.contentType(),
-                                attribute.getContentType()));
+                        .add(listMembershipViolation(value, label, listProperties.protectionLevel(),
+                                listProperties.contentType(), attribute.getContentType()));
             }
         }
+    }
+
+    /** A value that cannot take the definition's content class is not one of its values. */
+    private static boolean isOffered(AttributeContent value, List<ComparableValue> offered,
+            AttributeContentType definitionContentType) {
+        ComparableValue sent;
+        try {
+            sent = ComparableValue.of(value, definitionContentType);
+        } catch (IllegalArgumentException | JsonProcessingException e) {
+            return false;
+        }
+        return offered.stream().anyMatch(sent::matches);
     }
 
     /**
@@ -527,9 +547,9 @@ public class AttributeDefinitionUtils {
         private static ComparableValue of(AttributeContent content, AttributeContentType definitionContentType)
                 throws JsonProcessingException {
             Object typed = content instanceof BaseAttributeContentV2<?> && definitionContentType != null
-                    ? ATTRIBUTES_OBJECT_MAPPER.convertValue(content, definitionContentType.getContentV2Class())
+                    ? COMPARISON_OBJECT_MAPPER.convertValue(content, definitionContentType.getContentV2Class())
                     : content;
-            JsonNode json = ATTRIBUTES_OBJECT_MAPPER.readTree(ATTRIBUTES_OBJECT_MAPPER.writeValueAsString(typed));
+            JsonNode json = COMPARISON_OBJECT_MAPPER.readTree(COMPARISON_OBJECT_MAPPER.writeValueAsString(typed));
             return new ComparableValue(content.getReference(), content.getContentType(), json.get("data"));
         }
 
@@ -540,14 +560,16 @@ public class AttributeDefinitionUtils {
     }
 
     /**
-     * Names the refused value unless anything declares it sensitive: the definition, the request attribute or the
-     * content item. A request can declare a type its definition does not have, so the definition alone is not enough.
+     * Names the refused value unless anything marks it sensitive: an encrypted definition, or a secret, credential or
+     * file type declared by the definition, the request attribute or the content item. A request can declare a type its
+     * definition does not have, and an untyped v2 item prints its data in full, so the definition alone is not enough.
      */
     private static ValidationError listMembershipViolation(AttributeContent value, String label,
-            AttributeContentType... declaredContentTypes) {
-        boolean sensitive = Stream
+            ProtectionLevel protectionLevel, AttributeContentType... declaredContentTypes) {
+        boolean sensitive = protectionLevel == ProtectionLevel.ENCRYPTED || Stream
                 .concat(Stream.of(declaredContentTypes), Stream.of(value.getContentType()))
-                .anyMatch(type -> type == AttributeContentType.SECRET || type == AttributeContentType.CREDENTIAL);
+                .filter(Objects::nonNull)
+                .anyMatch(SENSITIVE_CONTENT_TYPES::contains);
         if (sensitive) {
             return ValidationError.create("Value of attribute {} is not one of the offered options.", label);
         }

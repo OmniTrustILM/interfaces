@@ -27,6 +27,7 @@ import com.otilm.api.model.common.attribute.common.constraint.data.DateTimeAttri
 import com.otilm.api.model.common.attribute.common.constraint.data.RangeAttributeConstraintData;
 import com.otilm.api.model.common.attribute.common.content.AttributeContentType;
 import com.otilm.api.model.common.attribute.common.content.data.CredentialAttributeContentData;
+import com.otilm.api.model.common.attribute.common.content.data.FileAttributeContentData;
 import com.otilm.api.model.common.attribute.common.content.data.ProtectionLevel;
 import com.otilm.api.model.common.attribute.common.content.data.SecretAttributeContentData;
 import com.otilm.api.model.common.attribute.common.properties.CustomAttributeProperties;
@@ -2262,7 +2263,7 @@ class AttributeDefinitionUtilsTest {
     }
 
     @Test
-    void validateAttributes_refusesAValueOutsideTheDecryptedOptions() {
+    void validateAttributes_refusesAValueOutsideTheDecryptedOptionsWithoutQuotingIt() {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "masked");
         definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
@@ -2275,7 +2276,7 @@ class AttributeDefinitionUtilsTest {
 
         // then
         Assertions
-                .assertEquals(List.of("Value D of attribute Closed list is not one of the offered options."),
+                .assertEquals(List.of("Value of attribute Closed list is not one of the offered options."),
                         errorDescriptions(exception));
     }
 
@@ -2443,6 +2444,45 @@ class AttributeDefinitionUtilsTest {
     }
 
     @Test
+    void validateAttributes_doesNotQuoteARefusedFile() throws Exception {
+        // given
+        DataAttributeV2 offered = closedListDefinition(AttributeContentType.FILE);
+        offered.setContent(List.of(new FileAttributeContentV2("keystore", file("c2VjcmV0LWtleXN0b3Jl"))));
+        RequestAttributeV2 attribute = sentBackOverTheWire(offered);
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.FILE);
+        definition.setContent(List.of(new FileAttributeContentV2("keystore", file("b2ZmZXJlZA=="))));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_refusesAFractionAgainstAnOfferedInteger() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.INTEGER);
+        definition.setContent(List.of(new IntegerAttributeContentV2("one", 1)));
+        RequestAttributeV2 attribute = new RequestAttributeV2();
+        attribute.setName(definition.getName());
+        attribute.setUuid(UUID.fromString(definition.getUuid()));
+        attribute.setContent(List.of(new BaseAttributeContentV2<>("one", 1.9)));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value 1.9 of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
     void validateAttributes_doesNotQuoteARefusedValueTheRequestDeclaresSecret() {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.OBJECT);
@@ -2572,6 +2612,14 @@ class AttributeDefinitionUtilsTest {
     private static RequestAttributeV2 sentBackOverTheWire(DataAttributeV2 definition) throws Exception {
         String json = WIRE.writeValueAsString(Map.of("name", definition.getName(), "content", definition.getContent()));
         return WIRE.readValue(json, RequestAttributeV2.class);
+    }
+
+    private static FileAttributeContentData file(String base64Content) {
+        FileAttributeContentData file = new FileAttributeContentData();
+        file.setContent(base64Content);
+        file.setFileName("keystore.p12");
+        file.setMimeType("application/x-pkcs12");
+        return file;
     }
 
     private static List<String> errorDescriptions(ValidationException exception) {
