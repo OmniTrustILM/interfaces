@@ -465,7 +465,9 @@ public class AttributeDefinitionUtils {
             try {
                 definitionValues = decryptor.decrypt(definition);
             } catch (Exception e) {
-                logger.warn("Cannot decrypt the options of Attribute '{}'", definition.getName(), e);
+                logger
+                        .warn("Cannot decrypt the options of Attribute '{}': {}", definition.getName(),
+                                e.getClass().getSimpleName());
                 errors.add(ValidationError.create("Options of attribute {} could not be decrypted.", label));
                 return;
             }

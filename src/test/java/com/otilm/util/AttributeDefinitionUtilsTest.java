@@ -2549,10 +2549,12 @@ class AttributeDefinitionUtilsTest {
         otherDefinition.getProperties().setLabel("Other list");
         RequestAttributeV2 unoffered = stringAttribute(otherDefinition, "D");
 
+        List<BaseAttribute> definitions = List.of(malformedDefinition, otherDefinition);
+        List<RequestAttribute> attributes = List.of(malformed, unoffered);
+
         // when
         ValidationException exception = Assertions
-                .assertThrows(ValidationException.class,
-                        () -> validate(List.of(malformedDefinition, otherDefinition), List.of(malformed, unoffered)));
+                .assertThrows(ValidationException.class, () -> validate(definitions, attributes));
 
         // then
         Assertions
