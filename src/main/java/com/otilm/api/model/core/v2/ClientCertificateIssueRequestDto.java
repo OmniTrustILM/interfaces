@@ -33,8 +33,9 @@ public class ClientCertificateIssueRequestDto {
     // Key Related Parameters
     // ------------------------------------------------------------------------------------------------------------------
 
-    @Schema(description = "Certificate signing request encoded as Base64 string",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Certificate signing request encoded as Base64 string. When absent or empty, the request is "
+            + "built from csrAttributes and signed with the key named by keyUuid and tokenProfileUuid",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String request;
 
     @Schema(description = "Format of the request, which says how to read it. pkcs10 and crmf apply to X.509, cvc applies to "
