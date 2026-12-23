@@ -1,12 +1,16 @@
 package com.otilm.core.util;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.cfg.CoercionAction;
+import com.fasterxml.jackson.databind.cfg.CoercionInputShape;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.databind.type.LogicalType;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.networknt.schema.JsonSchema;
 import com.networknt.schema.JsonSchemaFactory;
@@ -43,6 +47,9 @@ import com.otilm.api.model.common.attribute.common.content.AttributeContentType;
 import com.otilm.api.model.common.attribute.common.content.ZonedDateTimeDeserializer;
 import com.otilm.api.model.common.attribute.common.content.data.CredentialAttributeContentData;
 import com.otilm.api.model.common.attribute.common.content.data.FileAttributeContentData;
+import com.otilm.api.model.common.attribute.common.content.data.ProtectionLevel;
+import com.otilm.api.model.common.attribute.common.properties.CustomAttributeProperties;
+import com.otilm.api.model.common.attribute.common.properties.DataAttributeProperties;
 import com.otilm.api.model.common.attribute.v2.DataAttributeV2;
 import com.otilm.api.model.common.attribute.v2.content.BaseAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.CredentialAttributeContentV2;
@@ -70,13 +77,16 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -101,7 +111,32 @@ public class AttributeDefinitionUtils {
             .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
             .build();
 
+    /** Refuses to coerce between JSON types, such as a fraction to an integer or a text to a boolean. */
+    private static final ObjectMapper COMPARISON_OBJECT_MAPPER = withoutScalarCoercions(
+            ATTRIBUTES_OBJECT_MAPPER.copy());
+
+    /** A refused value of these types is never quoted. An object can nest a secret or a file under any key. */
+    private static final Set<AttributeContentType> UNQUOTED_CONTENT_TYPES = Set
+            .of(AttributeContentType.SECRET, AttributeContentType.CREDENTIAL, AttributeContentType.FILE,
+                    AttributeContentType.OBJECT, AttributeContentType.RESOURCE);
+
     private static final Logger logger = LoggerFactory.getLogger(AttributeDefinitionUtils.class);
+
+    private static ObjectMapper withoutScalarCoercions(ObjectMapper mapper) {
+        mapper.disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
+        mapper
+                .coercionConfigFor(LogicalType.Boolean)
+                .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
+                .setCoercion(CoercionInputShape.String, CoercionAction.Fail);
+        mapper.coercionConfigFor(LogicalType.Integer).setCoercion(CoercionInputShape.String, CoercionAction.Fail);
+        mapper.coercionConfigFor(LogicalType.Float).setCoercion(CoercionInputShape.String, CoercionAction.Fail);
+        mapper
+                .coercionConfigFor(LogicalType.Textual)
+                .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail)
+                .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
+                .setCoercion(CoercionInputShape.Float, CoercionAction.Fail);
+        return mapper;
+    }
 
     static <T extends BaseAttribute> T getAttributeDefinition(String name, List<T> attributes) {
         return attributes.stream().filter(x -> x.getName().equals(name)).findFirst().orElse(null);
@@ -326,9 +361,18 @@ public class AttributeDefinitionUtils {
         }).collect(Collectors.toList());
     }
 
-    // TODO - Rework
     public static void validateAttributes(List<? extends BaseAttribute> definitions, List<RequestAttribute> attributes)
             throws ValidationException {
+        validateAttributes(definitions, attributes, null);
+    }
+
+    /**
+     * Validates the attributes against their definitions. A value of a non-extensible list must carry the data of one
+     * of the options its definition carries; its reference may differ or be missing. Options protected as
+     * {@code ENCRYPTED} are checked only when {@code decryptor} is given.
+     */
+    public static void validateAttributes(List<? extends BaseAttribute> definitions, List<RequestAttribute> attributes,
+            @Nullable ProtectedDefinitionValuesDecryptor decryptor) throws ValidationException {
         List<ValidationError> errors = new ArrayList<>();
 
         // When the Group Attribute contains a group of other attributes, we currently do not have the definition of
@@ -345,7 +389,7 @@ public class AttributeDefinitionUtils {
         }
 
         for (BaseAttribute definition : definitions) {
-            validateSingleAttribute(attributes, definition, errors);
+            validateSingleAttribute(attributes, definition, errors, decryptor);
         }
 
         if (!errors.isEmpty()) {
@@ -354,7 +398,7 @@ public class AttributeDefinitionUtils {
     }
 
     private static void validateSingleAttribute(List<RequestAttribute> attributes, BaseAttribute definition,
-            List<ValidationError> errors) {
+            List<ValidationError> errors, @Nullable ProtectedDefinitionValuesDecryptor decryptor) {
         RequestAttribute attribute = getRequestAttributes(definition.getName(), attributes);
 
         boolean isRequired = false;
@@ -384,6 +428,8 @@ public class AttributeDefinitionUtils {
             return;
         }
 
+        label = StringUtils.defaultIfBlank(label, definition.getName());
+
         if (attribute == null) {
             if (isRequired) {
                 errors.add(ValidationError.create("Required attribute {} not found.", label));
@@ -408,8 +454,201 @@ public class AttributeDefinitionUtils {
             validateReadOnly(definition, errors, attributeContent, label);
         }
 
+        if (hasValidContentAndListValues(definition, attribute, attributeContent != null, label, decryptor, errors)) {
+            // The constraints cast to the definition's types, which only the converted content is sure to hold.
+            errors.addAll(validateConstraints(definition, (List<? extends AttributeContent>) attributeContent));
+        }
+    }
+
+    /**
+     * List membership is checked only for content that passed the content check. A value either check refuses is not
+     * held against the constraints, whose errors would quote it again.
+     */
+    private static boolean hasValidContentAndListValues(BaseAttribute definition, RequestAttribute attribute,
+            boolean hasContent, String label, @Nullable ProtectedDefinitionValuesDecryptor decryptor,
+            List<ValidationError> errors) {
+        int errorsBefore = errors.size();
         validateAttributeContent(definition, attribute, errors);
-        errors.addAll(validateConstraints(definition, attribute.getContent()));
+        if (hasContent && errors.size() == errorsBefore) {
+            validateListMembership(definition, attribute, label, decryptor, errors);
+        }
+        return errors.size() == errorsBefore;
+    }
+
+    private static void validateListMembership(BaseAttribute definition, RequestAttribute attribute, String label,
+            @Nullable ProtectedDefinitionValuesDecryptor decryptor, List<ValidationError> errors) {
+        List<? extends AttributeContent> values = attribute.getContent();
+        ListProperties listProperties = ListProperties.of(definition);
+        if (listProperties == null || !listProperties.list() || listProperties.extensibleList() || values == null
+                || values.isEmpty()) {
+            return;
+        }
+        List<? extends AttributeContent> definitionValues = definition.getContent();
+        if (offersNothingToCompare(definitionValues, label, errors)) {
+            return;
+        }
+        if (listProperties.protectionLevel() == ProtectionLevel.ENCRYPTED) {
+            if (decryptor == null) {
+                return;
+            }
+            definitionValues = decryptedValues(definition, decryptor, label, errors);
+            if (offersNothingToCompare(definitionValues, label, errors)) {
+                return;
+            }
+        }
+        List<ComparableValue> offered;
+        try {
+            offered = ComparableValue.allOf(definitionValues, listProperties.contentType());
+        } catch (IllegalArgumentException | JsonProcessingException e) {
+            // The exception text can quote the value, so only its type is logged.
+            logger
+                    .warn("Cannot compare the values offered for Attribute '{}': {}", definition.getName(),
+                            e.getClass().getSimpleName());
+            errors
+                    .add(ValidationError
+                            .create("Values of attribute {} cannot be compared with the offered options.", label));
+            return;
+        }
+        for (AttributeContent value : values) {
+            if (!isOffered(value, offered, listProperties.contentType(), definition.getName())) {
+                errors
+                        .add(listMembershipViolation(value, label, listProperties.protectionLevel(),
+                                listProperties.contentType(), attribute.getContentType()));
+            }
+        }
+    }
+
+    /**
+     * A value that cannot take the definition's content class is not one of its values. A reference only labels a
+     * value, so one that differs from the offered value's is logged and does not refuse the value.
+     */
+    private static boolean isOffered(AttributeContent value, List<ComparableValue> offered,
+            AttributeContentType definitionContentType, String attributeName) {
+        ComparableValue sent;
+        try {
+            sent = ComparableValue.of(value, definitionContentType);
+        } catch (IllegalArgumentException | JsonProcessingException e) {
+            return false;
+        }
+        List<ComparableValue> matching = offered.stream().filter(sent::matches).toList();
+        if (matching.isEmpty()) {
+            return false;
+        }
+        if (sent.reference() != null
+                && matching.stream().noneMatch(option -> sent.reference().equals(option.reference()))) {
+            // A reference can repeat the data, so neither reference is logged.
+            logger.debug("Attribute '{}' carries an offered value under another reference", attributeName);
+        }
+        return true;
+    }
+
+    /** The plaintext options, or an empty list once the failure to read them is reported. */
+    private static List<? extends AttributeContent> decryptedValues(BaseAttribute definition,
+            ProtectedDefinitionValuesDecryptor decryptor, String label, List<ValidationError> errors) {
+        try {
+            List<AttributeContent> values = decryptor.decrypt(definition);
+            if (values != null && !values.isEmpty()) {
+                return values;
+            }
+            logger.warn("Decrypting the options of Attribute '{}' returned none", definition.getName());
+        } catch (Exception e) {
+            // The exception text can quote a value, so only its type is logged.
+            logger
+                    .warn("Cannot decrypt the options of Attribute '{}': {}", definition.getName(),
+                            e.getClass().getSimpleName());
+        }
+        errors.add(ValidationError.create("Options of attribute {} could not be decrypted.", label));
+        return List.of();
+    }
+
+    /**
+     * An empty list means a callback supplies the values. An empty item means the definition is malformed, which is
+     * reported rather than skipped so that a list of empty items cannot accept any value.
+     */
+    private static boolean offersNothingToCompare(@Nullable List<? extends AttributeContent> definitionValues,
+            String label, List<ValidationError> errors) {
+        if (definitionValues == null || definitionValues.isEmpty()) {
+            return true;
+        }
+        if (definitionValues.stream().anyMatch(Objects::isNull)) {
+            errors.add(ValidationError.create("Values offered for attribute {} contain an empty item.", label));
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * A content item as list membership compares it: by content type and data. Data is compared as the JSON it travels
+     * as, so a definition value matches the same value sent back in a request whatever Java types the two hold, and a
+     * FLOAT matches at {@code Float} precision. A v2 content item names no content type, so content types are compared
+     * only when both items name one.
+     */
+    private record ComparableValue(String reference, AttributeContentType contentType, JsonNode data) {
+
+        private static List<ComparableValue> allOf(List<? extends AttributeContent> contents,
+                AttributeContentType definitionContentType) throws JsonProcessingException {
+            List<ComparableValue> comparable = new ArrayList<>(contents.size());
+            for (AttributeContent content : contents) {
+                comparable.add(of(content, definitionContentType));
+            }
+            return comparable;
+        }
+
+        /**
+         * A v2 item read from a request holds untyped data, so it takes the definition's content class first: that
+         * class carries the number type and the date format the definition's own values are written with.
+         */
+        private static ComparableValue of(AttributeContent content, AttributeContentType definitionContentType)
+                throws JsonProcessingException {
+            Object typed = content instanceof BaseAttributeContentV2<?> && definitionContentType != null
+                    ? COMPARISON_OBJECT_MAPPER.convertValue(content, definitionContentType.getContentV2Class())
+                    : content;
+            JsonNode json = COMPARISON_OBJECT_MAPPER.readTree(COMPARISON_OBJECT_MAPPER.writeValueAsString(typed));
+            return new ComparableValue(content.getReference(), content.getContentType(), json.get("data"));
+        }
+
+        private boolean matches(ComparableValue other) {
+            boolean contentTypesAgree = contentType == null || other.contentType == null
+                    || contentType == other.contentType;
+            return contentTypesAgree && Objects.equals(data, other.data);
+        }
+    }
+
+    /**
+     * Names the refused value unless it can be sensitive: an encrypted definition, or a type that is never quoted
+     * declared by the definition, the request attribute or the content item. A request can declare a type its
+     * definition does not have, so the definition alone is not enough.
+     */
+    private static ValidationError listMembershipViolation(AttributeContent value, String label,
+            ProtectionLevel protectionLevel, AttributeContentType... declaredContentTypes) {
+        boolean sensitive = protectionLevel == ProtectionLevel.ENCRYPTED || Stream
+                .concat(Stream.of(declaredContentTypes), Stream.of(value.getContentType()))
+                .filter(Objects::nonNull)
+                .anyMatch(UNQUOTED_CONTENT_TYPES::contains);
+        if (sensitive) {
+            return ValidationError.create("Value of attribute {} is not one of the offered options.", label);
+        }
+        return ValidationError
+                .create("Value {} of attribute {} is not one of the offered options.",
+                        Objects.toString(value.getData()), label);
+    }
+
+    private record ListProperties(boolean list, boolean extensibleList, ProtectionLevel protectionLevel,
+            AttributeContentType contentType) {
+
+        private static ListProperties of(BaseAttribute definition) {
+            if (definition instanceof DataAttribute dataAttribute && dataAttribute.getProperties() != null) {
+                DataAttributeProperties properties = dataAttribute.getProperties();
+                return new ListProperties(properties.isList(), properties.isExtensibleList(),
+                        properties.getProtectionLevel(), dataAttribute.getContentType());
+            }
+            if (definition instanceof CustomAttribute customAttribute && customAttribute.getProperties() != null) {
+                CustomAttributeProperties properties = customAttribute.getProperties();
+                return new ListProperties(properties.isList(), properties.isExtensibleList(),
+                        properties.getProtectionLevel(), customAttribute.getContentType());
+            }
+            return null;
+        }
     }
 
     private static Object getAttributeContent(int version, Object attributeContent, RequestAttribute attribute,
