@@ -3,7 +3,6 @@ package com.otilm.core.util;
 import com.otilm.api.model.common.attribute.common.AttributeContent;
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
 import java.util.List;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Gives {@link AttributeDefinitionUtils#validateAttributes(List, List, ProtectedDefinitionValuesDecryptor)} the
@@ -14,10 +13,9 @@ import org.jspecify.annotations.Nullable;
 public interface ProtectedDefinitionValuesDecryptor {
 
     /**
-     * The definition's values in plaintext, in any order. An empty list or {@code null} means the definition carries no
-     * values, so any value is accepted. A runtime exception it throws refuses the attribute with an error that names
-     * only the attribute.
+     * The definition's values in plaintext, in any order. It is called only for a definition that carries values, so
+     * returning none, like throwing a runtime exception, refuses the attribute with an error that names only the
+     * attribute.
      */
-    @Nullable
     List<AttributeContent> decrypt(BaseAttribute definition);
 }

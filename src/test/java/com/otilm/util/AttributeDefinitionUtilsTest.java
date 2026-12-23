@@ -1,5 +1,9 @@
 package com.otilm.util;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.otilm.api.exception.ValidationError;
@@ -26,8 +30,10 @@ import com.otilm.api.model.common.attribute.common.constraint.RegexpAttributeCon
 import com.otilm.api.model.common.attribute.common.constraint.data.DateTimeAttributeConstraintData;
 import com.otilm.api.model.common.attribute.common.constraint.data.RangeAttributeConstraintData;
 import com.otilm.api.model.common.attribute.common.content.AttributeContentType;
+import com.otilm.api.model.common.attribute.common.content.data.CodeBlockAttributeContentData;
 import com.otilm.api.model.common.attribute.common.content.data.CredentialAttributeContentData;
 import com.otilm.api.model.common.attribute.common.content.data.FileAttributeContentData;
+import com.otilm.api.model.common.attribute.common.content.data.ProgrammingLanguageEnum;
 import com.otilm.api.model.common.attribute.common.content.data.ProtectionLevel;
 import com.otilm.api.model.common.attribute.common.content.data.SecretAttributeContentData;
 import com.otilm.api.model.common.attribute.common.properties.CustomAttributeProperties;
@@ -35,6 +41,8 @@ import com.otilm.api.model.common.attribute.common.properties.DataAttributePrope
 import com.otilm.api.model.common.attribute.v2.CustomAttributeV2;
 import com.otilm.api.model.common.attribute.v2.DataAttributeV2;
 import com.otilm.api.model.common.attribute.v2.content.BaseAttributeContentV2;
+import com.otilm.api.model.common.attribute.v2.content.BooleanAttributeContentV2;
+import com.otilm.api.model.common.attribute.v2.content.CodeBlockAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.CredentialAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.DateAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.DateTimeAttributeContentV2;
@@ -47,6 +55,8 @@ import com.otilm.api.model.common.attribute.v2.content.StringAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.TimeAttributeContentV2;
 import com.otilm.api.model.common.attribute.v3.CustomAttributeV3;
 import com.otilm.api.model.common.attribute.v3.DataAttributeV3;
+import com.otilm.api.model.common.attribute.v3.content.FileAttributeContentV3;
+import com.otilm.api.model.common.attribute.v3.content.ObjectAttributeContentV3;
 import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
 import com.otilm.core.util.AttributeDefinitionUtils;
 import com.otilm.core.util.ProtectedDefinitionValuesDecryptor;
@@ -76,6 +86,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 
 import static com.otilm.core.util.AttributeDefinitionUtils.containsAttributeDefinition;
 import static com.otilm.core.util.AttributeDefinitionUtils.containsRequestAttributes;
@@ -1958,28 +1971,44 @@ class AttributeDefinitionUtilsTest {
     }
 
     @Test
-    void validateAttributes_refusesAnOfferedValueUnderAnotherReference() {
+    void validateAttributes_acceptsAnOfferedValueWithoutAReference() {
         // given
-        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B", "C");
-        RequestAttributeV2 attribute = stringAttribute(definition, "B");
-        attribute.setContent(List.of(new StringAttributeContentV2("Bee", "B")));
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING);
+        definition.setContent(List.of(new StringAttributeContentV2("Revision", "revision")));
+        RequestAttributeV2 attribute = stringAttribute(definition, "revision");
+        attribute.setContent(List.of(new StringAttributeContentV2(null, "revision")));
 
         // when
-        ValidationException exception = Assertions
-                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+        List<String> logged = loggedWhile(() -> Assertions.assertDoesNotThrow(() -> validate(definition, attribute)));
 
         // then
-        Assertions
-                .assertEquals(List.of("Value B of attribute Closed list is not one of the offered options."),
-                        errorDescriptions(exception));
+        Assertions.assertEquals(List.of(), logged);
     }
 
     @Test
-    void validateAttributes_refusesAMultiSelectWhenOneValueIsNotOffered() {
+    void validateAttributes_acceptsAnOfferedValueUnderAnotherReferenceAndLogsOnlyTheAttribute() {
         // given
-        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B", "C");
-        RequestAttributeV2 attribute = stringAttribute(definition, "A");
-        attribute.setContent(List.of(new StringAttributeContentV2("A"), new StringAttributeContentV2("D")));
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING);
+        definition.setContent(List.of(new StringAttributeContentV2("Revision", "revision")));
+        RequestAttributeV2 attribute = stringAttribute(definition, "revision");
+        attribute.setContent(List.of(new StringAttributeContentV2("Old label", "revision")));
+
+        // when
+        List<String> logged = loggedWhile(() -> Assertions.assertDoesNotThrow(() -> validate(definition, attribute)));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Attribute 'closedList' carries an offered value under another reference"),
+                        logged);
+    }
+
+    @Test
+    void validateAttributes_refusesAValueThatOnlyBorrowsAnOfferedReference() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING);
+        definition.setContent(List.of(new StringAttributeContentV2("Revision", "revision")));
+        RequestAttributeV2 attribute = stringAttribute(definition, "D");
+        attribute.setContent(List.of(new StringAttributeContentV2("Revision", "D")));
 
         // when
         ValidationException exception = Assertions
@@ -1988,6 +2017,30 @@ class AttributeDefinitionUtilsTest {
         // then
         Assertions
                 .assertEquals(List.of("Value D of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_refusesEachMultiSelectValueTheListDoesNotOffer() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B", "C");
+        definition.getProperties().setMultiSelect(true);
+        RequestAttributeV2 attribute = stringAttribute(definition, "A");
+        attribute
+                .setContent(List
+                        .of(new StringAttributeContentV2("A"), new StringAttributeContentV2("D"),
+                                new StringAttributeContentV2("E"), new StringAttributeContentV2("B")));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(
+                        List
+                                .of("Value D of attribute Closed list is not one of the offered options.",
+                                        "Value E of attribute Closed list is not one of the offered options."),
                         errorDescriptions(exception));
     }
 
@@ -2088,11 +2141,22 @@ class AttributeDefinitionUtilsTest {
     }
 
     @Test
-    void validateAttributes_refusesAV3ValueAgainstTheValuesOfAV2Definition() {
+    void validateAttributes_acceptsAV3ValueOfferedByAV2Definition() {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B");
         RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
                 definition.getName(), AttributeContentType.STRING, List.of(new StringAttributeContentV3("B")));
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
+    }
+
+    @Test
+    void validateAttributes_refusesAV3ValueAV2DefinitionDoesNotOffer() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B");
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
+                definition.getName(), AttributeContentType.STRING, List.of(new StringAttributeContentV3("D")));
 
         // when
         ValidationException exception = Assertions
@@ -2100,7 +2164,7 @@ class AttributeDefinitionUtilsTest {
 
         // then
         Assertions
-                .assertEquals(List.of("Value B of attribute Closed list is not one of the offered options."),
+                .assertEquals(List.of("Value D of attribute Closed list is not one of the offered options."),
                         errorDescriptions(exception));
     }
 
@@ -2217,11 +2281,9 @@ class AttributeDefinitionUtilsTest {
                 .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
-        Assertions.assertEquals(1, exception.getErrors().size());
         Assertions
-                .assertTrue(errorDescriptions(exception)
-                        .get(0)
-                        .endsWith(" of attribute Closed list is not one of the offered options."));
+                .assertEquals(List.of("Value of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
     }
 
     @Test
@@ -2282,15 +2344,21 @@ class AttributeDefinitionUtilsTest {
 
     @ParameterizedTest
     @MethodSource("decryptedValuesThatOfferNothing")
-    void validateAttributes_acceptsAnyValueWhenTheDecryptorFindsNoValues(List<AttributeContent> decryptedValues) {
+    void validateAttributes_refusesAnEncryptedListWhoseValuesTheDecryptorLoses(List<AttributeContent> decryptedValues) {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "masked");
         definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
         RequestAttributeV2 attribute = stringAttribute(definition, "D");
         ProtectedDefinitionValuesDecryptor decryptor = d -> decryptedValues;
 
-        // when / then
-        Assertions.assertDoesNotThrow(() -> validate(definition, attribute, decryptor));
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute, decryptor));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Options of attribute Closed list could not be decrypted."),
+                        errorDescriptions(exception));
     }
 
     private static Stream<Arguments> decryptedValuesThatOfferNothing() {
@@ -2443,6 +2511,294 @@ class AttributeDefinitionUtilsTest {
                         errorDescriptions(exception));
     }
 
+    @ParameterizedTest
+    @MethodSource("requestObjectsThatNestSensitiveData")
+    void validateAttributes_doesNotQuoteARefusedObject(String requestItem) throws Exception {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.OBJECT);
+        definition.setContent(List.of(new ObjectAttributeContentV2("first", new NameAndIdDto(1, "first"))));
+        RequestAttribute attribute = requestFromJson(definition, "v2", requestItem);
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    private static Stream<Arguments> requestObjectsThatNestSensitiveData() {
+        return Stream
+                .of(Arguments.of("{\"data\":{\"secret\":\"hunter2\"}}"), Arguments
+                        .of("{\"contentType\":\"file\",\"data\":{\"content\":\"c2VjcmV0\",\"fileName\":\"k.p12\"}}"));
+    }
+
+    @Test
+    void validateAttributes_keepsTheReportedValue_whenTheRequestValueChangesLater() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.CODEBLOCK);
+        definition
+                .setContent(List
+                        .of(new CodeBlockAttributeContentV2("a",
+                                new CodeBlockAttributeContentData(ProgrammingLanguageEnum.JSON, "b2ZmZXJlZA=="))));
+        HashMap<String, Object> refused = new HashMap<>(Map.of("language", "json", "code", "cmVmdXNlZA=="));
+        RequestAttributeV2 attribute = stringAttribute(definition, "unused");
+        attribute.setContent(List.of(new BaseAttributeContentV2<>("a", refused)));
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+        List<String> reported = errorDescriptions(exception);
+
+        // when
+        refused.put("code", "changed");
+
+        // then
+        Assertions.assertTrue(reported.get(0).contains("cmVmdXNlZA=="), reported.toString());
+        Assertions.assertEquals(reported, errorDescriptions(exception));
+    }
+
+    @ParameterizedTest
+    @MethodSource("valuesOfAnotherJsonType")
+    void validateAttributes_refusesAValueOfAnotherJsonType(BaseAttributeContentV2<?> offered,
+            AttributeContentType contentType, String sentData, String reportedValue) throws Exception {
+        // given
+        DataAttributeV2 definition = closedListDefinition(contentType);
+        definition.setContent(List.of(offered));
+        RequestAttribute attribute = requestFromJson(definition, "v2", "{\"data\":" + sentData + "}");
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(List
+                        .of("Value " + reportedValue + " of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    private static Stream<Arguments> valuesOfAnotherJsonType() {
+        BooleanAttributeContentV2 offeredTrue = new BooleanAttributeContentV2("yes", true);
+        IntegerAttributeContentV2 offeredOne = new IntegerAttributeContentV2("one", 1);
+        FloatAttributeContentV2 offeredFloat = new FloatAttributeContentV2(1.5f);
+        StringAttributeContentV2 offeredText = new StringAttributeContentV2("42");
+        return Stream
+                .of(Arguments.of(offeredTrue, AttributeContentType.BOOLEAN, "2", "2"),
+                        Arguments.of(offeredTrue, AttributeContentType.BOOLEAN, "\"true\"", "true"),
+                        Arguments.of(offeredOne, AttributeContentType.INTEGER, "\"01\"", "01"),
+                        Arguments.of(offeredFloat, AttributeContentType.FLOAT, "\"1.5\"", "1.5"),
+                        Arguments.of(offeredText, AttributeContentType.STRING, "42", "42"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1.1", "1.10000001"})
+    void validateAttributes_matchesAFloatAtFloatPrecision(String sentData) throws Exception {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.FLOAT);
+        definition.setContent(List.of(new FloatAttributeContentV2(1.1f)));
+        RequestAttribute attribute = requestFromJson(definition, "v2", "{\"data\":" + sentData + "}");
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
+    }
+
+    @Test
+    void validateAttributes_reportsOnlyTheListRefusal_whenARefusedNumberAlsoHasARange() throws Exception {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.INTEGER);
+        definition.setContent(List.of(new IntegerAttributeContentV2("one", 1)));
+        definition.setConstraints(List.of(rangeFromZeroTo(2)));
+        RequestAttribute attribute = requestFromJson(definition, "v2", "{\"data\":1.9}");
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value 1.9 of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_checksTheRangeOfAnOfferedFloatReadFromJson() throws Exception {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.FLOAT);
+        definition.setContent(List.of(new FloatAttributeContentV2(1.5f), new FloatAttributeContentV2(2.5f)));
+        definition.setConstraints(List.of(rangeFromZeroTo(2)));
+        RequestAttribute withinTheRange = requestFromJson(definition, "v2", "{\"data\":1.5}");
+        RequestAttribute outsideTheRange = requestFromJson(definition, "v2", "{\"data\":2.5}");
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, outsideTheRange));
+
+        // then
+        Assertions.assertEquals(1, exception.getErrors().size());
+        Assertions.assertTrue(errorDescriptions(exception).get(0).contains("2.5"));
+        Assertions.assertDoesNotThrow(() -> validate(definition, withinTheRange));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    void validateAttributes_namesTheAttribute_whenItsDefinitionHasNoLabel(String label) {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "PEM");
+        definition.getProperties().setLabel(label);
+        RequestAttributeV2 attribute = stringAttribute(definition, "bogus");
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value bogus of attribute closedList is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_doesNotQuoteARefusedEncryptedValueInAConstraintError() {
+        // given
+        DataAttributeV2 definition = encryptedListWithRegexp();
+        RequestAttributeV2 attribute = stringAttribute(definition, "plain-secret");
+        ProtectedDefinitionValuesDecryptor decryptor = d -> List.of(new StringAttributeContentV2("A"));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute, decryptor));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_doesNotQuoteAnEncryptedValueInAConstraintError_whenDecryptionFails() {
+        // given
+        DataAttributeV2 definition = encryptedListWithRegexp();
+        RequestAttributeV2 attribute = stringAttribute(definition, "plain-secret");
+        ProtectedDefinitionValuesDecryptor decryptor = d -> {
+            throw new IllegalStateException("no key");
+        };
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute, decryptor));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Options of attribute Closed list could not be decrypted."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_decryptsEachEncryptedDefinitionSeparately() {
+        // given
+        DataAttributeV2 first = closedListDefinition(AttributeContentType.STRING, "masked");
+        first.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
+        DataAttributeV2 second = closedListDefinition(AttributeContentType.STRING, "masked");
+        second.setName("secondList");
+        second.getProperties().setLabel("Second list");
+        second.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
+        Map<String, List<AttributeContent>> plaintext = Map
+                .of("closedList", List.of(new StringAttributeContentV2("A")), "secondList",
+                        List.of(new StringAttributeContentV2("B")));
+        List<BaseAttribute> definitions = List.of(first, second);
+        List<RequestAttribute> attributes = List.of(stringAttribute(first, "A"), stringAttribute(second, "A"));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class,
+                        () -> validateAttributes(definitions, attributes, d -> plaintext.get(d.getName())));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value of attribute Second list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_reportsAV3DefinitionValueThatCannotBeCompared_evenWhenAnotherMatches() {
+        // given
+        DataAttributeV3 definition = closedListDefinitionV3();
+        definition.setContentType(AttributeContentType.OBJECT);
+        definition
+                .setContent(List
+                        .of(new ObjectAttributeContentV3("first", new NameAndIdDto(1, "first")),
+                                new ObjectAttributeContentV3("second", new UnreadableValue())));
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
+                definition.getName(), AttributeContentType.OBJECT,
+                List.of(new ObjectAttributeContentV3("first", new NameAndIdDto(1, "first"))));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Values of attribute Closed list cannot be compared with the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_acceptsAnyValueOfACustomAttributeThatIsNoClosedList() {
+        // given
+        CustomAttributeV3 plain = closedListCustomDefinition("A");
+        plain.getProperties().setList(false);
+        CustomAttributeV3 extensible = closedListCustomDefinition("A");
+        extensible.getProperties().setExtensibleList(true);
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(plain.getUuid()), plain.getName(),
+                AttributeContentType.STRING, List.of(new StringAttributeContentV3("D")));
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validate(plain, attribute));
+        Assertions.assertDoesNotThrow(() -> validate(extensible, attribute));
+    }
+
+    @Test
+    void validateAttributes_doesNotQuoteARefusedValueOfAnEncryptedCustomAttribute() {
+        // given
+        CustomAttributeV3 definition = closedListCustomDefinition("masked");
+        definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
+                definition.getName(), AttributeContentType.STRING, List.of(new StringAttributeContentV3("D")));
+        ProtectedDefinitionValuesDecryptor decryptor = d -> List.of(new StringAttributeContentV3("A"));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute, decryptor));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value of attribute Custom list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_doesNotQuoteARefusedValueWhoseItemAloneDeclaresAFile() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.CODEBLOCK);
+        definition
+                .setContent(List
+                        .of(new CodeBlockAttributeContentV2("a",
+                                new CodeBlockAttributeContentData(ProgrammingLanguageEnum.JSON, "b2ZmZXJlZA=="))));
+        FileAttributeContentV3 fileItem = new FileAttributeContentV3("keystore", file("c2VjcmV0"));
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
+                definition.getName(), AttributeContentType.CODEBLOCK, List.of(fileItem));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(List.of("Value of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
     @Test
     void validateAttributes_doesNotQuoteARefusedFile() throws Exception {
         // given
@@ -2485,14 +2841,9 @@ class AttributeDefinitionUtilsTest {
     @Test
     void validateAttributes_doesNotQuoteARefusedValueTheRequestDeclaresSecret() {
         // given
-        DataAttributeV2 definition = closedListDefinition(AttributeContentType.OBJECT);
-        definition.setContent(List.of(new ObjectAttributeContentV2("first", new NameAndIdDto(1, "first"))));
-        RequestAttributeV2 attribute = new RequestAttributeV2();
-        attribute.setName(definition.getName());
-        attribute.setUuid(UUID.fromString(definition.getUuid()));
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A");
+        RequestAttributeV2 attribute = stringAttribute(definition, "hunter2");
         attribute.setContentType(AttributeContentType.SECRET);
-        attribute
-                .setContent(List.of(new BaseAttributeContentV2<>("first", new HashMap<>(Map.of("secret", "hunter2")))));
 
         // when
         ValidationException exception = Assertions
@@ -2610,7 +2961,6 @@ class AttributeDefinitionUtilsTest {
         validateAttributes(definitions, attributes);
     }
 
-    /** The request a client sends back after reading the definition's values from the wire. */
     private static RequestAttributeV2 sentBackOverTheWire(DataAttributeV2 definition) throws Exception {
         String json = WIRE.writeValueAsString(Map.of("name", definition.getName(), "content", definition.getContent()));
         return WIRE.readValue(json, RequestAttributeV2.class);
@@ -2622,6 +2972,45 @@ class AttributeDefinitionUtilsTest {
         file.setFileName("keystore.p12");
         file.setMimeType("application/x-pkcs12");
         return file;
+    }
+
+    private static RequestAttribute requestFromJson(BaseAttribute definition, String version, String item)
+            throws Exception {
+        String json = "{\"version\":\"%s\",\"name\":\"%s\",\"content\":[%s]}"
+                .formatted(version, definition.getName(), item);
+        return WIRE.readValue(json, RequestAttribute.class);
+    }
+
+    private static RangeAttributeConstraint rangeFromZeroTo(int to) {
+        RangeAttributeConstraintData bounds = new RangeAttributeConstraintData();
+        bounds.setFrom(0);
+        bounds.setTo(to);
+        RangeAttributeConstraint constraint = new RangeAttributeConstraint();
+        constraint.setData(bounds);
+        return constraint;
+    }
+
+    private static DataAttributeV2 encryptedListWithRegexp() {
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "masked");
+        definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
+        definition.setConstraints(List.of(new RegexpAttributeConstraint(null, null, "^[A-Z]$")));
+        return definition;
+    }
+
+    private static List<String> loggedWhile(Runnable action) {
+        Logger logger = (Logger) LoggerFactory.getLogger(AttributeDefinitionUtils.class);
+        Level previousLevel = logger.getLevel();
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.setLevel(Level.DEBUG);
+        logger.addAppender(appender);
+        try {
+            action.run();
+            return appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+        } finally {
+            logger.detachAppender(appender);
+            logger.setLevel(previousLevel);
+        }
     }
 
     private static List<String> errorDescriptions(ValidationException exception) {
