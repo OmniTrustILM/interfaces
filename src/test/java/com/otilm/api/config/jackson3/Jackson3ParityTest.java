@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.ObjectWriter;
 import tools.jackson.databind.exc.InvalidTypeIdException;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -224,8 +225,8 @@ class Jackson3ParityTest {
 
         assertThrows(JsonMappingException.class, () -> Jackson2Mvc.write(readByJackson2, ResponseAttribute.class));
         StringWriter written = new StringWriter();
-        DatabindException e = assertThrows(DatabindException.class,
-                () -> Jackson3Mvc.MAPPER.writerFor(ResponseAttribute.class).writeValue(written, readByJackson3));
+        ObjectWriter writer = Jackson3Mvc.MAPPER.writerFor(ResponseAttribute.class);
+        DatabindException e = assertThrows(DatabindException.class, () -> writer.writeValue(written, readByJackson3));
         assertAll(() -> assertTrue(written.toString().contains("\"content\":["), written.toString()),
                 () -> assertFalse(written.toString().contains("s3cr3t"), written.toString()),
                 () -> assertFalse(e.getMessage().contains("s3cr3t"), e.getMessage()));
