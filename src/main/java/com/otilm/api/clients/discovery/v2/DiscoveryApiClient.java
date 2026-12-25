@@ -16,6 +16,7 @@ import com.otilm.api.model.connector.discovery.v2.DiscoveryRunRequestDto;
 import com.otilm.api.model.connector.discovery.v2.DiscoveryStatusResponseDto;
 import com.otilm.api.model.connector.discovery.v2.DiscoveryStopResponseDto;
 import com.otilm.api.model.connector.discovery.v2.DiscoverySupportedResourceDto;
+import com.otilm.api.model.connector.discovery.v2.DiscoverySupportedResources;
 import com.otilm.api.model.core.auth.Resource;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -48,8 +49,9 @@ import reactor.core.publisher.Mono;
  * {@code toEntityList(X.class)} streams the array through Spring's {@code Jackson2Tokenizer}, which resets its byte
  * counter every time a top-level element completes, so the cap degrades into a per-element cap and the
  * {@code collectList} assembling the result is unbounded — a connector returning a million tiny objects would not be
- * bounded at all. The three list operations therefore request an array type ({@code X[].class}) and wrap the result,
- * routing through the codec's bounded {@code decodeToMono} path.
+ * bounded at all. The three list operations therefore request the list as one value, either an array type
+ * ({@code X[].class}) that is then wrapped or the named list type {@link DiscoverySupportedResources}, routing through
+ * the codec's bounded {@code decodeToMono} path.
  *
  * <p>
  * <b>No per-operation timeout budget over REST.</b> Unlike the MQ client, which sizes each call with
@@ -74,12 +76,10 @@ public class DiscoveryApiClient extends BaseApiClient implements DiscoverySyncAp
             throws ConnectorException {
         WebClient.RequestBodyUriSpec request = prepareRequest(HttpMethod.GET, connector, true);
 
-        return processRequest(
-                r -> toMutableList(requireBody(r
-                        .uri(connector.getUrl() + DiscoveryPaths.RESOURCES)
-                        .retrieve()
-                        .toEntity(DiscoverySupportedResourceDto[].class), "listSupportedResources")),
-                request, connector);
+        return processRequest(r -> requireBody(r
+                .uri(connector.getUrl() + DiscoveryPaths.RESOURCES)
+                .retrieve()
+                .toEntity(DiscoverySupportedResources.class), "listSupportedResources"), request, connector);
     }
 
     @Override
