@@ -19,6 +19,7 @@ import com.otilm.api.model.connector.discovery.v2.DiscoveryRunRequestDto;
 import com.otilm.api.model.connector.discovery.v2.DiscoveryStatusResponseDto;
 import com.otilm.api.model.connector.discovery.v2.DiscoveryStopResponseDto;
 import com.otilm.api.model.connector.discovery.v2.DiscoverySupportedResourceDto;
+import com.otilm.api.model.connector.discovery.v2.DiscoverySupportedResources;
 import com.otilm.api.model.core.auth.Resource;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -71,10 +72,10 @@ public class DiscoveryApiClient implements DiscoverySyncApiClient {
     @Override
     public List<DiscoverySupportedResourceDto> listSupportedResources(ApiClientConnectorInfo connector)
             throws ConnectorException {
-        DiscoverySupportedResourceDto[] result = proxyClient
+        DiscoverySupportedResources result = proxyClient
                 .sendRequest(connector, DiscoveryPaths.RESOURCES, HTTP_METHOD_GET, null,
-                        DiscoverySupportedResourceDto[].class, timeouts.control());
-        return toMutableList(result, "listSupportedResources", connector);
+                        DiscoverySupportedResources.class, timeouts.control());
+        return requireBody(result, "listSupportedResources", connector);
     }
 
     @Override
@@ -241,9 +242,8 @@ public class DiscoveryApiClient implements DiscoverySyncApiClient {
 
     /**
      * An absent body is a non-conformant response, not "no items": a list route must return a JSON array, and reading a
-     * missing body as empty would make a broken connector indistinguishable from one that genuinely reports nothing —
-     * for {@code listSupportedResources} a distinction Core acts on. REST rejects it identically via
-     * {@code BaseApiClient.requireBody}.
+     * missing body as empty would make a broken connector indistinguishable from one that genuinely reports nothing.
+     * REST rejects it identically via {@code BaseApiClient.requireBody}.
      *
      * <p>
      * The list is a fresh {@link ArrayList} rather than an {@link Arrays#asList} view because REST hands back a mutable
@@ -257,7 +257,8 @@ public class DiscoveryApiClient implements DiscoverySyncApiClient {
     /**
      * The MQ counterpart of {@code BaseApiClient.requireBody}: for an operation whose 2xx response must carry a
      * payload, a bodiless response is a connector contract violation, so it fails here naming the operation instead of
-     * returning the proxy's {@code null}. Unlike the REST side's {@link IllegalStateException} this uses the declared
+     * returning the proxy's {@code null}. For {@code listSupportedResources} Core acts on the difference between an
+     * absent and an empty list. Unlike the REST side's {@link IllegalStateException} this uses the declared
      * {@link ConnectorException} channel and attributes the failure to the connector.
      */
     private static <T> T requireBody(T body, String operation, ApiClientConnectorInfo connector)

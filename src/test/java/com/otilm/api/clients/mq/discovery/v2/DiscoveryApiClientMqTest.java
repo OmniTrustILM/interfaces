@@ -20,6 +20,7 @@ import com.otilm.api.model.connector.discovery.v2.DiscoveryRunRequestDto;
 import com.otilm.api.model.connector.discovery.v2.DiscoveryStatusResponseDto;
 import com.otilm.api.model.connector.discovery.v2.DiscoveryStopResponseDto;
 import com.otilm.api.model.connector.discovery.v2.DiscoverySupportedResourceDto;
+import com.otilm.api.model.connector.discovery.v2.DiscoverySupportedResources;
 import com.otilm.api.model.core.auth.Resource;
 import com.otilm.api.model.core.connector.ConnectorDto;
 import java.time.Duration;
@@ -80,13 +81,15 @@ class DiscoveryApiClientMqTest {
     @Test
     void listSupportedResources_delegatesGetWithControlTimeout() throws ConnectorException {
         DiscoverySupportedResourceDto item = new DiscoverySupportedResourceDto();
-        proxyClient.syncResponse = new DiscoverySupportedResourceDto[]{item};
+        DiscoverySupportedResources response = new DiscoverySupportedResources();
+        response.add(item);
+        proxyClient.syncResponse = response;
 
         List<DiscoverySupportedResourceDto> result = client.listSupportedResources(connector);
 
         Assertions.assertEquals(List.of(item), result);
         proxyClient
-                .assertCalled(connector, DiscoveryPaths.RESOURCES, "GET", null, DiscoverySupportedResourceDto[].class,
+                .assertCalled(connector, DiscoveryPaths.RESOURCES, "GET", null, DiscoverySupportedResources.class,
                         CONTROL_TIMEOUT);
     }
 

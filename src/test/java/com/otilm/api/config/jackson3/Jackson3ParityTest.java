@@ -3,6 +3,7 @@ package com.otilm.api.config.jackson3;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.otilm.api.model.client.attribute.ResponseAttribute;
+import com.otilm.api.model.client.connector.v2.InfoResponse;
 import com.otilm.api.model.client.signing.profile.scheme.ManagedSigningDto;
 import com.otilm.api.model.client.signing.profile.scheme.SigningSchemeDto;
 import com.otilm.api.model.client.signing.profile.scheme.SigningSchemeRequestDto;
@@ -15,6 +16,7 @@ import com.otilm.api.model.common.attribute.v2.content.DateTimeAttributeContentV
 import com.otilm.api.model.common.attribute.v3.content.DateTimeAttributeContentV3;
 import com.otilm.api.model.common.events.data.CertificateExpiringEventData;
 import com.otilm.api.model.connector.discovery.v2.DiscoveryRunRequestDto;
+import com.otilm.api.model.connector.discovery.v2.DiscoverySupportedResources;
 import com.otilm.api.model.core.secret.Passphrase;
 import com.otilm.api.model.core.secret.PassphraseFormatException;
 import com.otilm.api.model.core.secret.UploadedFile;
@@ -162,7 +164,14 @@ class Jackson3ParityTest {
                         new Sample("a delivery-mode offer with elements that are not strings", """
                                 {"runId": "11111111-1111-1111-1111-111111111111", "resources": ["certificates"],
                                  "deliveryModes": [1, null, {"x": 1}, ["buffered"], "buffered"]}
-                                """, DiscoveryRunRequestDto.class));
+                                """, DiscoveryRunRequestDto.class),
+                        new Sample("connector info with an unknown interface and flag", """
+                                {"interfaces": [{"code": "discovery", "version": "v2",
+                                                 "features": ["stateless", "someFutureFlag"]},
+                                                {"code": "someFutureInterface", "version": "v1"}]}
+                                """, InfoResponse.class), new Sample("supported resources with an unknown resource", """
+                                [{"resource": "certificates"}, {"resource": "someFutureResource"}]
+                                """, DiscoverySupportedResources.class));
     }
 
     @Test
