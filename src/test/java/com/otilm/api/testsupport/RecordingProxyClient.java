@@ -15,6 +15,7 @@ public final class RecordingProxyClient implements ProxyClient {
     private ResponseEntity<?> entityResponse;
     private Exception failure;
     private Invocation invocation;
+    private Duration timeout;
 
     public void respondWith(Object response) {
         this.response = response;
@@ -34,6 +35,10 @@ public final class RecordingProxyClient implements ProxyClient {
 
     public Invocation invocation() {
         return invocation;
+    }
+
+    public Duration timeout() {
+        return timeout;
     }
 
     @Override
@@ -73,8 +78,9 @@ public final class RecordingProxyClient implements ProxyClient {
 
     @Override
     public <T> T sendRequest(ApiClientConnectorInfo connector, String path, String method, Object body,
-            Class<T> responseType, Duration timeout) {
-        throw unsupported();
+            Class<T> responseType, Duration timeout) throws ConnectorException {
+        this.timeout = timeout;
+        return sendRequest(connector, path, method, body, responseType);
     }
 
     @Override

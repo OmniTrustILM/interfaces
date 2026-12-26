@@ -15,6 +15,7 @@ public enum SettingsSectionCategory implements IPlatformEnum {
     PLATFORM_SIGNING("signing", "Signing", SettingsSection.PLATFORM, "Platform signing settings"),
     AUDIT_LOGGING("audit", "Audit Logging", SettingsSection.LOGGING, "Audit logging settings"),
     EVENT_LOGGING("event", "Event Logging", SettingsSection.LOGGING, "Event logging settings"),
+    LOG_LEVELS("levels", "Log Levels", SettingsSection.LOGGING, "Desired log levels of platform components"),
     OAUTH2_PROVIDER("oauth2Provider", "OAuth2 Provider", SettingsSection.AUTHENTICATION, "OAuth2 provider settings");
 
     private static final SettingsSectionCategory[] VALUES;
