@@ -9,6 +9,7 @@ import com.otilm.api.testsupport.RecordingProxyClient.Invocation;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -22,7 +23,7 @@ class LoggingApiClientMqTest {
     private RecordingProxyClient proxyClient;
 
     @BeforeEach
-    void setUp() {
+    void createClientWithRecordingProxy() {
         proxyClient = new RecordingProxyClient();
         connector = new ConnectorDto();
         state = new LoggingStateDto();
@@ -31,30 +32,52 @@ class LoggingApiClientMqTest {
     }
 
     @Test
-    void getLoggingState_sendsAGetWithoutABody() throws ConnectorException {
-        assertSame(state, client.getLoggingState(connector));
+    void sendsGetWithoutABody_whenStateIsRead() throws ConnectorException {
+        // given — the proxy answers with a logging state
+
+        // when
+        LoggingStateDto answer = client.getLoggingState(connector);
+
+        // then
+        assertSame(state, answer);
         assertSent("GET", null);
     }
 
     @Test
-    void setLoggingLevel_sendsAPutWithTheRequest() throws ConnectorException {
+    void sendsPutWithTheRequest_whenLevelIsSet() throws ConnectorException {
+        // given
         LoggingLevelRequestDto request = new LoggingLevelRequestDto();
-        assertSame(state, client.setLoggingLevel(connector, request));
+
+        // when
+        LoggingStateDto answer = client.setLoggingLevel(connector, request);
+
+        // then
+        assertSame(state, answer);
         assertSent("PUT", request);
     }
 
     @Test
-    void resetLoggingLevel_sendsADeleteWithoutABody() throws ConnectorException {
-        assertSame(state, client.resetLoggingLevel(connector));
+    void sendsDeleteWithoutABody_whenLevelIsReset() throws ConnectorException {
+        // given — the proxy answers with a logging state
+
+        // when
+        LoggingStateDto answer = client.resetLoggingLevel(connector);
+
+        // then
+        assertSame(state, answer);
         assertSent("DELETE", null);
     }
 
     @Test
-    void anEmptyAnswerIsAFailureOfTheConnector() {
+    void throwsConnectorException_whenConnectorAnswersWithoutABody() {
+        // given
         proxyClient.respondWith(null);
 
-        ConnectorException e = assertThrows(ConnectorException.class, () -> client.getLoggingState(connector));
+        // when
+        Executable getLoggingState = () -> client.getLoggingState(connector);
 
+        // then
+        ConnectorException e = assertThrows(ConnectorException.class, getLoggingState);
         assertSame(connector, e.getConnector());
     }
 

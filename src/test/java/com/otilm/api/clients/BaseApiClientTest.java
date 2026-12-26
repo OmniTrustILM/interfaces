@@ -61,6 +61,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.codec.DecodingException;
 import org.springframework.core.io.buffer.DataBufferLimitException;
@@ -761,7 +762,8 @@ class BaseApiClientTest {
     }
 
     @Test
-    void processRequest_logsACommunicationFailureAtError_whenNoLevelIsGiven() {
+    void logsCommunicationFailureAtError_whenNoLevelIsGiven() {
+        // given
         String url = "http://localhost:1";
         TestConnectorInfo connector = new TestConnectorInfo(url, AuthType.NONE, List.of());
         WebClient.RequestBodyUriSpec request = client.prepareRequest(HttpMethod.GET, connector, false);
@@ -770,15 +772,18 @@ class BaseApiClientTest {
         recorder.start();
         clientLogger.addAppender(recorder);
         clientLogger.setLevel(Level.DEBUG);
+
+        // when
+        Executable processRequest = () -> BaseApiClient
+                .processRequest(r -> r.uri(url).retrieve().toBodilessEntity().block(), request, connector);
+
+        // then
         try {
-            Assertions
-                    .assertThrows(ConnectorCommunicationException.class, () -> BaseApiClient
-                            .processRequest(r -> r.uri(url).retrieve().toBodilessEntity().block(), request, connector));
+            Assertions.assertThrows(ConnectorCommunicationException.class, processRequest);
         } finally {
             clientLogger.detachAppender(recorder);
             clientLogger.setLevel(null);
         }
-
         List<ILoggingEvent> errors = recorder.list.stream().filter(event -> event.getLevel() == Level.ERROR).toList();
         Assertions.assertEquals(1, errors.size());
         Assertions

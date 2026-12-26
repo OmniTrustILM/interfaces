@@ -27,6 +27,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -62,7 +63,7 @@ class LoggingApiClientTest {
     }
 
     @BeforeEach
-    void setUp() {
+    void createClient() {
         mockServer.resetAll();
 
         connector = connectorAt("http://localhost:" + mockServer.port());
@@ -70,11 +71,14 @@ class LoggingApiClientTest {
     }
 
     @Test
-    void getLoggingState_readsTheState() throws ConnectorException {
+    void returnsTheState_whenConnectorAnswersTheRead() throws ConnectorException {
+        // given
         mockServer.stubFor(WireMock.get("/v2/logging").willReturn(WireMock.okJson(STATE)));
 
+        // when
         LoggingStateDto state = client.getLoggingState(connector);
 
+        // then
         assertEquals(LoggingLevel.DEBUG, state.getLevel());
         assertEquals(LoggingLevel.INFO, state.getDefaultLevel());
         assertEquals(Instant.parse("2026-12-25T10:15:30Z"), state.getExpiresAt());
@@ -82,11 +86,16 @@ class LoggingApiClientTest {
     }
 
     @Test
-    void setLoggingLevel_putsTheLevelAndAnIsoDuration() throws ConnectorException {
+    void putsTheLevelWithAnIsoDuration_whenLevelIsSet() throws ConnectorException {
+        // given
         mockServer.stubFor(WireMock.put("/v2/logging").willReturn(WireMock.okJson(STATE)));
+        LoggingLevelRequestDto request = request();
 
-        assertEquals(LoggingLevel.DEBUG, client.setLoggingLevel(connector, request()).getLevel());
+        // when
+        LoggingStateDto state = client.setLoggingLevel(connector, request);
 
+        // then
+        assertEquals(LoggingLevel.DEBUG, state.getLevel());
         mockServer
                 .verify(1, WireMock
                         .putRequestedFor(WireMock.urlEqualTo("/v2/logging"))
@@ -94,14 +103,20 @@ class LoggingApiClientTest {
     }
 
     @Test
-    void resetLoggingLevel_deletes() throws ConnectorException {
+    void returnsTheAnswerToADelete_whenLevelIsReset() throws ConnectorException {
+        // given
         mockServer.stubFor(WireMock.delete("/v2/logging").willReturn(WireMock.okJson(STATE)));
 
-        assertEquals("connector-7d9f-abcde", client.resetLoggingLevel(connector).getInstance());
+        // when
+        LoggingStateDto state = client.resetLoggingLevel(connector);
+
+        // then
+        assertEquals("connector-7d9f-abcde", state.getInstance());
     }
 
     @Test
-    void refusedLevelKeepsTheProblemOfTheConnector() {
+    void keepsTheProblemOfTheConnector_whenConnectorRefusesTheLevel() {
+        // given
         mockServer
                 .stubFor(WireMock
                         .put("/v2/logging")
@@ -111,37 +126,47 @@ class LoggingApiClientTest {
                                 .withHeader("Content-Type", MediaType.APPLICATION_PROBLEM_JSON_VALUE)
                                 .withBody("{\"status\":422,\"title\":\"Validation failed\","
                                         + "\"errorCode\":\"VALIDATION_FAILED\"}")));
+        LoggingLevelRequestDto request = request();
 
-        ConnectorProblemException e = assertThrows(ConnectorProblemException.class,
-                () -> client.setLoggingLevel(connector, request()));
+        // when
+        Executable setLoggingLevel = () -> client.setLoggingLevel(connector, request);
 
+        // then
+        ConnectorProblemException e = assertThrows(ConnectorProblemException.class, setLoggingLevel);
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, e.getHttpStatus());
         assertEquals("Validation failed", e.getProblemDetail().getTitle());
         assertEquals(ErrorCode.VALIDATION_FAILED, e.getProblemDetail().getErrorCode());
     }
 
     @Test
-    void silentConnectorFailsAfterFiveSeconds() {
+    void failsAfterFiveSeconds_whenConnectorStaysSilent() {
+        // given
         mockServer.stubFor(WireMock.get("/v2/logging").willReturn(WireMock.okJson(STATE).withFixedDelay(8_000)));
 
-        ConnectorCommunicationException e = assertThrows(ConnectorCommunicationException.class,
-                () -> client.getLoggingState(connector));
+        // when
+        Executable getLoggingState = () -> client.getLoggingState(connector);
 
+        // then
+        ConnectorCommunicationException e = assertThrows(ConnectorCommunicationException.class, getLoggingState);
         TimeoutException timeout = assertInstanceOf(TimeoutException.class, e.getCause());
         assertTrue(timeout.getMessage().contains("within 5000ms"), timeout::getMessage);
     }
 
     @Test
-    void unreachableConnectorIsLoggedBelowWarn() throws IOException {
+    void logsBelowWarn_whenConnectorIsUnreachable() throws IOException {
+        // given
         int closedPort;
         try (ServerSocket socket = new ServerSocket(0)) {
             closedPort = socket.getLocalPort();
         }
         ApiClientConnectorInfo down = connectorAt("http://localhost:" + closedPort);
 
-        List<ILoggingEvent> events = recordClientLog(
-                () -> assertThrows(ConnectorCommunicationException.class, () -> client.getLoggingState(down)));
+        // when
+        Executable getLoggingState = () -> client.getLoggingState(down);
 
+        // then
+        List<ILoggingEvent> events = recordClientLog(
+                () -> assertThrows(ConnectorCommunicationException.class, getLoggingState));
         assertTrue(events.stream().noneMatch(e -> e.getLevel().isGreaterOrEqual(Level.WARN)));
         assertTrue(events
                 .stream()

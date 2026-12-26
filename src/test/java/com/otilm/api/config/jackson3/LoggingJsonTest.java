@@ -6,6 +6,7 @@ import com.otilm.api.model.client.connector.v2.LoggingStateDto;
 import com.otilm.api.model.core.settings.logging.LoggingComponentDto;
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -24,25 +25,38 @@ class LoggingJsonTest {
 
     @ParameterizedTest
     @ValueSource(strings = {TIMED_STATE, STATE_WITHOUT_REVERT})
-    void stateKeepsItsJson(String json) throws IOException {
+    void keepsItsJson_whenStateIsReadAndWritten(String json) throws IOException {
+        // given — Jackson 2 and Jackson 3 both read and write the state
+
+        // when / then
         assertKeepsJson(json, json, LoggingStateDto.class);
     }
 
     @ParameterizedTest
     @CsvSource({"PT15M, PT15M", "P1D, PT24H", "P30D, PT720H"})
-    void requestWritesItsDurationInHoursMinutesAndSeconds(String sent, String written) throws IOException {
+    void writesDurationInHoursMinutesAndSeconds_whenRequestIsReadAndWritten(String sent, String written)
+            throws IOException {
+        // given
         String json = "{\"level\":\"DEBUG\",\"expiresIn\":\"%s\"}";
+
+        // when / then
         assertKeepsJson(json.formatted(sent), json.formatted(written), LoggingLevelRequestDto.class);
     }
 
     @Test
-    void requestReadsANullDurationAsAbsent() throws IOException {
+    void readsDurationAsAbsent_whenItIsNull() throws IOException {
+        // given — a request whose duration is an explicit null
+
+        // when / then
         assertKeepsJson("{\"level\":\"WARN\",\"expiresIn\":null}", "{\"level\":\"WARN\"}",
                 LoggingLevelRequestDto.class);
     }
 
     @Test
-    void requestLeavesOutAnAbsentDuration() throws IOException {
+    void leavesOutDuration_whenRequestHasNone() throws IOException {
+        // given — a request without a duration
+
+        // when / then
         assertKeepsJson("{\"level\":\"WARN\"}", "{\"level\":\"WARN\"}", LoggingLevelRequestDto.class);
     }
 
@@ -56,9 +70,16 @@ class LoggingJsonTest {
             "{\"level\":\"DEBUG\",\"expiresIn\":\" \"}",
             "{\"level\":\"DEBUG\",\"expiresIn\":900}",
             "{\"level\":\"DEBUG\",\"expiresIn\":1.5}"})
-    void unreadableRequestFailsWhileItIsRead(String json) {
-        assertThrows(JsonMappingException.class, () -> Jackson2Mvc.read(json, LoggingLevelRequestDto.class));
-        assertThrows(DatabindException.class, () -> Jackson3Mvc.read(json, LoggingLevelRequestDto.class));
+    void failsWhileReading_whenRequestIsUnreadable(String json) {
+        // given — Jackson 2 and Jackson 3 both read the request
+
+        // when
+        Executable readWithJackson2 = () -> Jackson2Mvc.read(json, LoggingLevelRequestDto.class);
+        Executable readWithJackson3 = () -> Jackson3Mvc.read(json, LoggingLevelRequestDto.class);
+
+        // then
+        assertThrows(JsonMappingException.class, readWithJackson2);
+        assertThrows(DatabindException.class, readWithJackson3);
     }
 
     @ParameterizedTest
@@ -71,7 +92,10 @@ class LoggingJsonTest {
                            "observedAt":"2026-12-25T10:00:30Z","error":"unreachable"}]}""", """
             {"id":"11111111-1111-1111-1111-111111111111","name":"Old connector","type":"connector","supported":false,
              "unsupportedReason":"v1Connector","sharedAddress":true,"instances":[]}"""})
-    void componentKeepsItsJson(String json) throws IOException {
+    void keepsItsJson_whenComponentIsReadAndWritten(String json) throws IOException {
+        // given — Jackson 2 and Jackson 3 both read and write the component
+
+        // when / then
         assertKeepsJson(json, json, LoggingComponentDto.class);
     }
 

@@ -23,10 +23,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LoggingControllerDocTest {
 
     @Test
-    void everyOperationIsDocumented() {
-        Method[] methods = LoggingController.class.getDeclaredMethods();
-        assertTrue(methods.length >= 3, "expected at least 3 endpoints, found " + methods.length);
+    void documentsEveryOperation() {
+        // given — LoggingController declares the logging endpoints
 
+        // when
+        Method[] methods = LoggingController.class.getDeclaredMethods();
+
+        // then
+        assertTrue(methods.length >= 3, "expected at least 3 endpoints, found " + methods.length);
         for (Method m : methods) {
             Operation op = m.getAnnotation(Operation.class);
             assertNotNull(op, "missing @Operation on " + m.getName());
@@ -49,24 +53,45 @@ class LoggingControllerDocTest {
     }
 
     @Test
-    void controllerExtendsCommonV2AuthBase() {
+    void extendsCommonV2AuthBase() {
+        // given — LoggingController inherits its authentication operations
+
+        // when
         List<String> supers = Arrays.stream(LoggingController.class.getInterfaces()).map(Class::getName).toList();
+
+        // then
         assertTrue(supers.contains("com.otilm.api.interfaces.connector.common.v2.AuthProtectedConnectorController"),
                 "LoggingController must extend the common.v2 auth base, not the legacy one; found " + supers);
     }
 
     @Test
-    void onlyTheChangeDeclaresUnreadableAndRefusedRequests() throws NoSuchMethodException {
-        assertEquals(List.of("200"), codes(LoggingController.class.getMethod("getLoggingState")));
-        assertEquals(List.of("200", "400", "422"),
-                codes(LoggingController.class.getMethod("setLoggingLevel", LoggingLevelRequestDto.class)));
-        assertEquals(List.of("200"), codes(LoggingController.class.getMethod("resetLoggingLevel")));
+    void declaresRequestRefusalsOnlyOnTheChange() throws NoSuchMethodException {
+        // given
+        Method read = LoggingController.class.getMethod("getLoggingState");
+        Method change = LoggingController.class.getMethod("setLoggingLevel", LoggingLevelRequestDto.class);
+        Method reset = LoggingController.class.getMethod("resetLoggingLevel");
+
+        // when
+        List<String> readCodes = codes(read);
+        List<String> changeCodes = codes(change);
+        List<String> resetCodes = codes(reset);
+
+        // then
+        assertEquals(List.of("200"), readCodes);
+        assertEquals(List.of("200", "400", "422"), changeCodes);
+        assertEquals(List.of("200"), resetCodes);
     }
 
     @Test
-    void refusalsAreProblemDetails() throws NoSuchMethodException {
+    void describesRefusalsAsProblemDetails() throws NoSuchMethodException {
+        // given
         Method change = LoggingController.class.getMethod("setLoggingLevel", LoggingLevelRequestDto.class);
-        for (ApiResponse response : change.getAnnotation(ApiResponses.class).value()) {
+
+        // when
+        ApiResponse[] responses = change.getAnnotation(ApiResponses.class).value();
+
+        // then
+        for (ApiResponse response : responses) {
             if (!response.responseCode().equals("200")) {
                 assertEquals("application/problem+json", response.content()[0].mediaType());
                 assertEquals(ProblemDetailExtended.class, response.content()[0].schema().implementation());
@@ -75,10 +100,14 @@ class LoggingControllerDocTest {
     }
 
     @Test
-    void theChangeValidatesItsBody() throws NoSuchMethodException {
-        Parameter body = LoggingController.class
-                .getMethod("setLoggingLevel", LoggingLevelRequestDto.class)
-                .getParameters()[0];
+    void validatesTheBodyOfTheChange() throws NoSuchMethodException {
+        // given
+        Method change = LoggingController.class.getMethod("setLoggingLevel", LoggingLevelRequestDto.class);
+
+        // when
+        Parameter body = change.getParameters()[0];
+
+        // then
         assertNotNull(body.getAnnotation(Valid.class));
         assertNotNull(body.getAnnotation(RequestBody.class));
     }

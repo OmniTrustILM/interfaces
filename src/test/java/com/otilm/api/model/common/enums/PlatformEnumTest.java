@@ -218,29 +218,49 @@ class PlatformEnumTest {
     }
 
     @Test
-    void loggingLevelIsRegistered() {
+    void findsLoggingLevelEntry_whenLookedUpByClass() {
+        // given — LoggingLevel is a platform enum
+
+        // when
         PlatformEnum entry = PlatformEnum.findByClass(LoggingLevel.class);
+
+        // then
         assertEquals(PlatformEnum.LOGGING_LEVEL, entry);
         assertEquals("LoggingLevel", entry.getCode());
     }
 
     @Test
-    void loggingComponentTypeIsRegistered() {
+    void findsLoggingComponentTypeEntry_whenLookedUpByClass() {
+        // given — LoggingComponentType is a platform enum
+
+        // when
         PlatformEnum entry = PlatformEnum.findByClass(LoggingComponentType.class);
+
+        // then
         assertEquals(PlatformEnum.LOGGING_COMPONENT_TYPE, entry);
         assertEquals("LoggingComponentType", entry.getCode());
     }
 
     @Test
-    void loggingUnsupportedReasonIsRegistered() {
+    void findsLoggingUnsupportedReasonEntry_whenLookedUpByClass() {
+        // given — LoggingUnsupportedReason is a platform enum
+
+        // when
         PlatformEnum entry = PlatformEnum.findByClass(LoggingUnsupportedReason.class);
+
+        // then
         assertEquals(PlatformEnum.LOGGING_UNSUPPORTED_REASON, entry);
         assertEquals("LoggingUnsupportedReason", entry.getCode());
     }
 
     @Test
-    void loggingInstanceErrorIsRegistered() {
+    void findsLoggingInstanceErrorEntry_whenLookedUpByClass() {
+        // given — LoggingInstanceError is a platform enum
+
+        // when
         PlatformEnum entry = PlatformEnum.findByClass(LoggingInstanceError.class);
+
+        // then
         assertEquals(PlatformEnum.LOGGING_INSTANCE_ERROR, entry);
         assertEquals("LoggingInstanceError", entry.getCode());
     }

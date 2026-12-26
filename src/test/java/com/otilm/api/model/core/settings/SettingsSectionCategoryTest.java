@@ -32,8 +32,14 @@ class SettingsSectionCategoryTest {
 
     /** Core stores the desired log levels under this code. A rename would orphan them. */
     @Test
-    void logLevelsAreAddressedByTheirOwnCode() {
-        assertEquals("levels", SettingsSectionCategory.LOG_LEVELS.getCode());
+    void addressesLogLevelsByTheirOwnCode() {
+        // given — log levels have their own settings category
+
+        // when
+        String code = SettingsSectionCategory.LOG_LEVELS.getCode();
+
+        // then
+        assertEquals("levels", code);
     }
 
     @ParameterizedTest

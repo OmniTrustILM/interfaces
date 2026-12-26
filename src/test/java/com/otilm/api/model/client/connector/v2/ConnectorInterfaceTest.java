@@ -24,7 +24,9 @@ class ConnectorInterfaceTest {
     }
 
     @Test
-    void logging_isACommonInterfaceFoundByItsCode() {
+    void findsCommonLoggingInterface_whenCodeIsLogging() {
+        // given — the logging interface is registered under its code
+
         // when
         ConnectorInterface found = ConnectorInterface.findByCode("logging");
 

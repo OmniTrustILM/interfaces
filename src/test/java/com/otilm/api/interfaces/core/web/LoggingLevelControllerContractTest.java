@@ -27,43 +27,72 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LoggingLevelControllerContractTest {
 
     @Test
-    void pathsAreTheOnesTheConsoleCalls() {
-        assertArrayEquals(new String[]{"/v1/settings/logging/levels"},
-                LoggingLevelController.class.getAnnotation(RequestMapping.class).value());
-        assertArrayEquals(new String[]{}, method("listLoggingLevels").getAnnotation(GetMapping.class).path());
-        assertArrayEquals(new String[]{"/{componentId}"},
-                method("setLoggingLevel").getAnnotation(PutMapping.class).path());
-        assertArrayEquals(new String[]{"/{componentId}"},
-                method("resetLoggingLevel").getAnnotation(DeleteMapping.class).path());
-        assertArrayEquals(new String[]{}, method("setAllLoggingLevels").getAnnotation(PutMapping.class).path());
-        assertArrayEquals(new String[]{}, method("resetAllLoggingLevels").getAnnotation(DeleteMapping.class).path());
+    void mapsThePathsTheConsoleCalls() {
+        // given — LoggingLevelController maps its operations with Spring annotations
+
+        // when
+        String[] basePath = LoggingLevelController.class.getAnnotation(RequestMapping.class).value();
+        String[] listPath = method("listLoggingLevels").getAnnotation(GetMapping.class).path();
+        String[] setPath = method("setLoggingLevel").getAnnotation(PutMapping.class).path();
+        String[] resetPath = method("resetLoggingLevel").getAnnotation(DeleteMapping.class).path();
+        String[] setAllPath = method("setAllLoggingLevels").getAnnotation(PutMapping.class).path();
+        String[] resetAllPath = method("resetAllLoggingLevels").getAnnotation(DeleteMapping.class).path();
+
+        // then
+        assertArrayEquals(new String[]{"/v1/settings/logging/levels"}, basePath);
+        assertArrayEquals(new String[]{}, listPath);
+        assertArrayEquals(new String[]{"/{componentId}"}, setPath);
+        assertArrayEquals(new String[]{"/{componentId}"}, resetPath);
+        assertArrayEquals(new String[]{}, setAllPath);
+        assertArrayEquals(new String[]{}, resetAllPath);
     }
 
     @Test
-    void everyOperationDeclaresItsAnswers() {
-        assertEquals(List.of("200"), codes(method("listLoggingLevels")));
-        assertEquals(List.of("200", "404", "422"), codes(method("setLoggingLevel")));
-        assertEquals(List.of("200", "404", "422"), codes(method("resetLoggingLevel")));
-        assertEquals(List.of("200", "422"), codes(method("setAllLoggingLevels")));
-        assertEquals(List.of("200"), codes(method("resetAllLoggingLevels")));
+    void declaresTheAnswersOfEveryOperation() {
+        // given — every operation lists its answers in @ApiResponses
+
+        // when
+        List<String> listCodes = codes(method("listLoggingLevels"));
+        List<String> setCodes = codes(method("setLoggingLevel"));
+        List<String> resetCodes = codes(method("resetLoggingLevel"));
+        List<String> setAllCodes = codes(method("setAllLoggingLevels"));
+        List<String> resetAllCodes = codes(method("resetAllLoggingLevels"));
+
+        // then
+        assertEquals(List.of("200"), listCodes);
+        assertEquals(List.of("200", "404", "422"), setCodes);
+        assertEquals(List.of("200", "404", "422"), resetCodes);
+        assertEquals(List.of("200", "422"), setAllCodes);
+        assertEquals(List.of("200"), resetAllCodes);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"setLoggingLevel", "setAllLoggingLevels"})
-    void changesValidateTheirBody(String name) {
+    void validatesTheBodyOfAChange(String name) {
+        // given
+        Method change = method(name);
+
+        // when
         Parameter body = Arrays
-                .stream(method(name).getParameters())
+                .stream(change.getParameters())
                 .filter(p -> p.getType().equals(LoggingLevelRequestDto.class))
                 .findFirst()
                 .orElseThrow();
 
+        // then
         assertNotNull(body.getAnnotation(RequestBody.class));
         assertNotNull(body.getAnnotation(Valid.class));
     }
 
     @Test
-    void everyOperationStatesItsAuthorization() {
-        for (Method m : LoggingLevelController.class.getDeclaredMethods()) {
+    void statesTheAuthorizationOfEveryOperation() {
+        // given — every operation carries an @Operation description
+
+        // when
+        Method[] methods = LoggingLevelController.class.getDeclaredMethods();
+
+        // then
+        for (Method m : methods) {
             String description = m.getAnnotation(Operation.class).description();
             String action = m.getName().equals("listLoggingLevels") ? "`LIST`" : "`UPDATE`";
             assertTrue(description.contains("**Authorization:** gated by " + action), m.getName());

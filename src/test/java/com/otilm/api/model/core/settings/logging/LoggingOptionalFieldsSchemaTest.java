@@ -20,11 +20,16 @@ class LoggingOptionalFieldsSchemaTest {
             "LoggingInstanceDto, expiresAt",
             "LoggingInstanceDto, error",
             "LoggingDesiredLevelDto, expiresAt"})
-    void publishesAnOmittableFieldAsOptionalAndNotNullable(String type, String field) throws ClassNotFoundException {
+    void publishesFieldAsOptionalAndNotNullable_whenItCanBeOmitted(String type, String field)
+            throws ClassNotFoundException {
+        // given
         Class<?> dto = Class.forName(getClass().getPackageName() + "." + type);
-        Schema<?> schema = ModelConverters.getInstance(true).readAllAsResolvedSchema(dto).schema;
-        Schema<?> property = (Schema<?>) schema.getProperties().get(field);
 
+        // when
+        Schema<?> schema = ModelConverters.getInstance(true).readAllAsResolvedSchema(dto).schema;
+
+        // then
+        Schema<?> property = (Schema<?>) schema.getProperties().get(field);
         assertNotNull(property, field);
         assertNotEquals(Boolean.TRUE, property.getNullable());
         assertFalse(property.getTypes() != null && property.getTypes().contains("null"), property::toString);
