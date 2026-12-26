@@ -15,7 +15,7 @@ class ContentSigningWorkflowSchemaGenerationTest {
 
     @Test
     void theRequestPublishesTheEkuOidsAsAUniqueCollectionOfPatternedStrings() {
-        Schema<?> oids = generate(ContentSigningWorkflowRequestDto.class).get("requiredExtendedKeyUsageOids");
+        Schema<?> oids = generate(DocumentSigningWorkflowRequestDto.class).get("requiredExtendedKeyUsageOids");
 
         assertEquals("array", oids.getType());
         assertEquals(Boolean.TRUE, oids.getUniqueItems());
@@ -26,7 +26,7 @@ class ContentSigningWorkflowSchemaGenerationTest {
 
     @Test
     void theResponsePublishesTheEkuOidsAsAUniqueCollectionOfStrings() {
-        Schema<?> oids = generate(ContentSigningWorkflowDto.class).get("requiredExtendedKeyUsageOids");
+        Schema<?> oids = generate(DocumentSigningWorkflowDto.class).get("requiredExtendedKeyUsageOids");
 
         assertEquals("array", oids.getType());
         assertEquals(Boolean.TRUE, oids.getUniqueItems());
@@ -36,13 +36,13 @@ class ContentSigningWorkflowSchemaGenerationTest {
 
     @Test
     void theRequestPublishesTheNonRepudiationFlagWithNoDefault() {
-        assertNull(generate(ContentSigningWorkflowRequestDto.class).get("requireNonRepudiation").getDefault());
+        assertNull(generate(DocumentSigningWorkflowRequestDto.class).get("requireNonRepudiation").getDefault());
     }
 
     @Test
     void theResponsePublishesTheNonRepudiationFlagAsDefaultingToFalse() {
         assertEquals(Boolean.FALSE,
-                generate(ContentSigningWorkflowDto.class).get("requireNonRepudiation").getDefault());
+                generate(DocumentSigningWorkflowDto.class).get("requireNonRepudiation").getDefault());
     }
 
     @Test
@@ -52,26 +52,27 @@ class ContentSigningWorkflowSchemaGenerationTest {
                         .of("type", "signatureFormattingConnectorUuid", "signatureFormattingConnectorAttributes",
                                 "family", "level", "timestampSource", "requireNonRepudiation",
                                 "requiredExtendedKeyUsageOids", "allowedSigningRequestAttributes"),
-                generate(ContentSigningWorkflowRequestDto.class).keySet());
+                generate(DocumentSigningWorkflowRequestDto.class).keySet());
     }
 
     @Test
     void theResponsePublishesItsConfigurationFields() {
-        assertEquals(Set
-                .of("type", "signatureFormattingConnector", "signatureFormattingConnectorAttributes", "family", "level",
-                        "timestampSource", "requireNonRepudiation", "requiredExtendedKeyUsageOids",
-                        "allowedSigningRequestAttributes"),
-                generate(ContentSigningWorkflowDto.class).keySet());
+        assertEquals(
+                Set
+                        .of("type", "signatureFormattingConnector", "signatureFormattingConnectorAttributes", "family",
+                                "level", "timestampSource", "requireNonRepudiation", "requiredExtendedKeyUsageOids",
+                                "allowedSigningRequestAttributes"),
+                generate(DocumentSigningWorkflowDto.class).keySet());
     }
 
     @Test
     void theRequestPublishesTheAllowListAsAUniqueCollectionOfNames() {
-        assertAllowListPublishesNames(ContentSigningWorkflowRequestDto.class);
+        assertAllowListPublishesNames(DocumentSigningWorkflowRequestDto.class);
     }
 
     @Test
     void theResponsePublishesTheAllowListAsAUniqueCollectionOfNames() {
-        assertAllowListPublishesNames(ContentSigningWorkflowDto.class);
+        assertAllowListPublishesNames(DocumentSigningWorkflowDto.class);
     }
 
     private static void assertAllowListPublishesNames(Class<?> surface) {

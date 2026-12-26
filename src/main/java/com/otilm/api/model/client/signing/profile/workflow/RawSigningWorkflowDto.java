@@ -34,4 +34,11 @@ public class RawSigningWorkflowDto extends WorkflowDto {
     public RawSigningWorkflowDto() {
         super(SigningWorkflowType.RAW_SIGNING);
     }
+
+    @Override
+    @Schema(description = "Signing workflow type", _const = SigningWorkflowType.Codes.RAW_SIGNING,
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    public SigningWorkflowType getType() {
+        return super.getType();
+    }
 }

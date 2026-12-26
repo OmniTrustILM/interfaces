@@ -19,6 +19,8 @@ import com.otilm.api.model.client.signing.profile.scheme.StaticKeyManagedSigning
 import com.otilm.api.model.client.signing.profile.scheme.StaticKeyManagedSigningRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.ContentSigningWorkflowDto;
 import com.otilm.api.model.client.signing.profile.workflow.ContentSigningWorkflowRequestDto;
+import com.otilm.api.model.client.signing.profile.workflow.DocumentSigningWorkflowDto;
+import com.otilm.api.model.client.signing.profile.workflow.DocumentSigningWorkflowRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.RawSigningWorkflowDto;
 import com.otilm.api.model.client.signing.profile.workflow.RawSigningWorkflowRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.SigningWorkflowType;
@@ -160,40 +162,40 @@ class PolymorphicSerializationTest {
 
     @Test
     void contentSigningWorkflowConfigDto_serializesDiscriminator() throws Exception {
-        ContentSigningWorkflowDto dto = new ContentSigningWorkflowDto();
+        ContentSigningWorkflowDto dto = new DocumentSigningWorkflowDto();
 
         JsonNode json = mapper.valueToTree(dto);
 
-        assertEquals(SigningWorkflowType.Codes.CONTENT_SIGNING, json.get("type").asText());
+        assertEquals(SigningWorkflowType.Codes.DOCUMENT_SIGNING, json.get("type").asText());
     }
 
     @Test
     void contentSigningWorkflowConfigDto_deserializesViaBaseClass() throws Exception {
         String json = """
                 {
-                  "type": "content_signing"
+                  "type": "document_signing"
                 }
                 """;
 
         WorkflowDto base = mapper.readValue(json, WorkflowDto.class);
 
         assertInstanceOf(ContentSigningWorkflowDto.class, base);
-        assertEquals(SigningWorkflowType.CONTENT_SIGNING, base.getType());
+        assertEquals(SigningWorkflowType.DOCUMENT_SIGNING, base.getType());
     }
 
     @Test
     void contentSigningWorkflowConfigRequestDto_serializesDiscriminator() throws Exception {
-        ContentSigningWorkflowRequestDto dto = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto dto = new DocumentSigningWorkflowRequestDto();
         dto.setSignatureFormattingConnectorUuid(UUID.fromString("11111111-2222-3333-4444-555555555555"));
 
         JsonNode json = mapper.valueToTree(dto);
 
-        assertEquals(SigningWorkflowType.Codes.CONTENT_SIGNING, json.get("type").asText());
+        assertEquals(SigningWorkflowType.Codes.DOCUMENT_SIGNING, json.get("type").asText());
     }
 
     @Test
     void contentSigningWorkflowConfigRequestDto_roundTrip() throws Exception {
-        ContentSigningWorkflowRequestDto original = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto original = new DocumentSigningWorkflowRequestDto();
         original.setSignatureFormattingConnectorUuid(UUID.fromString("11111111-2222-3333-4444-555555555555"));
 
         String json = mapper.writeValueAsString(original);
@@ -207,7 +209,7 @@ class PolymorphicSerializationTest {
     void contentSigningWorkflowConfigRequestDto_deserializesViaBaseClass() throws Exception {
         String json = """
                 {
-                  "type": "content_signing",
+                  "type": "document_signing",
                   "signatureFormattingConnectorUuid": "11111111-2222-3333-4444-555555555555"
                 }
                 """;
@@ -216,7 +218,7 @@ class PolymorphicSerializationTest {
 
         assertInstanceOf(ContentSigningWorkflowRequestDto.class, base);
         ContentSigningWorkflowRequestDto result = (ContentSigningWorkflowRequestDto) base;
-        assertEquals(SigningWorkflowType.CONTENT_SIGNING, result.getType());
+        assertEquals(SigningWorkflowType.DOCUMENT_SIGNING, result.getType());
         assertEquals(UUID.fromString("11111111-2222-3333-4444-555555555555"),
                 result.getSignatureFormattingConnectorUuid());
     }

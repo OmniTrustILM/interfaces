@@ -1,5 +1,6 @@
 package com.otilm.api.model.connector.signatures.formatting.v2.declaration;
 
+import com.otilm.api.model.client.signing.profile.workflow.SigningWorkflowType;
 import com.otilm.api.model.common.enums.cryptography.DigestAlgorithm;
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
 import com.otilm.api.model.common.signature.DocumentTransferMode;
@@ -15,6 +16,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -33,6 +35,26 @@ class SignatureFormattingDeclarationDtoValidationTest {
     @Test
     void aFamilyOnlyTheConnectorKnowsIsValid() {
         assertEquals(List.of(), violations(declarationOf(mrtd())));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @EnumSource(value = SigningWorkflowType.class, names = {"DOCUMENT_SIGNING", "CODE_SIGNING", "CUSTOM_SIGNING"})
+    void aFamilyOfAContentSigningTypeOrOfNoStatedTypeIsValid(SigningWorkflowType workflowType) {
+        SignatureFamilyDeclarationDto family = mrtd();
+        family.setWorkflowType(workflowType);
+
+        assertEquals(List.of(), violations(declarationOf(family)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = SigningWorkflowType.class, names = {"RAW_SIGNING", "TIMESTAMPING"})
+    void aFamilyOfAnyOtherTypeIsInvalid(SigningWorkflowType otherType) {
+        SignatureFamilyDeclarationDto family = mrtd();
+        family.setWorkflowType(otherType);
+
+        assertEquals(List.of("families[0].workflowType: must be document_signing, code_signing or custom_signing"),
+                violations(declarationOf(family)));
     }
 
     @ParameterizedTest

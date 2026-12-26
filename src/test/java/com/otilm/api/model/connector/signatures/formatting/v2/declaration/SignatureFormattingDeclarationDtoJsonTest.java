@@ -2,10 +2,13 @@ package com.otilm.api.model.connector.signatures.formatting.v2.declaration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.otilm.api.model.client.signing.profile.workflow.SigningWorkflowType;
 import com.otilm.api.model.common.enums.cryptography.DigestAlgorithm;
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
 import com.otilm.api.model.common.signature.DocumentTransferMode;
 import com.otilm.api.model.common.signature.SignatureLevel;
+import com.otilm.api.testsupport.OpenApiSchemaTestSupport;
+import io.swagger.v3.oas.models.media.Schema;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -13,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** A declaration as a connector writes it and Core reads it back. */
@@ -55,6 +59,59 @@ class SignatureFormattingDeclarationDtoJsonTest {
         // then
         assertEquals(Set.of("SHA256withRSA", "Ed448"), codesAt(family, "timestampSignatureAlgorithms"));
         assertEquals(Set.of("SHA-512"), codesAt(family, "timestampImprintDigestAlgorithms"));
+    }
+
+    @Test
+    void writesTheWorkflowTypeAsItsCode() throws Exception {
+        // given
+        SignatureFamilyDeclarationDto family = padesUpToTimestamped();
+        family.setWorkflowType(SigningWorkflowType.DOCUMENT_SIGNING);
+
+        // when
+        JsonNode written = mapper.readTree(mapper.writeValueAsString(family));
+
+        // then
+        assertEquals("document_signing", written.path("workflowType").asText());
+    }
+
+    @Test
+    void readsTheWorkflowTypeAConnectorStates() throws Exception {
+        // given
+        String family = "{\"code\": \"mrtd-sod\", \"workflowType\": \"custom_signing\"}";
+
+        // when
+        SignatureFamilyDeclarationDto read = mapper.readValue(family, SignatureFamilyDeclarationDto.class);
+
+        // then
+        assertEquals(SigningWorkflowType.CUSTOM_SIGNING, read.getWorkflowType());
+    }
+
+    @Test
+    void publishesAnOptionalWorkflowTypeOfTheSharedEnum() {
+        // when
+        Schema<?> family = OpenApiSchemaTestSupport
+                .openApi31Schemas(SignatureFamilyDeclarationDto.class)
+                .get("SignatureFamilyDeclaration");
+
+        // then
+        Schema<?> workflowType = (Schema<?>) family.getProperties().get("workflowType");
+        assertEquals("#/components/schemas/SigningWorkflowType", workflowType.get$ref());
+        assertNull(workflowType.getEnum(),
+                "an enum beside the reference makes client generators split the shared type");
+        assertFalse(family.getRequired().contains("workflowType"));
+    }
+
+    @Test
+    void leavesAnUnstatedWorkflowTypeOut() throws Exception {
+        // given
+        SignatureFamilyDeclarationDto family = padesUpToTimestamped();
+        family.setWorkflowType(null);
+
+        // when
+        JsonNode written = mapper.readTree(mapper.writeValueAsString(family));
+
+        // then
+        assertFalse(written.has("workflowType"), () -> "unexpected key in " + written);
     }
 
     @Test

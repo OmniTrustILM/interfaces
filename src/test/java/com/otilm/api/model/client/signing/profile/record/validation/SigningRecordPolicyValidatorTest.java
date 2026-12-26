@@ -2,7 +2,7 @@ package com.otilm.api.model.client.signing.profile.record.validation;
 
 import com.otilm.api.model.client.signing.profile.SigningProfileRequestDto;
 import com.otilm.api.model.client.signing.profile.record.SigningRecordPolicyRequestDto;
-import com.otilm.api.model.client.signing.profile.workflow.ContentSigningWorkflowRequestDto;
+import com.otilm.api.model.client.signing.profile.workflow.DocumentSigningWorkflowRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.RawSigningWorkflowRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.TimestampingWorkflowRequestDto;
 import jakarta.validation.ConstraintViolation;
@@ -41,7 +41,7 @@ class SigningRecordPolicyValidatorTest {
     @Test
     void recordSignedDocumentAcceptedForContentSigning() {
         SigningProfileRequestDto r = baseRequest();
-        r.setWorkflow(new ContentSigningWorkflowRequestDto());
+        r.setWorkflow(new DocumentSigningWorkflowRequestDto());
         SigningRecordPolicyRequestDto policy = new SigningRecordPolicyRequestDto();
         policy.setRecordSignedDocument(true);
         r.setRecordPolicy(policy);

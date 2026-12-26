@@ -31,7 +31,7 @@ class ContentSigningWorkflowDtoTest {
     private final ObjectMapper mapper = new ObjectMapper();
 
     private ContentSigningWorkflowRequestDto fullyConfiguredRequest() {
-        ContentSigningWorkflowRequestDto dto = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto dto = new DocumentSigningWorkflowRequestDto();
         dto.setSignatureFormattingConnectorUuid(UUID.randomUUID());
         dto.setFamily("pades");
         dto.setLevel(SignatureLevel.TIMESTAMPED);
@@ -55,7 +55,7 @@ class ContentSigningWorkflowDtoTest {
 
     @Test
     void theResponseRoundTripsTheAllowList() throws Exception {
-        ContentSigningWorkflowDto original = new ContentSigningWorkflowDto();
+        ContentSigningWorkflowDto original = new DocumentSigningWorkflowDto();
         original.setAllowedSigningRequestAttributes(new LinkedHashSet<>(List.of("signatureContext")));
 
         String json = mapper.writeValueAsString(original);
@@ -80,8 +80,8 @@ class ContentSigningWorkflowDtoTest {
 
     @Test
     void theAllowListStartsEmptyRatherThanNullOnBothSurfaces() {
-        assertEquals(Set.of(), new ContentSigningWorkflowRequestDto().getAllowedSigningRequestAttributes());
-        assertEquals(Set.of(), new ContentSigningWorkflowDto().getAllowedSigningRequestAttributes());
+        assertEquals(Set.of(), new DocumentSigningWorkflowRequestDto().getAllowedSigningRequestAttributes());
+        assertEquals(Set.of(), new DocumentSigningWorkflowDto().getAllowedSigningRequestAttributes());
     }
 
     @Test
@@ -92,7 +92,7 @@ class ContentSigningWorkflowDtoTest {
         WorkflowRequestDto decoded = mapper.readValue(json, WorkflowRequestDto.class);
 
         ContentSigningWorkflowRequestDto workflow = assertInstanceOf(ContentSigningWorkflowRequestDto.class, decoded);
-        assertEquals(SigningWorkflowType.CONTENT_SIGNING, workflow.getType());
+        assertEquals(SigningWorkflowType.DOCUMENT_SIGNING, workflow.getType());
         assertEquals("pades", workflow.getFamily());
         assertEquals(SignatureLevel.TIMESTAMPED, workflow.getLevel());
         assertEquals(TimestampSourceType.INTERNAL, workflow.getTimestampSource().getType());
@@ -103,7 +103,7 @@ class ContentSigningWorkflowDtoTest {
 
     @Test
     void theResponseRoundTripsThroughTheWorkflowUnion() throws Exception {
-        ContentSigningWorkflowDto original = new ContentSigningWorkflowDto();
+        ContentSigningWorkflowDto original = new DocumentSigningWorkflowDto();
         original.setFamily("xades");
         original.setLevel(SignatureLevel.TIMESTAMPED);
         original.setTimestampSource(new InternalTimestampSourceDto(new NameAndUuidDto(UUID.randomUUID(), "tsa")));
@@ -119,7 +119,7 @@ class ContentSigningWorkflowDtoTest {
 
     @Test
     void everyIlmManagedFieldIsOptionalOnTheWire() throws Exception {
-        WorkflowRequestDto decoded = mapper.readValue("{\"type\":\"content_signing\"}", WorkflowRequestDto.class);
+        WorkflowRequestDto decoded = mapper.readValue("{\"type\":\"document_signing\"}", WorkflowRequestDto.class);
 
         ContentSigningWorkflowRequestDto workflow = assertInstanceOf(ContentSigningWorkflowRequestDto.class, decoded);
         assertNull(workflow.getFamily());
@@ -140,7 +140,7 @@ class ContentSigningWorkflowDtoTest {
 
     @Test
     void theCertificatePurposeConstraintsDefaultToTheUntightenedRule() {
-        ContentSigningWorkflowRequestDto request = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto request = new DocumentSigningWorkflowRequestDto();
 
         assertNull(request.getRequireNonRepudiation());
         assertTrue(request.getRequiredExtendedKeyUsageOids().isEmpty());

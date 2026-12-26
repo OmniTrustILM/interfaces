@@ -11,7 +11,9 @@ import java.util.Arrays;
 @Schema(enumAsRef = true)
 public enum SigningWorkflowType implements IPlatformEnum {
 
-    CONTENT_SIGNING(Codes.CONTENT_SIGNING, "Content Signing", "Signing of content"),
+    DOCUMENT_SIGNING(Codes.DOCUMENT_SIGNING, "Document Signing", "Signing of documents"),
+    CODE_SIGNING(Codes.CODE_SIGNING, "Code Signing", "Signing of software"),
+    CUSTOM_SIGNING(Codes.CUSTOM_SIGNING, "Custom Signing", "Signing of the data of one application domain"),
     RAW_SIGNING(Codes.RAW_SIGNING, "Raw Signing", "Signing of raw data"),
     TIMESTAMPING(Codes.TIMESTAMPING, "Timestamping", "Timestamping of data");
 
@@ -41,6 +43,14 @@ public enum SigningWorkflowType implements IPlatformEnum {
                         ValidationError.create("Unknown signing workflow type {}", code)));
     }
 
+    /** Whether a formatting connector's content-signing operations serve the workflow. */
+    public boolean isContentSigning() {
+        return switch (this) {
+            case DOCUMENT_SIGNING, CODE_SIGNING, CUSTOM_SIGNING -> true;
+            case RAW_SIGNING, TIMESTAMPING -> false;
+        };
+    }
+
     @Override
     @JsonValue
     public String getCode() {
@@ -58,7 +68,9 @@ public enum SigningWorkflowType implements IPlatformEnum {
     }
 
     public static class Codes {
-        public static final String CONTENT_SIGNING = "content_signing";
+        public static final String DOCUMENT_SIGNING = "document_signing";
+        public static final String CODE_SIGNING = "code_signing";
+        public static final String CUSTOM_SIGNING = "custom_signing";
         public static final String RAW_SIGNING = "raw_signing";
         public static final String TIMESTAMPING = "timestamping";
 
