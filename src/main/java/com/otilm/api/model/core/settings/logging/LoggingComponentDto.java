@@ -9,8 +9,8 @@ import lombok.Data;
 @Data
 public class LoggingComponentDto {
 
-    @Schema(description = "Identifier of the component: core, the identifier of a platform "
-            + "component, or the UUID of a connector", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Identifier of the component: `core`, the identifier of another platform "
+            + "service, or the UUID of a connector", requiredMode = Schema.RequiredMode.REQUIRED)
     private String id;
 
     @Schema(description = "Name of the component", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -19,7 +19,7 @@ public class LoggingComponentDto {
     @Schema(description = "Kind of the component", requiredMode = Schema.RequiredMode.REQUIRED)
     private LoggingComponentType type;
 
-    @Schema(description = "True when the log level of the component can be set",
+    @Schema(description = "`true` when the log level of the component can be set",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean supported;
 
@@ -28,7 +28,7 @@ public class LoggingComponentDto {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private LoggingUnsupportedReason unsupportedReason;
 
-    @Schema(description = "True when the platform reaches the component through one address and cannot "
+    @Schema(description = "`true` when the platform reaches the component through one address and cannot "
             + "address its instances one by one", requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean sharedAddress;
 

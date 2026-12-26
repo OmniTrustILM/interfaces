@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import static com.otilm.api.testsupport.OpenApiProseAssertions.assertLanguageNeutral;
 import static com.otilm.api.testsupport.OpenApiProseAssertions.assertNoJargon;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -97,6 +98,7 @@ class LoggingLevelControllerContractTest {
             String action = m.getName().equals("listLoggingLevels") ? "`LIST`" : "`UPDATE`";
             assertTrue(description.contains("**Authorization:** gated by " + action), m.getName());
             assertNoJargon(m.getName(), description);
+            assertLanguageNeutral(m.getName(), description);
         }
     }
 

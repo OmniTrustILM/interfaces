@@ -15,7 +15,7 @@ public class LoggingStateDto {
     private LoggingLevel defaultLevel;
 
     @Schema(description = "UTC time at which the component returns to its default level by itself. "
-            + "Null when no return is scheduled.", type = "string", format = "date-time",
+            + "`null` when no return is scheduled.", type = "string", format = "date-time",
             example = "2026-12-25T10:15:30Z", nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Instant expiresAt;
 

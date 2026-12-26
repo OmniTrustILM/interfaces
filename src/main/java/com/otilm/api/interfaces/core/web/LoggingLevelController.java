@@ -25,12 +25,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @RequestMapping("/v1/settings/logging/levels")
-@Tag(name = "Logging Levels", description = "Runtime log levels of platform components")
+@Tag(name = "Logging Levels",
+        description = "Reads and changes the log levels of Core, of the other platform services and of connectors "
+                + "while they run")
 public interface LoggingLevelController extends AuthProtectedController {
 
     @Operation(summary = "List the log levels of components", description = """
-            Returns the components of the platform with the level an administrator set for each of them and with \
-            their running instances.
+            Returns Core, the other platform services and the connectors, each with its desired level and its \
+            running instances. A component whose level cannot be set has `supported` set to `false` and states the \
+            reason in `unsupportedReason`.
 
             **Authorization:** gated by `LIST` over settings.""")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "Components retrieved")})
@@ -38,16 +41,17 @@ public interface LoggingLevelController extends AuthProtectedController {
     List<LoggingComponentDto> listLoggingLevels();
 
     @Operation(summary = "Set the log level of a component", description = """
-            Replaces the desired level of the component and its time limit. Without a duration, the level applies \
-            until it is reset. The component `core` accepts `TRACE`, `DEBUG` and `INFO` only. A component that is \
-            not supported, or a level that the component does not accept, is refused with status 422.
+            Replaces the desired level of the component and its time limit. Without `expiresIn`, the level applies \
+            until it is reset. The component `core` accepts `TRACE`, `DEBUG` and `INFO` only.
 
             **Authorization:** gated by `UPDATE` over settings.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Desired level set"),
             @ApiResponse(responseCode = "404", description = "Component not found",
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
-            @ApiResponse(responseCode = "422", description = "Unprocessable Content",
+            @ApiResponse(responseCode = "422",
+                    description = "The component is not supported or does not accept the level, `level` is missing, "
+                            + "or `expiresIn` is not positive or is above 30 days",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
                             examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
     @PutMapping(path = "/{componentId}", consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -64,7 +68,7 @@ public interface LoggingLevelController extends AuthProtectedController {
             @ApiResponse(responseCode = "200", description = "Desired level removed"),
             @ApiResponse(responseCode = "404", description = "Component not found",
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
-            @ApiResponse(responseCode = "422", description = "Unprocessable Content",
+            @ApiResponse(responseCode = "422", description = "The component is not supported",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
                             examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
     @DeleteMapping(path = "/{componentId}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -72,14 +76,19 @@ public interface LoggingLevelController extends AuthProtectedController {
             @Parameter(description = "Component identifier") @PathVariable String componentId) throws NotFoundException;
 
     @Operation(summary = "Set the log level of all components", description = """
-            Applies the level to every component that is supported at the time of the request and accepts the level. \
-            Other components are skipped. The desired level and its time limit are replaced on each component that \
-            the request applies to.
+            Sets the same level and time limit for all components in one request. It replaces the desired level of \
+            every component that is supported at the time of the request and accepts the level.
+
+            - Without `expiresIn`, the level applies until it is reset.
+            - Components that are not supported are skipped.
+            - The component `core` is skipped for `WARN` and `ERROR`.
+            - A component that is added or becomes supported later is not affected.
 
             **Authorization:** gated by `UPDATE` over settings.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Desired levels set"),
-            @ApiResponse(responseCode = "422", description = "Unprocessable Content",
+            @ApiResponse(responseCode = "422",
+                    description = "`level` is missing, or `expiresIn` is not positive or is above 30 days",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
                             examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

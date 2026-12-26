@@ -20,7 +20,7 @@ public class LoggingLevelRequestDto {
     @PositiveDuration
     @DurationMax(days = 30, message = "Duration must be at most 30 days")
     @Schema(description = "How long the level applies, as an ISO-8601 duration of days, hours, minutes and seconds. "
-            + "Greater than zero and at most 30 days. Without it the level applies until it is reset.", type = "string",
+            + "Greater than zero and at most 30 days. Without it, the level has no time limit.", type = "string",
             format = "duration", example = "PT15M", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonFormat(shape = JsonFormat.Shape.STRING)

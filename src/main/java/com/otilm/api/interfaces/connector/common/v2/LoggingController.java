@@ -19,10 +19,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 @RequestMapping("/v2/logging")
 @Tag(name = "Connector Logging v2",
-        description = "Reads and changes the log level of a running component. These endpoints are for the platform "
-                + "only. They have the same protection as the other endpoints that the component offers to the "
-                + "platform, and they must not be exposed through the API gateway. This interface is optional in "
-                + "platform version 2.22.0 and is planned to become mandatory.")
+        description = "Reads and changes the log level of a running component. A component that provides these "
+                + "endpoints lists the interface `logging` with version `v2` in its information response. The endpoints "
+                + "are for the platform only. Protect them in the same way as the other endpoints that the component "
+                + "offers to the platform.")
 public interface LoggingController extends AuthProtectedConnectorController {
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -33,23 +33,26 @@ public interface LoggingController extends AuthProtectedConnectorController {
     LoggingStateDto getLoggingState();
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Change the log level",
-            description = "Sets the level of the component's own loggers. Loggers of the libraries that the component "
-                    + "uses keep their startup levels. The request replaces the current level and any scheduled return "
-                    + "to the default level. With `expiresIn`, the component returns to `defaultLevel` by itself when "
-                    + "that time has passed. Without it, the level stays until it is reset or the component restarts. "
-                    + "Nothing is saved: after a restart the level is `defaultLevel`, and the platform applies the "
-                    + "level it wants again.")
+    @Operation(summary = "Change the log level", description = """
+            Sets the level of the messages that the component itself writes. Messages of the libraries that it \
+            uses keep their startup level. The request replaces the current level and any scheduled return to \
+            the default level.
+
+            - With `expiresIn`, the component returns to `defaultLevel` by itself when that time has passed.
+            - Without `expiresIn`, the level stays until it is reset or the component restarts.
+
+            The level is not saved. After a restart the component uses `defaultLevel`.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Log level changed successfully"),
             @ApiResponse(responseCode = "400",
-                    description = "Request body cannot be read (errorCode BAD_REQUEST): malformed JSON, an unknown "
-                            + "level, or an expiresIn that is not a duration",
+                    description = "Request body cannot be read (`errorCode` is `BAD_REQUEST`): malformed JSON, an "
+                            + "unknown `level`, or an `expiresIn` that is not a duration",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class))),
             @ApiResponse(responseCode = "422",
-                    description = "Request was read and refused (errorCode VALIDATION_FAILED): expiresIn is not "
-                            + "positive or is above 30 days, or the component does not accept the level",
+                    description = "Request was read and refused (`errorCode` is `VALIDATION_FAILED`): `level` is "
+                            + "missing, `expiresIn` is not positive or is above 30 days, or the component does not "
+                            + "accept the level",
                     content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetailExtended.class)))})
     LoggingStateDto setLoggingLevel(@Valid @RequestBody LoggingLevelRequestDto request);
