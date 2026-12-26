@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class LoggingApiClientMqTest {
 
@@ -46,6 +47,15 @@ class LoggingApiClientMqTest {
     void resetLoggingLevel_sendsADeleteWithoutABody() throws ConnectorException {
         assertSame(state, client.resetLoggingLevel(connector));
         assertSent("DELETE", null);
+    }
+
+    @Test
+    void anEmptyAnswerIsAFailureOfTheConnector() {
+        proxyClient.respondWith(null);
+
+        ConnectorException e = assertThrows(ConnectorException.class, () -> client.getLoggingState(connector));
+
+        assertSame(connector, e.getConnector());
     }
 
     private void assertSent(String method, Object body) {

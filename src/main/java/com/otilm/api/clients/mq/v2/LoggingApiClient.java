@@ -43,6 +43,12 @@ public class LoggingApiClient implements LoggingSyncApiClient {
 
     private LoggingStateDto send(ApiClientConnectorInfo connector, String method, Object body)
             throws ConnectorException {
-        return proxyClient.sendRequest(connector, LOGGING_PATH, method, body, LoggingStateDto.class, RESPONSE_TIMEOUT);
+        LoggingStateDto state = proxyClient
+                .sendRequest(connector, LOGGING_PATH, method, body, LoggingStateDto.class, RESPONSE_TIMEOUT);
+        if (state == null) {
+            throw new ConnectorException("Connector returned an empty body for " + method + " " + LOGGING_PATH,
+                    connector);
+        }
+        return state;
     }
 }

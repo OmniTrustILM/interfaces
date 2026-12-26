@@ -36,6 +36,12 @@ class LoggingJsonTest {
     }
 
     @Test
+    void requestReadsANullDurationAsAbsent() throws IOException {
+        assertKeepsJson("{\"level\":\"WARN\",\"expiresIn\":null}", "{\"level\":\"WARN\"}",
+                LoggingLevelRequestDto.class);
+    }
+
+    @Test
     void requestLeavesOutAnAbsentDuration() throws IOException {
         assertKeepsJson("{\"level\":\"WARN\"}", "{\"level\":\"WARN\"}", LoggingLevelRequestDto.class);
     }
@@ -47,7 +53,9 @@ class LoggingJsonTest {
             "{\"level\":\"DEBUG\",\"expiresIn\":\"15 minutes\"}",
             "{\"level\":\"DEBUG\",\"expiresIn\":\"P1M\"}",
             "{\"level\":\"DEBUG\",\"expiresIn\":\"\"}",
-            "{\"level\":\"DEBUG\",\"expiresIn\":\" \"}"})
+            "{\"level\":\"DEBUG\",\"expiresIn\":\" \"}",
+            "{\"level\":\"DEBUG\",\"expiresIn\":900}",
+            "{\"level\":\"DEBUG\",\"expiresIn\":1.5}"})
     void unreadableRequestFailsWhileItIsRead(String json) {
         assertThrows(JsonMappingException.class, () -> Jackson2Mvc.read(json, LoggingLevelRequestDto.class));
         assertThrows(DatabindException.class, () -> Jackson3Mvc.read(json, LoggingLevelRequestDto.class));
