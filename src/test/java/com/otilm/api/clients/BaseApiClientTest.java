@@ -761,6 +761,34 @@ class BaseApiClientTest {
     }
 
     @Test
+    void processRequest_logsACommunicationFailureAtError_whenNoLevelIsGiven() {
+        String url = "http://localhost:1";
+        TestConnectorInfo connector = new TestConnectorInfo(url, AuthType.NONE, List.of());
+        WebClient.RequestBodyUriSpec request = client.prepareRequest(HttpMethod.GET, connector, false);
+        Logger clientLogger = (Logger) LoggerFactory.getLogger(BaseApiClient.class);
+        ListAppender<ILoggingEvent> recorder = new ListAppender<>();
+        recorder.start();
+        clientLogger.addAppender(recorder);
+        clientLogger.setLevel(Level.DEBUG);
+        try {
+            Assertions
+                    .assertThrows(ConnectorCommunicationException.class, () -> BaseApiClient
+                            .processRequest(r -> r.uri(url).retrieve().toBodilessEntity().block(), request, connector));
+        } finally {
+            clientLogger.detachAppender(recorder);
+            clientLogger.setLevel(null);
+        }
+
+        List<ILoggingEvent> errors = recorder.list.stream().filter(event -> event.getLevel() == Level.ERROR).toList();
+        Assertions.assertEquals(1, errors.size());
+        Assertions
+                .assertTrue(errors
+                        .get(0)
+                        .getFormattedMessage()
+                        .startsWith("Connector " + connector.getName() + " communication failure"));
+    }
+
+    @Test
     void bodilessProblemJsonResponseMapsByStatusInsteadOfEscaping() {
         mockServer
                 .stubFor(get(urlEqualTo("/empty-problem"))

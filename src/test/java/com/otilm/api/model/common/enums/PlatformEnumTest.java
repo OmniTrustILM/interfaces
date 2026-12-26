@@ -1,6 +1,7 @@
 package com.otilm.api.model.common.enums;
 
 import com.fasterxml.jackson.databind.type.TypeFactory;
+import com.otilm.api.model.client.connector.v2.LoggingLevel;
 import com.otilm.api.model.client.discovery.DiscoveryWindowMode;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificateApplyState;
 import com.otilm.api.model.client.trustedcertificate.TrustedCertificatePlatformSource;
@@ -19,6 +20,9 @@ import com.otilm.api.model.core.cryptography.key.TokenKeyOnboardingOutcome;
 import com.otilm.api.model.core.notification.NotificationDataCategory;
 import com.otilm.api.model.core.protocol.ProtocolChallengeSource;
 import com.otilm.api.model.core.scheduler.ScheduledJobScheduleState;
+import com.otilm.api.model.core.settings.logging.LoggingComponentType;
+import com.otilm.api.model.core.settings.logging.LoggingInstanceError;
+import com.otilm.api.model.core.settings.logging.LoggingUnsupportedReason;
 import io.swagger.v3.core.jackson.TypeNameResolver;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -211,6 +215,34 @@ class PlatformEnumTest {
         assertEquals(PlatformEnum.TOKEN_KEY_ONBOARDING_OUTCOME, entry);
         assertEquals(TokenKeyOnboardingOutcome.class, entry.getEnumClass());
         assertEquals("TokenKeyOnboardingOutcome", entry.getCode());
+    }
+
+    @Test
+    void loggingLevelIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(LoggingLevel.class);
+        assertEquals(PlatformEnum.LOGGING_LEVEL, entry);
+        assertEquals("LoggingLevel", entry.getCode());
+    }
+
+    @Test
+    void loggingComponentTypeIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(LoggingComponentType.class);
+        assertEquals(PlatformEnum.LOGGING_COMPONENT_TYPE, entry);
+        assertEquals("LoggingComponentType", entry.getCode());
+    }
+
+    @Test
+    void loggingUnsupportedReasonIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(LoggingUnsupportedReason.class);
+        assertEquals(PlatformEnum.LOGGING_UNSUPPORTED_REASON, entry);
+        assertEquals("LoggingUnsupportedReason", entry.getCode());
+    }
+
+    @Test
+    void loggingInstanceErrorIsRegistered() {
+        PlatformEnum entry = PlatformEnum.findByClass(LoggingInstanceError.class);
+        assertEquals(PlatformEnum.LOGGING_INSTANCE_ERROR, entry);
+        assertEquals("LoggingInstanceError", entry.getCode());
     }
 
     private static String openApiSchemaNameOf(Class<?> enumClass) {

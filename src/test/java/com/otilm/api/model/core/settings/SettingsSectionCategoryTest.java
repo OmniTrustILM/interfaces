@@ -30,6 +30,12 @@ class SettingsSectionCategoryTest {
         assertEquals("signing", SettingsSectionCategory.PLATFORM_SIGNING.getCode());
     }
 
+    /** Core stores the desired log levels under this code. A rename would orphan them. */
+    @Test
+    void logLevelsAreAddressedByTheirOwnCode() {
+        assertEquals("levels", SettingsSectionCategory.LOG_LEVELS.getCode());
+    }
+
     @ParameterizedTest
     @EnumSource(SettingsSectionCategory.class)
     void everyCategoryRoundTripsThroughItsCode(SettingsSectionCategory category) throws Exception {

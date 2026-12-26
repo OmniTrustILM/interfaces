@@ -24,6 +24,17 @@ class ConnectorInterfaceTest {
     }
 
     @Test
+    void logging_isACommonInterfaceFoundByItsCode() {
+        // when
+        ConnectorInterface found = ConnectorInterface.findByCode("logging");
+
+        // then
+        assertEquals(ConnectorInterface.LOGGING, found);
+        assertEquals(ConnectorInterface.InterfaceCategory.COMMON, found.getCategory());
+        assertEquals("**Logging** (common)", found.getReferenceDescription());
+    }
+
+    @Test
     void findByCode_refusesAnUnknownCode() {
         // given
         String unknownCode = "keyLifecycl";
