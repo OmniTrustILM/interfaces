@@ -612,9 +612,10 @@ public class AttributeDefinitionUtils {
         }
 
         /**
-         * A v2 item read from a request holds untyped data, so it takes the definition's content class first: that
-         * class carries the number type and the date format the definition's own values are written with. A date or
-         * time must travel as text, since its content class would also read a number or an array as one.
+         * An item takes the definition's content class first, which carries the number type and the date format the
+         * definition's own values are written with. A v2 item read from a request holds untyped data, and a v3 item can
+         * be a generic content holding the right type. A v2 date or time must travel as text, since its content class
+         * would also read a number or an array as one.
          */
         private static ComparableValue of(AttributeContent content, AttributeContentType definitionContentType,
                 boolean algorithmSelector) throws JsonProcessingException {
@@ -622,12 +623,30 @@ public class AttributeDefinitionUtils {
             if (v2 && TEXTUAL_CONTENT_TYPES.contains(definitionContentType) && !isTextOrNull(toJson(content))) {
                 throw new IllegalArgumentException("A date or time value is not text");
             }
-            Object typed = v2 && definitionContentType != null
-                    ? COMPARISON_OBJECT_MAPPER.convertValue(content, definitionContentType.getContentV2Class())
-                    : content;
+            Class<?> contentClass = contentClass(content, definitionContentType);
+            Object typed = contentClass == null
+                    ? content
+                    : COMPARISON_OBJECT_MAPPER.convertValue(content, contentClass);
             JsonNode data = toJson(typed);
             return new ComparableValue(content.getReference(), content.getContentType(),
                     algorithmSelector ? canonicalAlgorithmCode(data) : data);
+        }
+
+        /**
+         * A v3 item takes the definition's v3 content class only when it names the definition's content type. One that
+         * names another type keeps its own form, and the content types then decide.
+         */
+        private static @Nullable Class<?> contentClass(AttributeContent content,
+                AttributeContentType definitionContentType) {
+            if (definitionContentType == null) {
+                return null;
+            }
+            if (content instanceof BaseAttributeContentV2<?>) {
+                return definitionContentType.getContentV2Class();
+            }
+            return content instanceof BaseAttributeContentV3<?> && content.getContentType() == definitionContentType
+                    ? definitionContentType.getContentV3Class()
+                    : null;
         }
 
         private static JsonNode canonicalAlgorithmCode(JsonNode data) {

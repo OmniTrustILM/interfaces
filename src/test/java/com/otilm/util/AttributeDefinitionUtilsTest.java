@@ -55,6 +55,8 @@ import com.otilm.api.model.common.attribute.v2.content.StringAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.TimeAttributeContentV2;
 import com.otilm.api.model.common.attribute.v3.CustomAttributeV3;
 import com.otilm.api.model.common.attribute.v3.DataAttributeV3;
+import com.otilm.api.model.common.attribute.v3.content.BaseAttributeContentV3;
+import com.otilm.api.model.common.attribute.v3.content.DateTimeAttributeContentV3;
 import com.otilm.api.model.common.attribute.v3.content.FileAttributeContentV3;
 import com.otilm.api.model.common.attribute.v3.content.ObjectAttributeContentV3;
 import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
@@ -3026,6 +3028,24 @@ class AttributeDefinitionUtilsTest {
                 .assertEquals(
                         List.of("Value SHA256withRSA of attribute Closed list is not one of the offered options."),
                         errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_acceptsAnOfferedDateTime_whenTheDecryptorReturnsGenericV3Content() {
+        // given
+        ZonedDateTime offeredInstant = ZonedDateTime.parse("2026-02-28T12:00:00Z");
+        DataAttributeV3 definition = closedListDefinitionV3("masked");
+        definition.setContentType(AttributeContentType.DATETIME);
+        definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
+        BaseAttributeContentV3<ZonedDateTime> decryptedOption = new BaseAttributeContentV3<>(null, offeredInstant);
+        decryptedOption.setContentType(AttributeContentType.DATETIME);
+        ProtectedDefinitionValuesDecryptor decryptor = d -> List.of(decryptedOption);
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
+                definition.getName(), AttributeContentType.DATETIME,
+                List.of(new DateTimeAttributeContentV3(offeredInstant)));
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute, decryptor));
     }
 
     private static CredentialAttributeContentData credential(String name) {
