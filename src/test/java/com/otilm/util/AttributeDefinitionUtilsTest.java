@@ -2536,27 +2536,25 @@ class AttributeDefinitionUtilsTest {
                         .of("{\"contentType\":\"file\",\"data\":{\"content\":\"c2VjcmV0\",\"fileName\":\"k.p12\"}}"));
     }
 
-    @Test
-    void validateAttributes_keepsTheReportedValue_whenTheRequestValueChangesLater() {
+    @ParameterizedTest
+    @MethodSource("requestObjectsThatNestSensitiveData")
+    void validateAttributes_doesNotQuoteARefusedCodeBlock(String requestItem) throws Exception {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.CODEBLOCK);
         definition
                 .setContent(List
                         .of(new CodeBlockAttributeContentV2("a",
                                 new CodeBlockAttributeContentData(ProgrammingLanguageEnum.JSON, "b2ZmZXJlZA=="))));
-        HashMap<String, Object> refused = new HashMap<>(Map.of("language", "json", "code", "cmVmdXNlZA=="));
-        RequestAttributeV2 attribute = attributeWithContent(definition,
-                List.of(new BaseAttributeContentV2<>("a", refused)));
-        ValidationException exception = Assertions
-                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
-        List<String> reported = errorDescriptions(exception);
+        RequestAttribute attribute = requestFromJson(definition, "v2", requestItem);
 
         // when
-        refused.put("code", "changed");
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
-        Assertions.assertTrue(reported.get(0).contains("cmVmdXNlZA=="), reported.toString());
-        Assertions.assertEquals(reported, errorDescriptions(exception));
+        Assertions
+                .assertEquals(List.of("Value of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
     }
 
     @ParameterizedTest
@@ -2938,7 +2936,7 @@ class AttributeDefinitionUtilsTest {
     @ParameterizedTest
     @MethodSource("dateAndTimeValuesThatAreNotText")
     void validateAttributes_refusesADateOrTimeValueThatIsNotText(AttributeContentType contentType,
-            BaseAttributeContentV2<?> offered, Serializable sentData) {
+            BaseAttributeContentV2<?> offered, Serializable sentData, String expectedError) {
         // given
         DataAttributeV2 definition = closedListDefinition(contentType);
         definition.setContent(List.of(offered));
@@ -2950,10 +2948,7 @@ class AttributeDefinitionUtilsTest {
                 .assertThrows(ValidationException.class, () -> validate(definition, attribute));
 
         // then
-        Assertions
-                .assertEquals(
-                        List.of("Value " + sentData + " of attribute Closed list is not one of the offered options."),
-                        errorDescriptions(exception));
+        Assertions.assertEquals(List.of(expectedError), errorDescriptions(exception));
     }
 
     @Test
@@ -3116,10 +3111,14 @@ class AttributeDefinitionUtilsTest {
     private static Stream<Arguments> dateAndTimeValuesThatAreNotText() {
         DateAttributeContentV2 offeredDate = new DateAttributeContentV2(LocalDate.of(2026, 2, 28));
         TimeAttributeContentV2 offeredTime = new TimeAttributeContentV2(LocalTime.of(12, 30));
+        String quoted = "Value 20512 of attribute Closed list is not one of the offered options.";
+        String unquoted = "Value of attribute Closed list is not one of the offered options.";
         return Stream
-                .of(Arguments.of(AttributeContentType.DATE, offeredDate, 20512),
-                        Arguments.of(AttributeContentType.DATE, offeredDate, new ArrayList<>(List.of(2026, 2, 28))),
-                        Arguments.of(AttributeContentType.TIME, offeredTime, new ArrayList<>(List.of(12, 30))));
+                .of(Arguments.of(AttributeContentType.DATE, offeredDate, 20512, quoted), Arguments
+                        .of(AttributeContentType.DATE, offeredDate, new ArrayList<>(List.of(2026, 2, 28)), unquoted),
+                        Arguments
+                                .of(AttributeContentType.TIME, offeredTime, new ArrayList<>(List.of(12, 30)),
+                                        unquoted));
     }
 
     private static DataAttributeV2 jsonSchemaDefinition(String schemaDocument) {

@@ -71,6 +71,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
@@ -632,22 +633,29 @@ public class AttributeDefinitionUtils {
     }
 
     /**
-     * Names the refused value unless it can be sensitive: an encrypted definition, or a type that is never quoted
-     * declared by the definition, the request attribute or the content item. A request can declare a type its
-     * definition does not have, so the definition alone is not enough.
+     * Names the refused value unless it can be sensitive: an encrypted definition, a value that is not a scalar, or a
+     * type that is never quoted declared by the definition, the request attribute or the content item. A request can
+     * declare a type its definition does not have, and a v2 item drops the type it declares, so neither the definition
+     * nor the item is enough.
      */
     private static ValidationError listMembershipViolation(AttributeContent value, String label,
             ProtectionLevel protectionLevel, AttributeContentType... declaredContentTypes) {
-        boolean sensitive = protectionLevel == ProtectionLevel.ENCRYPTED || Stream
-                .concat(Stream.of(declaredContentTypes), Stream.of(value.getContentType()))
-                .filter(Objects::nonNull)
-                .anyMatch(UNQUOTED_CONTENT_TYPES::contains);
+        boolean sensitive = protectionLevel == ProtectionLevel.ENCRYPTED || !isScalar(value.getData())
+                || Stream
+                        .concat(Stream.of(declaredContentTypes), Stream.of(value.getContentType()))
+                        .filter(Objects::nonNull)
+                        .anyMatch(UNQUOTED_CONTENT_TYPES::contains);
         if (sensitive) {
             return ValidationError.create("Value of attribute {} is not one of the offered options.", label);
         }
         return ValidationError
                 .create("Value {} of attribute {} is not one of the offered options.",
                         Objects.toString(value.getData()), label);
+    }
+
+    private static boolean isScalar(Object data) {
+        return data instanceof CharSequence || data instanceof Number || data instanceof Boolean
+                || data instanceof TemporalAccessor;
     }
 
     private record ListProperties(boolean list, boolean extensibleList, ProtectionLevel protectionLevel,
