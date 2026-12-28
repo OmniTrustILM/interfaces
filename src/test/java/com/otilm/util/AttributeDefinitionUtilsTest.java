@@ -58,6 +58,10 @@ import com.otilm.api.model.common.attribute.v3.DataAttributeV3;
 import com.otilm.api.model.common.attribute.v3.content.FileAttributeContentV3;
 import com.otilm.api.model.common.attribute.v3.content.ObjectAttributeContentV3;
 import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
+import com.otilm.api.model.common.enums.cryptography.EncryptionAlgorithm;
+import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
+import com.otilm.api.model.connector.cryptography.v2.operations.EncryptionAlgorithmAttribute;
+import com.otilm.api.model.connector.cryptography.v2.operations.SignatureAlgorithmAttribute;
 import com.otilm.core.util.AttributeDefinitionUtils;
 import com.otilm.core.util.ProtectedDefinitionValuesDecryptor;
 import com.sun.net.httpserver.HttpServer;
@@ -2961,6 +2965,67 @@ class AttributeDefinitionUtilsTest {
 
         // when / then
         Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
+    }
+
+    @Test
+    void validateAttributes_acceptsASignatureAlgorithmPublishedInAnotherCase() {
+        // given
+        DataAttributeV3 definition = SignatureAlgorithmAttribute
+                .definition(List.of(SignatureAlgorithm.SHA256_WITH_RSA));
+        definition.setContent(List.of(new StringAttributeContentV3("sha256withrsa")));
+        RequestAttributeV3 attribute = SignatureAlgorithmAttribute.request(SignatureAlgorithm.SHA256_WITH_RSA);
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
+    }
+
+    @Test
+    void validateAttributes_acceptsAnEncryptionAlgorithmPublishedInAnotherCase() {
+        // given
+        DataAttributeV3 definition = EncryptionAlgorithmAttribute
+                .definition(List.of(EncryptionAlgorithm.RSA_OAEP_SHA256));
+        definition.setContent(List.of(new StringAttributeContentV3("rsa/ecb/oaepwithsha-256andmgf1padding")));
+        RequestAttributeV3 attribute = EncryptionAlgorithmAttribute.request(EncryptionAlgorithm.RSA_OAEP_SHA256);
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
+    }
+
+    @Test
+    void validateAttributes_refusesASignatureAlgorithmTheSelectorDoesNotOffer() {
+        // given
+        DataAttributeV3 definition = SignatureAlgorithmAttribute
+                .definition(List.of(SignatureAlgorithm.SHA256_WITH_RSA));
+        RequestAttributeV3 attribute = SignatureAlgorithmAttribute.request(SignatureAlgorithm.SHA256_WITH_RSA_PSS);
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(List
+                        .of("Value SHA256withRSAandMGF1 of attribute Signature Algorithm is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_refusesAValueInAnotherCase_whenTheListIsNoAlgorithmSelector() {
+        // given
+        DataAttributeV3 definition = closedListDefinitionV3("sha256withrsa");
+        RequestAttributeV3 attribute = new RequestAttributeV3(UUID.fromString(definition.getUuid()),
+                definition.getName(), AttributeContentType.STRING,
+                List.of(new StringAttributeContentV3("SHA256withRSA")));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(
+                        List.of("Value SHA256withRSA of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
     }
 
     private static CredentialAttributeContentData credential(String name) {

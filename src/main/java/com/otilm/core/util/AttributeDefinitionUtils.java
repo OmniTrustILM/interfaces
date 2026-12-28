@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.cfg.CoercionAction;
 import com.fasterxml.jackson.databind.cfg.CoercionInputShape;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.fasterxml.jackson.databind.type.LogicalType;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.networknt.schema.JsonSchema;
@@ -66,6 +67,10 @@ import com.otilm.api.model.common.attribute.v3.content.IntegerAttributeContentV3
 import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
 import com.otilm.api.model.common.attribute.v3.content.TextAttributeContentV3;
 import com.otilm.api.model.common.attribute.v3.content.TimeAttributeContentV3;
+import com.otilm.api.model.common.enums.cryptography.EncryptionAlgorithm;
+import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
+import com.otilm.api.model.connector.cryptography.v2.operations.EncryptionAlgorithmAttribute;
+import com.otilm.api.model.connector.cryptography.v2.operations.SignatureAlgorithmAttribute;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -501,9 +506,10 @@ public class AttributeDefinitionUtils {
                 return;
             }
         }
+        boolean algorithmSelector = isAlgorithmSelector(definition);
         List<ComparableValue> offered;
         try {
-            offered = ComparableValue.allOf(definitionValues, listProperties.contentType());
+            offered = ComparableValue.allOf(definitionValues, listProperties.contentType(), algorithmSelector);
         } catch (IllegalArgumentException | JsonProcessingException e) {
             // The exception text can quote the value, so only its type is logged.
             logger
@@ -515,7 +521,7 @@ public class AttributeDefinitionUtils {
             return;
         }
         for (AttributeContent value : values) {
-            if (!isOffered(value, offered, listProperties.contentType(), definition.getName())) {
+            if (!isOffered(value, offered, listProperties.contentType(), algorithmSelector, definition.getName())) {
                 errors
                         .add(listMembershipViolation(value, label, listProperties.protectionLevel(),
                                 listProperties.contentType(), attribute.getContentType()));
@@ -528,10 +534,10 @@ public class AttributeDefinitionUtils {
      * value, so one that differs from the offered value's is logged and does not refuse the value.
      */
     private static boolean isOffered(AttributeContent value, List<ComparableValue> offered,
-            AttributeContentType definitionContentType, String attributeName) {
+            AttributeContentType definitionContentType, boolean algorithmSelector, String attributeName) {
         ComparableValue sent;
         try {
-            sent = ComparableValue.of(value, definitionContentType);
+            sent = ComparableValue.of(value, definitionContentType, algorithmSelector);
         } catch (IllegalArgumentException | JsonProcessingException e) {
             return false;
         }
@@ -582,6 +588,12 @@ public class AttributeDefinitionUtils {
         return false;
     }
 
+    /** The reserved algorithm selectors, whose readers resolve a code in any case. */
+    private static boolean isAlgorithmSelector(BaseAttribute definition) {
+        return SignatureAlgorithmAttribute.ATTRIBUTE_UUID.toString().equalsIgnoreCase(definition.getUuid())
+                || EncryptionAlgorithmAttribute.ATTRIBUTE_UUID.toString().equalsIgnoreCase(definition.getUuid());
+    }
+
     /**
      * A content item as list membership compares it: by content type and data. Data is compared as the JSON it travels
      * as, so a definition value matches the same value sent back in a request whatever Java types the two hold, and a
@@ -591,10 +603,10 @@ public class AttributeDefinitionUtils {
     private record ComparableValue(String reference, AttributeContentType contentType, JsonNode data) {
 
         private static List<ComparableValue> allOf(List<? extends AttributeContent> contents,
-                AttributeContentType definitionContentType) throws JsonProcessingException {
+                AttributeContentType definitionContentType, boolean algorithmSelector) throws JsonProcessingException {
             List<ComparableValue> comparable = new ArrayList<>(contents.size());
             for (AttributeContent content : contents) {
-                comparable.add(of(content, definitionContentType));
+                comparable.add(of(content, definitionContentType, algorithmSelector));
             }
             return comparable;
         }
@@ -604,8 +616,8 @@ public class AttributeDefinitionUtils {
          * class carries the number type and the date format the definition's own values are written with. A date or
          * time must travel as text, since its content class would also read a number or an array as one.
          */
-        private static ComparableValue of(AttributeContent content, AttributeContentType definitionContentType)
-                throws JsonProcessingException {
+        private static ComparableValue of(AttributeContent content, AttributeContentType definitionContentType,
+                boolean algorithmSelector) throws JsonProcessingException {
             boolean v2 = content instanceof BaseAttributeContentV2<?>;
             if (v2 && TEXTUAL_CONTENT_TYPES.contains(definitionContentType) && !isTextOrNull(toJson(content))) {
                 throw new IllegalArgumentException("A date or time value is not text");
@@ -613,7 +625,22 @@ public class AttributeDefinitionUtils {
             Object typed = v2 && definitionContentType != null
                     ? COMPARISON_OBJECT_MAPPER.convertValue(content, definitionContentType.getContentV2Class())
                     : content;
-            return new ComparableValue(content.getReference(), content.getContentType(), toJson(typed));
+            JsonNode data = toJson(typed);
+            return new ComparableValue(content.getReference(), content.getContentType(),
+                    algorithmSelector ? canonicalAlgorithmCode(data) : data);
+        }
+
+        private static JsonNode canonicalAlgorithmCode(JsonNode data) {
+            if (data == null || !data.isTextual()) {
+                return data;
+            }
+            String code = data.asText();
+            return SignatureAlgorithm
+                    .lookupByCode(code)
+                    .map(SignatureAlgorithm::getCode)
+                    .or(() -> EncryptionAlgorithm.lookupByCode(code).map(EncryptionAlgorithm::getCode))
+                    .<JsonNode>map(TextNode::valueOf)
+                    .orElse(data);
         }
 
         /** The item's data as the JSON it travels as. */
