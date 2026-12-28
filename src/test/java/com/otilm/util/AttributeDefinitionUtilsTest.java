@@ -70,6 +70,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -1975,8 +1976,8 @@ class AttributeDefinitionUtilsTest {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING);
         definition.setContent(List.of(new StringAttributeContentV2("Revision", "revision")));
-        RequestAttributeV2 attribute = stringAttribute(definition, "revision");
-        attribute.setContent(List.of(new StringAttributeContentV2(null, "revision")));
+        RequestAttributeV2 attribute = attributeWithContent(definition,
+                List.of(new StringAttributeContentV2(null, "revision")));
 
         // when
         List<String> logged = loggedWhile(() -> Assertions.assertDoesNotThrow(() -> validate(definition, attribute)));
@@ -1990,8 +1991,8 @@ class AttributeDefinitionUtilsTest {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING);
         definition.setContent(List.of(new StringAttributeContentV2("Revision", "revision")));
-        RequestAttributeV2 attribute = stringAttribute(definition, "revision");
-        attribute.setContent(List.of(new StringAttributeContentV2("Old label", "revision")));
+        RequestAttributeV2 attribute = attributeWithContent(definition,
+                List.of(new StringAttributeContentV2("Old label", "revision")));
 
         // when
         List<String> logged = loggedWhile(() -> Assertions.assertDoesNotThrow(() -> validate(definition, attribute)));
@@ -2007,8 +2008,8 @@ class AttributeDefinitionUtilsTest {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING);
         definition.setContent(List.of(new StringAttributeContentV2("Revision", "revision")));
-        RequestAttributeV2 attribute = stringAttribute(definition, "D");
-        attribute.setContent(List.of(new StringAttributeContentV2("Revision", "D")));
+        RequestAttributeV2 attribute = attributeWithContent(definition,
+                List.of(new StringAttributeContentV2("Revision", "D")));
 
         // when
         ValidationException exception = Assertions
@@ -2048,8 +2049,8 @@ class AttributeDefinitionUtilsTest {
     void validateAttributes_reportsAMalformedValueInsteadOfComparingItsList() {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "A", "B", "C");
-        RequestAttributeV2 attribute = stringAttribute(definition, "A");
-        attribute.setContent(List.of(new StringAttributeContentV2(null, null), new StringAttributeContentV2("D")));
+        RequestAttributeV2 attribute = attributeWithContent(definition,
+                List.of(new StringAttributeContentV2(null, null), new StringAttributeContentV2("D")));
 
         // when
         ValidationException exception = Assertions
@@ -2544,8 +2545,8 @@ class AttributeDefinitionUtilsTest {
                         .of(new CodeBlockAttributeContentV2("a",
                                 new CodeBlockAttributeContentData(ProgrammingLanguageEnum.JSON, "b2ZmZXJlZA=="))));
         HashMap<String, Object> refused = new HashMap<>(Map.of("language", "json", "code", "cmVmdXNlZA=="));
-        RequestAttributeV2 attribute = stringAttribute(definition, "unused");
-        attribute.setContent(List.of(new BaseAttributeContentV2<>("a", refused)));
+        RequestAttributeV2 attribute = attributeWithContent(definition,
+                List.of(new BaseAttributeContentV2<>("a", refused)));
         ValidationException exception = Assertions
                 .assertThrows(ValidationException.class, () -> validate(definition, attribute));
         List<String> reported = errorDescriptions(exception);
@@ -2860,8 +2861,7 @@ class AttributeDefinitionUtilsTest {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "masked");
         definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
-        RequestAttributeV2 attribute = stringAttribute(definition, "A");
-        attribute.setContent(List.of());
+        RequestAttributeV2 attribute = attributeWithContent(definition, List.of());
 
         // when / then
         Assertions
@@ -2874,8 +2874,7 @@ class AttributeDefinitionUtilsTest {
         // given
         DataAttributeV2 definition = closedListDefinition(AttributeContentType.STRING, "masked");
         definition.getProperties().setProtectionLevel(ProtectionLevel.ENCRYPTED);
-        RequestAttributeV2 attribute = stringAttribute(definition, "A");
-        attribute.setContent(null);
+        RequestAttributeV2 attribute = attributeWithContent(definition, null);
 
         // when
         ValidationException exception = Assertions
@@ -2934,6 +2933,39 @@ class AttributeDefinitionUtilsTest {
         Assertions
                 .assertEquals(List.of("Value of attribute Closed list is not one of the offered options."),
                         errorDescriptions(exception));
+    }
+
+    @ParameterizedTest
+    @MethodSource("dateAndTimeValuesThatAreNotText")
+    void validateAttributes_refusesADateOrTimeValueThatIsNotText(AttributeContentType contentType,
+            BaseAttributeContentV2<?> offered, Serializable sentData) {
+        // given
+        DataAttributeV2 definition = closedListDefinition(contentType);
+        definition.setContent(List.of(offered));
+        RequestAttributeV2 attribute = attributeWithContent(definition,
+                List.of(new BaseAttributeContentV2<Serializable>(null, sentData)));
+
+        // when
+        ValidationException exception = Assertions
+                .assertThrows(ValidationException.class, () -> validate(definition, attribute));
+
+        // then
+        Assertions
+                .assertEquals(
+                        List.of("Value " + sentData + " of attribute Closed list is not one of the offered options."),
+                        errorDescriptions(exception));
+    }
+
+    @Test
+    void validateAttributes_acceptsAnOfferedDateSentAsText() {
+        // given
+        DataAttributeV2 definition = closedListDefinition(AttributeContentType.DATE);
+        definition.setContent(List.of(new DateAttributeContentV2(LocalDate.of(2026, 2, 28))));
+        RequestAttributeV2 attribute = attributeWithContent(definition,
+                List.of(new BaseAttributeContentV2<String>(null, "2026-02-28")));
+
+        // when / then
+        Assertions.assertDoesNotThrow(() -> validate(definition, attribute));
     }
 
     private static CredentialAttributeContentData credential(String name) {
@@ -3081,6 +3113,15 @@ class AttributeDefinitionUtilsTest {
         return definition;
     }
 
+    private static Stream<Arguments> dateAndTimeValuesThatAreNotText() {
+        DateAttributeContentV2 offeredDate = new DateAttributeContentV2(LocalDate.of(2026, 2, 28));
+        TimeAttributeContentV2 offeredTime = new TimeAttributeContentV2(LocalTime.of(12, 30));
+        return Stream
+                .of(Arguments.of(AttributeContentType.DATE, offeredDate, 20512),
+                        Arguments.of(AttributeContentType.DATE, offeredDate, new ArrayList<>(List.of(2026, 2, 28))),
+                        Arguments.of(AttributeContentType.TIME, offeredTime, new ArrayList<>(List.of(12, 30))));
+    }
+
     private static DataAttributeV2 jsonSchemaDefinition(String schemaDocument) {
         JsonSchemaAttributeConstraint constraint = new JsonSchemaAttributeConstraint();
         constraint.setData(schemaDocument);
@@ -3095,6 +3136,11 @@ class AttributeDefinitionUtilsTest {
         definition.setProperties(properties);
         definition.setConstraints(List.of(constraint));
         return definition;
+    }
+
+    private static RequestAttributeV2 attributeWithContent(DataAttributeV2 definition,
+            List<BaseAttributeContentV2<?>> content) {
+        return new RequestAttributeV2(UUID.fromString(definition.getUuid()), definition.getName(), null, content);
     }
 
     private static RequestAttributeV2 stringAttribute(DataAttributeV2 definition, String value) {

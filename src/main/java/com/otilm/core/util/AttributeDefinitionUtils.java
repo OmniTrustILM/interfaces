@@ -120,6 +120,10 @@ public class AttributeDefinitionUtils {
             .of(AttributeContentType.SECRET, AttributeContentType.CREDENTIAL, AttributeContentType.FILE,
                     AttributeContentType.OBJECT, AttributeContentType.RESOURCE);
 
+    /** Their content classes declare a text representation. */
+    private static final Set<AttributeContentType> TEXTUAL_CONTENT_TYPES = Set
+            .of(AttributeContentType.DATE, AttributeContentType.TIME, AttributeContentType.DATETIME);
+
     private static final Logger logger = LoggerFactory.getLogger(AttributeDefinitionUtils.class);
 
     private static ObjectMapper withoutScalarCoercions(ObjectMapper mapper) {
@@ -596,15 +600,28 @@ public class AttributeDefinitionUtils {
 
         /**
          * A v2 item read from a request holds untyped data, so it takes the definition's content class first: that
-         * class carries the number type and the date format the definition's own values are written with.
+         * class carries the number type and the date format the definition's own values are written with. A date or
+         * time must travel as text, since its content class would also read a number or an array as one.
          */
         private static ComparableValue of(AttributeContent content, AttributeContentType definitionContentType)
                 throws JsonProcessingException {
-            Object typed = content instanceof BaseAttributeContentV2<?> && definitionContentType != null
+            boolean v2 = content instanceof BaseAttributeContentV2<?>;
+            if (v2 && TEXTUAL_CONTENT_TYPES.contains(definitionContentType) && !isTextOrNull(toJson(content))) {
+                throw new IllegalArgumentException("A date or time value is not text");
+            }
+            Object typed = v2 && definitionContentType != null
                     ? COMPARISON_OBJECT_MAPPER.convertValue(content, definitionContentType.getContentV2Class())
                     : content;
-            JsonNode json = COMPARISON_OBJECT_MAPPER.readTree(COMPARISON_OBJECT_MAPPER.writeValueAsString(typed));
-            return new ComparableValue(content.getReference(), content.getContentType(), json.get("data"));
+            return new ComparableValue(content.getReference(), content.getContentType(), toJson(typed));
+        }
+
+        /** The item's data as the JSON it travels as. */
+        private static JsonNode toJson(Object content) throws JsonProcessingException {
+            return COMPARISON_OBJECT_MAPPER.readTree(COMPARISON_OBJECT_MAPPER.writeValueAsString(content)).get("data");
+        }
+
+        private static boolean isTextOrNull(JsonNode data) {
+            return data == null || data.isNull() || data.isTextual();
         }
 
         private boolean matches(ComparableValue other) {
