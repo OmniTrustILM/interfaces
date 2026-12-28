@@ -34,24 +34,43 @@ final class Jackson2AnnotationBridge extends NopAnnotationIntrospector {
                     new ResponseAttributeSerializer());
 
     private static final Map<Class<?>, Object> DESERIALIZERS = Map
-            .of(com.otilm.api.config.serializer.BaseAttributeDeserializer.class, new BaseAttributeDeserializer(),
-                    com.otilm.api.config.serializer.AttributeContentDeserializer.class,
-                    new AttributeContentDeserializer(),
-                    com.otilm.api.model.common.attribute.common.content.ZonedDateTimeDeserializer.class,
-                    new ZonedDateTimeDeserializer(),
-                    com.otilm.api.model.common.attribute.v1.content.ZonedDateTimeDeserializer.class,
-                    new OffsetZonedDateTimeDeserializer(), com.otilm.api.model.core.secret.PassphraseDeserializer.class,
-                    new PassphraseDeserializer(), com.otilm.api.model.core.secret.UploadedFileDeserializer.class,
-                    new UploadedFileDeserializer(), ManagedSigningDto.Deserializer.class,
-                    new ManagedSigningDeserializer<>(ManagedSigningDto.class, StaticKeyManagedSigningDto.class,
-                            OneTimeKeyManagedSigningDto.class),
-                    ManagedSigningRequestDto.Deserializer.class,
-                    new ManagedSigningDeserializer<>(ManagedSigningRequestDto.class,
-                            StaticKeyManagedSigningRequestDto.class, OneTimeKeyManagedSigningRequestDto.class),
-                    com.otilm.api.model.connector.discovery.v2.DiscoveryDeliveryModesDeserializer.class,
-                    new DiscoveryDeliveryModesDeserializer(),
-                    com.otilm.api.model.connector.discovery.v2.DrainedItemDeserializer.class,
-                    new DrainedItemDeserializer());
+            .ofEntries(
+                    Map
+                            .entry(com.otilm.api.config.serializer.BaseAttributeDeserializer.class,
+                                    new BaseAttributeDeserializer()),
+                    Map
+                            .entry(com.otilm.api.config.serializer.AttributeContentDeserializer.class,
+                                    new AttributeContentDeserializer()),
+                    Map
+                            .entry(com.otilm.api.config.serializer.KnownCodesDeserializer.class,
+                                    new KnownCodesDeserializer()),
+                    Map
+                            .entry(com.otilm.api.config.serializer.KnownEntriesDeserializer.class,
+                                    new KnownEntriesDeserializer()),
+                    Map
+                            .entry(com.otilm.api.model.common.attribute.common.content.ZonedDateTimeDeserializer.class,
+                                    new ZonedDateTimeDeserializer()),
+                    Map
+                            .entry(com.otilm.api.model.common.attribute.v1.content.ZonedDateTimeDeserializer.class,
+                                    new OffsetZonedDateTimeDeserializer()),
+                    Map
+                            .entry(com.otilm.api.model.core.secret.PassphraseDeserializer.class,
+                                    new PassphraseDeserializer()),
+                    Map
+                            .entry(com.otilm.api.model.core.secret.UploadedFileDeserializer.class,
+                                    new UploadedFileDeserializer()),
+                    Map
+                            .entry(ManagedSigningDto.Deserializer.class,
+                                    new ManagedSigningDeserializer<>(ManagedSigningDto.class,
+                                            StaticKeyManagedSigningDto.class, OneTimeKeyManagedSigningDto.class)),
+                    Map
+                            .entry(ManagedSigningRequestDto.Deserializer.class,
+                                    new ManagedSigningDeserializer<>(ManagedSigningRequestDto.class,
+                                            StaticKeyManagedSigningRequestDto.class,
+                                            OneTimeKeyManagedSigningRequestDto.class)),
+                    Map
+                            .entry(com.otilm.api.model.connector.discovery.v2.DrainedItemDeserializer.class,
+                                    new DrainedItemDeserializer()));
 
     /** Jackson 2 handlers that only spell out the default, which Jackson 3 applies on its own. */
     private static final Set<Class<?>> DEFAULTS = Set

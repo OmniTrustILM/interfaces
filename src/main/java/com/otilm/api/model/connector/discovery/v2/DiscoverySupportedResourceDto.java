@@ -2,6 +2,7 @@ package com.otilm.api.model.connector.discovery.v2;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.otilm.api.config.serializer.AdvertisedCode;
 import com.otilm.api.model.core.auth.Resource;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -24,5 +25,6 @@ public class DiscoverySupportedResourceDto {
     // (pinned by discoveryDoesNotRewriteThePlatformWideResourceComponent).
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "resource is required")
+    @AdvertisedCode
     private Resource resource;
 }

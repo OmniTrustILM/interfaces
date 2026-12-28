@@ -101,7 +101,6 @@ class DiscoveryApiClientTest {
     }
 
     /**
-     * The list operations decode an array and wrap it, so the wrapper — not Jackson or Reactor — decides mutability.
      * Both transports must hand back a list a caller can sort or filter in place.
      */
     @Test
@@ -119,6 +118,23 @@ class DiscoveryApiClientTest {
 
         Assertions.assertDoesNotThrow(() -> result.add(new DiscoverySupportedResourceDto()));
         Assertions.assertEquals(2, result.size());
+    }
+
+    @Test
+    void listSupportedResources_dropsAResourceItDoesNotKnow() throws ConnectorException {
+        mockServer
+                .stubFor(WireMock
+                        .get("/v2/discoveryProvider/resources")
+                        .willReturn(WireMock
+                                .aResponse()
+                                .withStatus(200)
+                                .withHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                                .withBody("[{\"resource\":\"certificates\"},{\"resource\":\"someFutureResource\"}]")));
+
+        List<DiscoverySupportedResourceDto> result = client.listSupportedResources(connector);
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(Resource.CERTIFICATE, result.getFirst().getResource());
     }
 
     @Test

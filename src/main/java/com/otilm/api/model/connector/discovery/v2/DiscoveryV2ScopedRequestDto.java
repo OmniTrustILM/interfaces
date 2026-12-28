@@ -2,6 +2,7 @@ package com.otilm.api.model.connector.discovery.v2;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.otilm.api.config.serializer.KnownCodesDeserializer;
 import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.otilm.api.model.common.attribute.common.MetadataAttribute;
 import com.otilm.api.model.core.auth.Resource;
@@ -69,6 +70,6 @@ public abstract class DiscoveryV2ScopedRequestDto {
                     description = "A delivery mode code, such as buffered or checkpointed; more may be added.",
                     example = "checkpointed"))
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    @JsonDeserialize(using = DiscoveryDeliveryModesDeserializer.class)
+    @JsonDeserialize(using = KnownCodesDeserializer.class)
     private List<DiscoveryDeliveryMode> deliveryModes;
 }
