@@ -26,6 +26,7 @@ import com.otilm.api.model.common.ErrorMessageDto;
 import com.otilm.api.model.common.UuidDto;
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
 import com.otilm.api.model.core.certificate.BulkEarlyRenewalRequestDto;
+import com.otilm.api.model.core.certificate.CertificateAsn1Dto;
 import com.otilm.api.model.core.certificate.CertificateChainDownloadResponseDto;
 import com.otilm.api.model.core.certificate.CertificateChainResponseDto;
 import com.otilm.api.model.core.certificate.CertificateContentDto;
@@ -321,6 +322,46 @@ public interface CertificateController extends AuthProtectedController {
     CertificateValidationResultDto getCertificateValidationResult(
             @Parameter(description = "Certificate UUID") @PathVariable UUID uuid)
             throws NotFoundException, CertificateException;
+
+    @Operation(summary = "Get the ASN.1 structure of a Certificate",
+            description = """
+                    Returns the ASN.1 structure of the stored certificate and of its certificate request, each as a tree of
+                    elements.
+
+                    - `certificate` is absent while no certificate content is stored, for example before the certificate is issued.
+                    - `certificateRequest` is absent when no request is stored, for example for an uploaded certificate.
+
+                    Object identifiers carry their name when the platform knows it, custom OIDs included.
+
+                    The answer is `422` when the stored content cannot be read, or when its certificate type has no ASN.1 view.
+                    """)
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "ASN.1 structure retrieved",
+                    content = @Content(schema = @Schema(implementation = CertificateAsn1Dto.class),
+                            examples = {@ExampleObject(value = """
+                                    {
+                                      "certificate": {
+                                        "type": "SEQUENCE",
+                                        "children": [
+                                          {"type": "OBJECT IDENTIFIER", "name": "Common Name", "value": "2.5.4.3"},
+                                          {"type": "UTF8String", "value": "example.com"},
+                                          {
+                                            "type": "OCTET STRING",
+                                            "hex": "30030101ff",
+                                            "children": [
+                                              {"type": "SEQUENCE", "children": [{"type": "BOOLEAN", "value": "TRUE"}]}
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }""")})),
+            @ApiResponse(responseCode = "422",
+                    description = "The certificate type has no ASN.1 view, or the stored content cannot be read",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+    @GetMapping(path = "/{uuid}/asn1", produces = {MediaType.APPLICATION_JSON_VALUE})
+    CertificateAsn1Dto getCertificateAsn1(@Parameter(description = "Certificate UUID") @PathVariable UUID uuid)
+            throws NotFoundException;
 
     @Operation(summary = "Get CSR Generation Attributes", description = """
             Returns the request-attribute definitions available for building a certificate request.

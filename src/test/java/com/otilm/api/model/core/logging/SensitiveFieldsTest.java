@@ -31,6 +31,7 @@ import com.otilm.api.model.connector.secrets.content.SecretKeySecretContent;
 import com.otilm.api.model.core.acme.AcmeEabKeyDto;
 import com.otilm.api.model.core.authority.BaseEndEntityRequestDto;
 import com.otilm.api.model.core.authority.CertificateSignRequestDto;
+import com.otilm.api.model.core.certificate.CertificateAsn1Dto;
 import com.otilm.api.model.core.cryptography.key.KeyItemDetailDto;
 import com.otilm.api.model.core.secret.UploadedFile;
 import com.otilm.api.model.core.settings.authentication.OAuth2ProviderSettingsUpdateDto;
@@ -92,7 +93,9 @@ class SensitiveFieldsTest {
                         Arguments.of(SignRawResultDto.class, "signature"),
                         Arguments.of(TrustedCertificateAddRequestDto.class, "certificateContent"),
                         Arguments.of(TrustedCertificateRequestDto.class, "certificateContent"),
-                        Arguments.of(UploadCertificateRequestDto.class, "certificate"));
+                        Arguments.of(UploadCertificateRequestDto.class, "certificate"),
+                        Arguments.of(CertificateAsn1Dto.class, "certificate"),
+                        Arguments.of(CertificateAsn1Dto.class, "certificateRequest"));
     }
 
     @ParameterizedTest(name = "{0}.{1}")

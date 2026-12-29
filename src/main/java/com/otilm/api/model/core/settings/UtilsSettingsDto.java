@@ -8,10 +8,10 @@ import lombok.Data;
 import org.hibernate.validator.constraints.URL;
 
 /**
- * The utils section of the platform settings: the two auxiliary service URLs and the CBOM sync tunables.
+ * The utils section of the platform settings: the CBOM Repository URL and the CBOM sync tunables.
  *
  * <p>
- * The tunables are flat {@code cbomSync*} siblings of the URLs, not a nested object: the prefix already namespaces the
+ * The tunables are flat {@code cbomSync*} siblings of the URL, not a nested object: the prefix already namespaces the
  * group, and the names are published contract, so regrouping them would be a breaking rename.
  *
  * <p>
@@ -47,11 +47,6 @@ public class UtilsSettingsDto implements Serializable {
     public static final int MAX_CBOM_SYNC_ASSET_BATCH_SIZE = 10_000;
     /** A day: a document left alone longer than that is not being retried, it is being abandoned. */
     public static final int MAX_CBOM_SYNC_INGEST_RETRY_AFTER_SECONDS = 86_400;
-
-    @URL
-    @Schema(description = "URL of the Util Service", examples = {"http://util-service:8080"},
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    private String utilsServiceUrl;
 
     @URL
     @Schema(description = "URL of the CBOM Repository", examples = {"http://cbom-repository:8080"},
