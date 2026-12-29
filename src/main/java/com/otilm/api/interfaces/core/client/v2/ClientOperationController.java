@@ -145,10 +145,12 @@ public interface ClientOperationController extends AuthProtectedController {
             Trigger issuance for an existing certificate; behaviour depends on its state:
             - `REQUESTED` (no body): the certificate already carries a CSR (e.g. from an ACME/SCEP/CMP
               protocol layer, or after an approval/compliance cycle); issuance runs against that CSR.
-            - `REGISTERED` (body required): a pre-registered certificate is finalized with the operator's
-              CSR (sign attributes as the RA profile requires, and the authorization secret only for
-              challenge-protected registrations); its registered identity (subject DN, SAN, extensions)
-              and connector metadata are preserved.
+            - `REGISTERED` (body required): a pre-registered certificate is finalized either with the
+              operator's CSR (`request`), or with a CSR the platform builds from `csrAttributes` and signs
+              with an existing key (`keyUuid` and `tokenProfileUuid`, with `signatureAttributes` as the key
+              requires). The body carries the authorization secret only for challenge-protected
+              registrations. The registered identity (subject DN, SAN, extensions) and connector metadata
+              are preserved.
 
             Queued and issued asynchronously like `issueCertificate` — track the result through the
             certificate's state.
@@ -165,7 +167,7 @@ public interface ClientOperationController extends AuthProtectedController {
             @Parameter(description = "RA Profile UUID") @PathVariable String raProfileUuid,
             @Parameter(description = "Certificate UUID") @PathVariable String certificateUuid,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    description = "Issue request body. Required when cert state is REGISTERED (carries the operator's CSR, sign attributes as the RA profile requires, and — for challenge-protected registrations — the authorization secret); must be omitted when cert state is REQUESTED.",
+                    description = "Issue request body. Required when cert state is REGISTERED (carries the operator's CSR, or the key and token profile to sign one with and its signature attributes, and — for challenge-protected registrations — the authorization secret); must be omitted when cert state is REQUESTED.",
                     required = false) @RequestBody(required = false) @Valid ClientCertificateIssueRequestDto request)
             throws ConnectorException, CertificateException, NoSuchAlgorithmException, AlreadyExistException,
             CertificateRequestException, NotFoundException, AttributeException;
