@@ -82,7 +82,7 @@ public enum ResourceAction implements IPlatformEnum {
 
     // Settings
     // Branding is separated from UPDATE so that operators can delegate the platform's appearance without also handing
-    // over the utils service URL, certificate validation defaults and every other platform setting.
+    // over the CBOM Repository URL, certificate validation defaults and every other platform setting.
     UPDATE_BRANDING("updateBranding", "Update branding", AccessType.WRITE);
 
     /**

@@ -157,10 +157,9 @@ class UtilsSettingsDtoTest {
                 "cbomSyncIngestRetryAfterSeconds must not exceed 86400");
     }
 
-    /** A constraint on a static field is silently never validated; the URL fields must keep theirs. */
+    /** A constraint on a static field is silently never validated; the URL field must keep its own. */
     @Test
-    void theUrlFieldsKeepTheirConstraintAndNoConstraintSitsOnAConstant() throws NoSuchFieldException {
-        assertNotNull(UtilsSettingsDto.class.getDeclaredField("utilsServiceUrl").getAnnotation(URL.class));
+    void theUrlFieldKeepsItsConstraintAndNoConstraintSitsOnAConstant() throws NoSuchFieldException {
         assertNotNull(UtilsSettingsDto.class.getDeclaredField("cbomRepositoryUrl").getAnnotation(URL.class));
         for (Field field : UtilsSettingsDto.class.getDeclaredFields()) {
             if (Modifier.isStatic(field.getModifiers())) {
@@ -171,8 +170,8 @@ class UtilsSettingsDtoTest {
         }
 
         UtilsSettingsDto dto = new UtilsSettingsDto();
-        dto.setUtilsServiceUrl("not a url");
-        assertHasViolation(VALIDATOR.validate(dto), "utilsServiceUrl", "must be a valid URL");
+        dto.setCbomRepositoryUrl("not a url");
+        assertHasViolation(VALIDATOR.validate(dto), "cbomRepositoryUrl", "must be a valid URL");
     }
 
     @Test
@@ -211,6 +210,15 @@ class UtilsSettingsDtoTest {
 
         assertHasViolation(VALIDATOR.validate(update), "utils.cbomSyncSkippedRetryRuns",
                 "cbomSyncSkippedRetryRuns must not be negative");
+    }
+
+    @Test
+    void theUtilsServiceUrlIsGone() {
+        Schema utils = openApi31Schemas(UtilsSettingsDto.class).get(UtilsSettingsDto.class.getSimpleName());
+        assertNotNull(utils, "the utils schema must resolve in the mode the published specification uses");
+        Map<String, Schema> properties = properties(utils);
+        assertFalse(properties.containsKey("utilsServiceUrl"), "utilsServiceUrl is no longer part of the contract");
+        assertNotNull(properties.get("cbomRepositoryUrl"), "cbomRepositoryUrl stays");
     }
 
     @SuppressWarnings("unchecked")
