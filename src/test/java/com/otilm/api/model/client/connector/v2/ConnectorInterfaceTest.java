@@ -24,6 +24,19 @@ class ConnectorInterfaceTest {
     }
 
     @Test
+    void findsCommonLoggingInterface_whenCodeIsLogging() {
+        // given — the logging interface is registered under its code
+
+        // when
+        ConnectorInterface found = ConnectorInterface.findByCode("logging");
+
+        // then
+        assertEquals(ConnectorInterface.LOGGING, found);
+        assertEquals(ConnectorInterface.InterfaceCategory.COMMON, found.getCategory());
+        assertEquals("**Logging** (common)", found.getReferenceDescription());
+    }
+
+    @Test
     void findByCode_refusesAnUnknownCode() {
         // given
         String unknownCode = "keyLifecycl";

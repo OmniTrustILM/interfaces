@@ -40,6 +40,7 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.codec.EncodingException;
 import org.springframework.core.io.buffer.DataBufferLimitException;
@@ -466,6 +467,14 @@ public abstract class BaseApiClient {
 
     public static <T, R> R processRequest(Function<T, R> func, T request, ApiClientConnectorInfo connector)
             throws ConnectorException {
+        return processRequest(func, request, connector, Level.ERROR);
+    }
+
+    /**
+     * For calls that the caller repeats on a schedule and reports itself; failures are logged at {@code failureLevel}.
+     */
+    public static <T, R> R processRequest(Function<T, R> func, T request, ApiClientConnectorInfo connector,
+            Level failureLevel) throws ConnectorException {
         try {
             return func.apply(request);
         } catch (Exception e) {
@@ -484,7 +493,8 @@ public abstract class BaseApiClient {
                 // The log carries the failure type, never the exception's message: Jackson's message
                 // quotes fragments of the response body, which for discovery can include key material.
                 logger
-                        .error("Connector {} response failed type resolution at {}: {}", connector.getName(),
+                        .atLevel(failureLevel)
+                        .log("Connector {} response failed type resolution at {}: {}", connector.getName(),
                                 safeLocation(connector), unwrapped.getClass().getName());
                 ConnectorServerException typeFailure = new ConnectorServerException(
                         "Connector %s returned a response that could not be parsed against the expected type"
@@ -499,7 +509,8 @@ public abstract class BaseApiClient {
                 // the pool pending-limit is a plain RuntimeException, so match them explicitly. Log
                 // type+message; the full cause rides on the exception thrown below.
                 logger
-                        .error("Connector {} communication failure at {}: {}", connector.getName(),
+                        .atLevel(failureLevel)
+                        .log("Connector {} communication failure at {}: {}", connector.getName(),
                                 safeLocation(connector), unwrapped.getClass().getName());
                 throw new ConnectorCommunicationException(
                         "Error in connector %s communication".formatted(connector.getName()), unwrapped, connector);
@@ -509,8 +520,9 @@ public abstract class BaseApiClient {
                 // WebClientResponseException or a bare DataBufferLimitException, which callers declaring
                 // `throws ConnectorException` cannot catch and which carries no connector attribution.
                 logger
-                        .error("Connector {} response exceeded the configured read limit at {}: {}",
-                                connector.getName(), safeLocation(connector), unwrapped.getClass().getName());
+                        .atLevel(failureLevel)
+                        .log("Connector {} response exceeded the configured read limit at {}: {}", connector.getName(),
+                                safeLocation(connector), unwrapped.getClass().getName());
                 ConnectorServerException cse = new ConnectorServerException(
                         "Connector %s response exceeded the configured read limit".formatted(connector.getName()),
                         unwrapped, upstreamStatus(unwrapped));
@@ -531,7 +543,7 @@ public abstract class BaseApiClient {
                 }
                 throw e;
             } else {
-                logger.error(unwrapped.getMessage(), unwrapped);
+                logger.atLevel(failureLevel).setCause(unwrapped).log(unwrapped.getMessage());
                 throw e;
             }
         }

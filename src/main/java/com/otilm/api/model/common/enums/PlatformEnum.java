@@ -8,6 +8,7 @@ import com.otilm.api.model.client.approval.ApprovalStatusEnum;
 import com.otilm.api.model.client.connector.v2.ConnectorInterface;
 import com.otilm.api.model.client.connector.v2.ConnectorVersion;
 import com.otilm.api.model.client.connector.v2.FeatureFlag;
+import com.otilm.api.model.client.connector.v2.LoggingLevel;
 import com.otilm.api.model.client.cryptography.key.KeyCompromiseReason;
 import com.otilm.api.model.client.cryptography.key.KeyRequestType;
 import com.otilm.api.model.client.discovery.DiscoveryWindowMode;
@@ -94,6 +95,9 @@ import com.otilm.api.model.core.search.SortDirection;
 import com.otilm.api.model.core.secret.SecretState;
 import com.otilm.api.model.core.settings.SettingsSection;
 import com.otilm.api.model.core.settings.authentication.JwkSetLoadFailure;
+import com.otilm.api.model.core.settings.logging.LoggingComponentType;
+import com.otilm.api.model.core.settings.logging.LoggingInstanceError;
+import com.otilm.api.model.core.settings.logging.LoggingUnsupportedReason;
 import com.otilm.api.model.core.signing.SigningProtocol;
 import com.otilm.api.model.core.signing.TspAuthenticationMethod;
 import com.otilm.api.model.core.workflows.ConditionType;
@@ -214,6 +218,10 @@ public enum PlatformEnum implements IPlatformEnum {
     AUTH_METHOD(AuthMethod.class, "Actor auth method"),
     OPERATION(Operation.class, "Log operation"),
     OPERATION_RESULT(OperationResult.class, "Log operation result"),
+    LOGGING_LEVEL(LoggingLevel.class, "Logging level"),
+    LOGGING_COMPONENT_TYPE(LoggingComponentType.class, "Logging component type"),
+    LOGGING_UNSUPPORTED_REASON(LoggingUnsupportedReason.class, "Logging unsupported reason"),
+    LOGGING_INSTANCE_ERROR(LoggingInstanceError.class, "Logging instance error"),
 
     // Approval
     APPROVAL_STATUS(ApprovalStatusEnum.class, "Approval Status"),

@@ -10,7 +10,7 @@ class ConnectorInterfaceCategoryTest {
 
     private static final Set<ConnectorInterface> COMMON = EnumSet
             .of(ConnectorInterface.INFO, ConnectorInterface.HEALTH, ConnectorInterface.METRICS,
-                    ConnectorInterface.ATTRIBUTES);
+                    ConnectorInterface.ATTRIBUTES, ConnectorInterface.LOGGING);
 
     @Test
     void everyInterfaceIsCategorizedCorrectly() {

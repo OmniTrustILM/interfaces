@@ -19,6 +19,7 @@ public enum ConnectorInterface implements IPlatformEnum {
     HEALTH("health", "Health", InterfaceCategory.COMMON),
     METRICS("metrics", "Metrics", InterfaceCategory.COMMON),
     ATTRIBUTES("attributes", "Attributes", InterfaceCategory.COMMON),
+    LOGGING("logging", "Logging", InterfaceCategory.COMMON),
     // Functional interfaces
     AUTHORITY("authority", "Authority", InterfaceCategory.FUNCTIONAL),
     DISCOVERY("discovery", "Discovery", InterfaceCategory.FUNCTIONAL),
@@ -33,7 +34,7 @@ public enum ConnectorInterface implements IPlatformEnum {
             "Formatting of digital signatures.");
 
     /**
-     * Groups a connector interface as a common baseline interface (info/health/metrics/attributes) or a
+     * Groups a connector interface as a common baseline interface (info/health/metrics/attributes/logging) or a
      * functional/operational provider (the capabilities a connector supplies). This is a grouping only — which specific
      * interfaces are required for a connector to register is enforced by Core, independently of this category.
      */
