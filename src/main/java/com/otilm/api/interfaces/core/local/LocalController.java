@@ -33,7 +33,7 @@ public interface LocalController extends NoAuthController {
             @ApiResponse(responseCode = "409", description = "A user with the requested `username` already exists",
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
             @ApiResponse(responseCode = "422", description = """
-                    The user is not created, for one of these reasons:
+                    The request is refused for one of these reasons:
 
                     - The `username` is missing, or the `email` is not valid.
                     - The certificate is archived, not issued, or assigned to another user.

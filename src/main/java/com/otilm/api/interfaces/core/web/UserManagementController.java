@@ -67,7 +67,7 @@ public interface UserManagementController extends AuthProtectedController {
             @ApiResponse(responseCode = "409", description = "A user with the requested `username` already exists",
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
             @ApiResponse(responseCode = "422", description = """
-                    The user is not created, for one of these reasons:
+                    The request is refused for one of these reasons:
 
                     - The `username` is missing, or the `email` is not valid.
                     - The certificate is archived, not issued, or assigned to another user.
@@ -90,7 +90,7 @@ public interface UserManagementController extends AuthProtectedController {
                     description = "User, Group, Certificate or Attribute definition not found",
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
             @ApiResponse(responseCode = "422", description = """
-                    The user is not updated, for one of these reasons:
+                    The request is refused for one of these reasons:
 
                     - The `email` is not valid.
                     - The certificate is archived, not issued, or assigned to another user.
