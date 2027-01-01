@@ -11,19 +11,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RoleManagementControllerDocTest {
 
     @Test
-    void statesThatNameIsIgnored_onTheUpdateOperation() throws Exception {
-        String description = RoleManagementController.class
-                .getMethod("updateRole", String.class, RoleRequestDto.class)
-                .getAnnotation(Operation.class)
-                .description();
+    void describesNameAsIgnored_whenRoleIsUpdated() throws Exception {
+        // given
+        var updateRole = RoleManagementController.class.getMethod("updateRole", String.class, RoleRequestDto.class);
 
+        // when
+        String description = updateRole.getAnnotation(Operation.class).description();
+
+        // then
         assertTrue(description.contains("`name`") && description.contains("ignored"), description);
     }
 
     @Test
-    void statesThatUpdateIgnoresIt_onTheNameField() throws Exception {
-        String description = RoleRequestDto.class.getDeclaredField("name").getAnnotation(Schema.class).description();
+    void describesUpdateAsIgnoringTheName_whenFieldIsSharedWithCreate() throws Exception {
+        // given
+        var name = RoleRequestDto.class.getDeclaredField("name");
 
+        // when
+        String description = name.getAnnotation(Schema.class).description();
+
+        // then
         assertTrue(description.contains("update ignores it"), description);
     }
 }
