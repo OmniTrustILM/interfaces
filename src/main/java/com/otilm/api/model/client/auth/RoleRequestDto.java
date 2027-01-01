@@ -12,7 +12,7 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 @Setter
 public class RoleRequestDto {
 
-    @Schema(description = "Name of the role")
+    @Schema(description = "Name of the role. Required to create a role. It cannot change afterwards, so an update ignores it.")
     private String name;
 
     @Schema(description = "Description for the role")

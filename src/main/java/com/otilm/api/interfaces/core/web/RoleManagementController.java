@@ -76,7 +76,15 @@ public interface RoleManagementController extends AuthProtectedController {
     ResponseEntity<RoleDetailDto> createRole(@RequestBody RoleRequestDto request)
             throws AlreadyExistException, NotFoundException, AttributeException;
 
-    @Operation(summary = "Update Role")
+    @Operation(summary = "Update Role", description = """
+            Replaces the description, the email and the custom attributes of the role. Those that the request leaves out
+            are cleared, except custom attributes that the caller is not allowed to change.
+
+            The name of a role cannot change after the role is created. The request can leave `name` out. A different
+            `name` is ignored, and the response contains the current one.
+
+            An update of a system role is refused with status `400`, and nothing changes.
+            """)
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Role details updated"),
             @ApiResponse(responseCode = "404", description = "Role not found",
