@@ -65,8 +65,15 @@ public interface RoleManagementController extends AuthProtectedController {
             @ApiResponse(responseCode = "201", description = "Role created"),
             @ApiResponse(responseCode = "409", description = "A role with the requested `name` already exists",
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
-            @ApiResponse(responseCode = "422",
-                    description = "The `name` is missing, the `email` is not valid, or a value in `customAttributes` is missing or not valid",
+            @ApiResponse(responseCode = "422", description = """
+                    The request is refused for one of these reasons:
+
+                    - The `name` is missing, or the `email` is not valid.
+                    - A value in `customAttributes` is missing or not valid.
+                    - A custom attribute in `customAttributes` is disabled or not available for roles.
+                    - The caller may not set a custom attribute in `customAttributes`. This is checked before
+                      the role is saved.
+                    """,
                     content = {
                             @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
                                     examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}),
@@ -92,8 +99,15 @@ public interface RoleManagementController extends AuthProtectedController {
                             @Content(schema = @Schema(implementation = ErrorMessageDto.class)),
                             @Content(mediaType = "application/problem+json",
                                     schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))}),
-            @ApiResponse(responseCode = "422",
-                    description = "The `email` is not valid, or a value in `customAttributes` is missing or not valid",
+            @ApiResponse(responseCode = "422", description = """
+                    The request is refused for one of these reasons:
+
+                    - The `email` is not valid.
+                    - A value in `customAttributes` is missing or not valid.
+                    - A custom attribute in `customAttributes` is disabled or not available for roles.
+                    - The caller may not set a custom attribute in `customAttributes`. This is checked before
+                      the role is saved.
+                    """,
                     content = {
                             @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
                                     examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}),

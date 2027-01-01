@@ -73,6 +73,12 @@ public interface UserManagementController extends AuthProtectedController {
                     - The certificate is archived, not issued, or assigned to another user.
                     - The certificate in `certificateData` is expired or not valid yet.
                     - A value in `customAttributes` or `certificateCustomAttributes` is missing or not valid.
+                    - A custom attribute in `customAttributes` is disabled or not available for users, or one in
+                      `certificateCustomAttributes` is disabled or not available for certificates.
+                    - The caller may not set a custom attribute in `customAttributes`. This is checked before
+                      anything is saved, including the certificate in `certificateData`.
+                    - The caller may not set a custom attribute in `certificateCustomAttributes`, and the
+                      certificate is not in the inventory yet.
                     """,
                     content = {
                             @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
@@ -99,6 +105,12 @@ public interface UserManagementController extends AuthProtectedController {
                     - The certificate is archived, not issued, or assigned to another user.
                     - The certificate in `certificateData` is expired or not valid yet.
                     - A value in `customAttributes` or `certificateCustomAttributes` is missing or not valid.
+                    - A custom attribute in `customAttributes` is disabled or not available for users, or one in
+                      `certificateCustomAttributes` is disabled or not available for certificates.
+                    - The caller may not set a custom attribute in `customAttributes`. This is checked before
+                      anything is saved, including the certificate in `certificateData`.
+                    - The caller may not set a custom attribute in `certificateCustomAttributes`, and the
+                      certificate is not in the inventory yet.
                     """,
                     content = {
                             @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
