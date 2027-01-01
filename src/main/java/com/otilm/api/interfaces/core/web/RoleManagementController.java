@@ -5,6 +5,7 @@ import com.otilm.api.exception.AttributeException;
 import com.otilm.api.exception.NotFoundException;
 import com.otilm.api.interfaces.AuthProtectedController;
 import com.otilm.api.model.client.auth.RoleRequestDto;
+import com.otilm.api.model.common.AuthenticationServiceExceptionDto;
 import com.otilm.api.model.common.ErrorMessageDto;
 import com.otilm.api.model.core.auth.ObjectPermissionsDto;
 import com.otilm.api.model.core.auth.ObjectPermissionsRequestDto;
@@ -65,8 +66,11 @@ public interface RoleManagementController extends AuthProtectedController {
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
             @ApiResponse(responseCode = "422",
                     description = "The `name` is missing, the `email` is not valid, or a value in `customAttributes` is missing or not valid",
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+                    content = {
+                            @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                                    examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}),
+                            @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))})})
     @PostMapping(consumes = {"application/json"}, produces = {"application/json"})
     ResponseEntity<RoleDetailDto> createRole(@RequestBody RoleRequestDto request)
             throws AlreadyExistException, NotFoundException, AttributeException;
@@ -78,8 +82,11 @@ public interface RoleManagementController extends AuthProtectedController {
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
             @ApiResponse(responseCode = "422",
                     description = "The `email` is not valid, or a value in `customAttributes` is missing or not valid",
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+                    content = {
+                            @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                                    examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}),
+                            @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))})})
     @PutMapping(path = "/{roleUuid}", consumes = {"application/json"}, produces = {"application/json"})
     RoleDetailDto updateRole(@Parameter(description = "Role UUID") @PathVariable String roleUuid,
             @RequestBody RoleRequestDto request) throws NotFoundException, AttributeException;
@@ -157,8 +164,12 @@ public interface RoleManagementController extends AuthProtectedController {
                       `resources`, or `uuid` or `name` of an entry in `objects`. The message names the field.
                     - The `uuid` of an entry in `objects` is not valid.
                     - The role is a system role, whose permissions cannot be changed.
-                    """, content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                    examples = {@ExampleObject(value = "[\"Field 'resources[0].allowAllActions' is required\"]")}))})
+                    """, content = {
+                    @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                            examples = {
+                                    @ExampleObject(value = "[\"Field 'resources[0].allowAllActions' is required\"]")}),
+                    @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))})})
     @PostMapping(path = "/{roleUuid}/permissions", consumes = {"application/json"}, produces = {"application/json"})
     SubjectPermissionsDto savePermissions(@Parameter(description = "Role UUID") @PathVariable String roleUuid,
             @RequestBody RolePermissionsRequestDto request) throws NotFoundException;
@@ -200,8 +211,11 @@ public interface RoleManagementController extends AuthProtectedController {
                     - The `uuid` or `name` of an entry is missing, or the `uuid` is not valid.
                     - The role is a system role, whose permissions cannot be changed.
                     """,
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+                    content = {
+                            @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                                    examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}),
+                            @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))})})
     @PostMapping(path = "/{roleUuid}/permissions/{resourceUuid}/objects", consumes = {"application/json"},
             produces = {"application/json"})
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -225,8 +239,11 @@ public interface RoleManagementController extends AuthProtectedController {
                     - The `uuid` or `name` of the object is missing, or the `uuid` is not valid.
                     - The role is a system role, whose permissions cannot be changed.
                     """,
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+                    content = {
+                            @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                                    examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}),
+                            @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))})})
     @PutMapping(path = "/{roleUuid}/permissions/{resourceUuid}/objects/{objectUuid}", consumes = {"application/json"},
             produces = {"application/json"})
     @ResponseStatus(HttpStatus.NO_CONTENT)

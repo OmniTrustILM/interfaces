@@ -7,6 +7,7 @@ import com.otilm.api.interfaces.AuthProtectedController;
 import com.otilm.api.model.client.auth.AddUserRequestDto;
 import com.otilm.api.model.client.auth.UpdateUserRequestDto;
 import com.otilm.api.model.client.auth.UserIdentificationRequestDto;
+import com.otilm.api.model.common.AuthenticationServiceExceptionDto;
 import com.otilm.api.model.common.ErrorMessageDto;
 import com.otilm.api.model.core.auth.RoleDto;
 import com.otilm.api.model.core.auth.SubjectPermissionsDto;
@@ -73,8 +74,11 @@ public interface UserManagementController extends AuthProtectedController {
                     - The certificate in `certificateData` is expired or not valid yet.
                     - A value in `customAttributes` or `certificateCustomAttributes` is missing or not valid.
                     """,
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+                    content = {
+                            @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                                    examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}),
+                            @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))})})
     @PostMapping(consumes = {"application/json"}, produces = {"application/json"})
     ResponseEntity<UserDetailDto> createUser(@RequestBody @Valid AddUserRequestDto request)
             throws AlreadyExistException, NotFoundException, CertificateException, AttributeException;
@@ -93,8 +97,11 @@ public interface UserManagementController extends AuthProtectedController {
                     - The certificate in `certificateData` is expired or not valid yet.
                     - A value in `customAttributes` or `certificateCustomAttributes` is missing or not valid.
                     """,
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+                    content = {
+                            @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                                    examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}),
+                            @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))})})
     @PutMapping(path = "/{userUuid}", consumes = {"application/json"}, produces = {"application/json"})
     UserDetailDto updateUser(@Parameter(description = "User UUID") @PathVariable String userUuid,
             @RequestBody @Valid UpdateUserRequestDto request)
@@ -215,8 +222,11 @@ public interface UserManagementController extends AuthProtectedController {
                     content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
             @ApiResponse(responseCode = "422",
                     description = "The request has neither a certificate nor a readable token, or the identity is refused",
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+                    content = {
+                            @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                                    examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}),
+                            @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))})})
     @PostMapping(path = "/identify", consumes = {"application/json"}, produces = {"application/json"})
     UserDetailDto identifyUser(@RequestBody UserIdentificationRequestDto request)
             throws NotFoundException, CertificateException;

@@ -5,6 +5,7 @@ import com.otilm.api.exception.AttributeException;
 import com.otilm.api.exception.NotFoundException;
 import com.otilm.api.interfaces.NoAuthController;
 import com.otilm.api.model.client.auth.AddUserRequestDto;
+import com.otilm.api.model.common.AuthenticationServiceExceptionDto;
 import com.otilm.api.model.common.ErrorMessageDto;
 import com.otilm.api.model.core.auth.UserDetailDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,8 +40,11 @@ public interface LocalController extends NoAuthController {
                     - The certificate in `certificateData` is expired or not valid yet.
                     - A value in `customAttributes` or `certificateCustomAttributes` is missing or not valid.
                     """,
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
-                            examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
+                    content = {
+                            @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
+                                    examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}),
+                            @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))})})
     @PostMapping(path = "/admins", consumes = {"application/json"}, produces = {"application/json"})
     ResponseEntity<UserDetailDto> addAdmin(@RequestBody AddUserRequestDto request) throws CertificateException,
             NotFoundException, NoSuchAlgorithmException, AlreadyExistException, AttributeException;
