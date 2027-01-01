@@ -41,8 +41,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @Tag(name = "Role Management", description = """
         Role Management API
 
-        Some refusals with status `400`, `404` or `422` have the media type `application/problem+json`. Their body is an
-        object with the fields `statusCode`, `code` and `message`.
+        Some refusals with status `400` have the media type `application/problem+json`. Their body is an object with the
+        fields `statusCode`, `code` and `message`.
         """)
 public interface RoleManagementController extends AuthProtectedController {
 
@@ -55,7 +55,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Role details retrieved"),
             @ApiResponse(responseCode = "404", description = "Role not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class)))})
     @GetMapping(path = "/{roleUuid}", produces = {"application/json"})
     RoleDetailDto getRole(@Parameter(description = "Role UUID") @PathVariable String roleUuid) throws NotFoundException;
 
@@ -79,7 +80,10 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Role details updated"),
             @ApiResponse(responseCode = "404", description = "Role not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = {
+                            @Content(schema = @Schema(implementation = ErrorMessageDto.class)),
+                            @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))}),
             @ApiResponse(responseCode = "422",
                     description = "The `email` is not valid, or a value in `customAttributes` is missing or not valid",
                     content = {
@@ -95,7 +99,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Role deleted"),
             @ApiResponse(responseCode = "404", description = "Role not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class)))})
     @DeleteMapping(path = "/{roleUuid}", produces = {"application/json"})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteRole(@Parameter(description = "Role UUID") @PathVariable String roleUuid) throws NotFoundException;
@@ -104,7 +109,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Role users retrieved"),
             @ApiResponse(responseCode = "404", description = "Role not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class)))})
     @GetMapping(path = "/{roleUuid}/users", produces = {"application/json"})
     List<UserDto> getRoleUsers(@Parameter(description = "Role UUID") @PathVariable String roleUuid)
             throws NotFoundException;
@@ -115,7 +121,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Role users updated"),
             @ApiResponse(responseCode = "404", description = "Role or User not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422",
                     description = """
                             Nothing changes, for one of these reasons:
@@ -139,7 +146,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Role permissions retrieved"),
             @ApiResponse(responseCode = "404", description = "Role not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class)))})
     @GetMapping(path = "/{roleUuid}/permissions", produces = {"application/json"})
     SubjectPermissionsDto getRolePermissions(@Parameter(description = "Role UUID") @PathVariable String roleUuid)
             throws NotFoundException;
@@ -156,7 +164,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Role permissions saved"),
             @ApiResponse(responseCode = "404", description = "Role, resource or action not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422", description = """
                     Nothing is saved, for one of these reasons:
 
@@ -178,7 +187,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Role resources retrieved"),
             @ApiResponse(responseCode = "404", description = "Role or resource not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class)))})
     @GetMapping(path = "/{roleUuid}/permissions/{resourceUuid}", produces = {"application/json"})
     ResourcePermissionsDto getRoleResourcePermissions(
             @Parameter(description = "Role UUID") @PathVariable String roleUuid,
@@ -188,7 +198,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Resource Objects retrieved"),
             @ApiResponse(responseCode = "404", description = "Role or resource not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class)))})
     @GetMapping(path = "/{roleUuid}/permissions/{resourceUuid}/objects", produces = {"application/json"})
     List<ObjectPermissionsDto> getResourcePermissionObjects(
             @Parameter(description = "Role UUID") @PathVariable String roleUuid,
@@ -204,7 +215,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Resource Objects saved"),
             @ApiResponse(responseCode = "404", description = "Role, resource or action not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422", description = """
                     Nothing is saved, for one of these reasons:
 
@@ -232,7 +244,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Resource Object updated"),
             @ApiResponse(responseCode = "404", description = "Role, resource or action not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422", description = """
                     Nothing is saved, for one of these reasons:
 
@@ -256,7 +269,8 @@ public interface RoleManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Resource Object removed"),
             @ApiResponse(responseCode = "404", description = "Role or resource not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422",
                     description = "The role is a system role, whose permissions cannot be changed",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),

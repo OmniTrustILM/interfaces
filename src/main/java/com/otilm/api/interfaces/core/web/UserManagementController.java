@@ -41,8 +41,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @Tag(name = "User Management", description = """
         User Management API
 
-        Some refusals with status `400`, `404` or `422` have the media type `application/problem+json`. Their body is an
-        object with the fields `statusCode`, `code` and `message`.
+        Some refusals with status `400` have the media type `application/problem+json`. Their body is an object with the
+        fields `statusCode`, `code` and `message`.
         """)
 public interface UserManagementController extends AuthProtectedController {
 
@@ -88,7 +88,10 @@ public interface UserManagementController extends AuthProtectedController {
             @ApiResponse(responseCode = "200", description = "User details updated"),
             @ApiResponse(responseCode = "404",
                     description = "User, Group, Certificate or Attribute definition not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = {
+                            @Content(schema = @Schema(implementation = ErrorMessageDto.class)),
+                            @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))}),
             @ApiResponse(responseCode = "422", description = """
                     The request is refused for one of these reasons:
 
@@ -111,7 +114,8 @@ public interface UserManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User enabled"),
             @ApiResponse(responseCode = "404", description = "User not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422", description = "The user is a system user, whose state cannot be changed",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
                             examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
@@ -123,7 +127,8 @@ public interface UserManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User disabled"),
             @ApiResponse(responseCode = "404", description = "User not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422", description = "The user is a system user, whose state cannot be changed",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
                             examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
@@ -135,7 +140,8 @@ public interface UserManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "User deleted"),
             @ApiResponse(responseCode = "404", description = "User not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class)))})
     @DeleteMapping(path = "/{userUuid}", produces = {"application/json"})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteUser(@Parameter(description = "User UUID") @PathVariable String userUuid) throws NotFoundException;
@@ -144,7 +150,8 @@ public interface UserManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User roles retrieved"),
             @ApiResponse(responseCode = "404", description = "User not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class)))})
     @GetMapping(path = "/{userUuid}/roles", produces = {"application/json"})
     List<RoleDto> getUserRoles(@Parameter(description = "User UUID") @PathVariable String userUuid)
             throws NotFoundException;
@@ -155,7 +162,8 @@ public interface UserManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User roles updated"),
             @ApiResponse(responseCode = "404", description = "User or Role not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422",
                     description = """
                             Nothing changes, for one of these reasons:
@@ -179,7 +187,8 @@ public interface UserManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User roles updated"),
             @ApiResponse(responseCode = "404", description = "User or Role not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422",
                     description = """
                             Nothing changes, for one of these reasons:
@@ -198,7 +207,8 @@ public interface UserManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User roles removed"),
             @ApiResponse(responseCode = "404", description = "User or Role not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422", description = "The user is a system user, which must keep its own role",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
                             examples = {@ExampleObject(value = "[\"Error Message 1\",\"Error Message 2\"]")}))})
@@ -210,7 +220,8 @@ public interface UserManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User permissions retrieved"),
             @ApiResponse(responseCode = "404", description = "User not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class)))})
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class)))})
     @GetMapping(path = "/{userUuid}/permissions", produces = {"application/json"})
     SubjectPermissionsDto getPermissions(@Parameter(description = "User UUID") @PathVariable String userUuid)
             throws NotFoundException;
@@ -219,7 +230,8 @@ public interface UserManagementController extends AuthProtectedController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User identified"),
             @ApiResponse(responseCode = "404", description = "User not found",
-                    content = @Content(schema = @Schema(implementation = ErrorMessageDto.class))),
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = AuthenticationServiceExceptionDto.class))),
             @ApiResponse(responseCode = "422",
                     description = "The request has neither a certificate nor a readable token, or the identity is refused",
                     content = {
