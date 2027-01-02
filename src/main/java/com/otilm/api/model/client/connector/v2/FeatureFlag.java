@@ -76,7 +76,7 @@ public enum FeatureFlag implements IPlatformEnum {
                     + "formatting connector advertises exactly one of the timestamping and contentSigning flags.",
             FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.SIGNATURE_FORMATTING)),
     CONTENT_SIGNING("contentSigning", "Content Signing",
-            "Selects the content-signing workflow in every family the connector declares. A signature formatting "
+            "Formats document, code and custom signatures in every family the connector declares. A signature formatting "
                     + "connector advertises exactly one of the timestamping and contentSigning flags.",
             FeatureFlagBehavior.ENFORCED, List.of(ConnectorInterface.SIGNATURE_FORMATTING)),
     CERTIFICATE_REGISTRATION("certificateRegistration", "Certificate Registration",

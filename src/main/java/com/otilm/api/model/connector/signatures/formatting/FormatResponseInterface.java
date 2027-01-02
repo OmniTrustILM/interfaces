@@ -15,7 +15,7 @@ import java.io.Serializable;
  *
  * <p>
  * {@link SigningWorkflowType#TIMESTAMPING} is the only workflow this union carries. {@code RAW_SIGNING} invokes no
- * formatting provider at all, and {@code CONTENT_SIGNING} is served by the signatureFormatting v2 contract instead.
+ * formatting provider at all, and the signatureFormatting v2 contract serves document, code and custom signing.
  * </p>
  */
 @Schema(name = "FormatResponseInterface",

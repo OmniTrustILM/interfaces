@@ -5,6 +5,7 @@ import com.otilm.api.model.client.signing.profile.SigningProfileRequestDto;
 import com.otilm.api.model.client.signing.profile.scheme.DelegatedSigningRequestDto;
 import com.otilm.api.model.client.signing.profile.scheme.StaticKeyManagedSigningRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.ContentSigningWorkflowRequestDto;
+import com.otilm.api.model.client.signing.profile.workflow.DocumentSigningWorkflowRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.RawSigningWorkflowRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.TimestampingWorkflowRequestDto;
 import com.otilm.api.model.client.signing.profile.workflow.timestamp.InternalTimestampSourceRequestDto;
@@ -61,7 +62,7 @@ class SigningProfileConstraintValidatorsTest {
     }
 
     private ContentSigningWorkflowRequestDto contentSigningWorkflow(SignatureLevel level) {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setSignatureFormattingConnectorUuid(UUID.randomUUID());
         workflow.setFamily("pades");
         workflow.setLevel(level);
@@ -103,13 +104,13 @@ class SigningProfileConstraintValidatorsTest {
     @Test
     void managedContentSigningNullFormattingUuid_producesViolation() {
         assertTrue(hasViolationOn(
-                validator.validate(profileRequest(managedScheme(), new ContentSigningWorkflowRequestDto())),
+                validator.validate(profileRequest(managedScheme(), new DocumentSigningWorkflowRequestDto())),
                 "workflow.signatureFormattingConnectorUuid"));
     }
 
     @Test
     void managedContentSigningWithFormattingUuid_noFormattingViolation() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setSignatureFormattingConnectorUuid(UUID.randomUUID());
         assertFalse(hasViolationOn(validator.validate(profileRequest(managedScheme(), workflow)),
                 "workflow.signatureFormattingConnectorUuid"));
@@ -383,7 +384,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aDelegatedProfileNeedsNoSignatureParameters() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
 
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
                 .validate(profileRequest(delegatedScheme(), workflow));
@@ -394,7 +395,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aDelegatedProfileCarryingAManagedLevelIsRejectedAtThatField() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setLevel(SignatureLevel.TIMESTAMPED);
 
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
@@ -406,7 +407,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aDelegatedProfileCarryingASignatureFamilyIsRejected() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setFamily("pades");
 
         assertTrue(hasViolationOn(validator.validate(profileRequest(delegatedScheme(), workflow)), "workflow.family"));
@@ -414,7 +415,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aDelegatedProfileCarryingAFormattingConnectorIsRejected() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setSignatureFormattingConnectorUuid(UUID.randomUUID());
 
         assertTrue(hasViolationOn(validator.validate(profileRequest(delegatedScheme(), workflow)),
@@ -423,7 +424,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aDelegatedProfileCarryingFormattingAttributesIsRejected() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setSignatureFormattingConnectorAttributes(List.of(new RequestAttributeV3()));
 
         assertTrue(hasViolationOn(validator.validate(profileRequest(delegatedScheme(), workflow)),
@@ -432,7 +433,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aDelegatedProfileDemandingNonRepudiationIsRejected() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setRequireNonRepudiation(true);
 
         assertTrue(hasViolationOn(validator.validate(profileRequest(delegatedScheme(), workflow)),
@@ -441,7 +442,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aDelegatedProfileSendingAnExplicitFalseNonRepudiationIsAccepted() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setRequireNonRepudiation(false);
 
         assertFalse(hasViolationOn(validator.validate(profileRequest(delegatedScheme(), workflow)),
@@ -450,7 +451,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aDelegatedProfileCarryingRequiredExtendedKeyUsagesIsRejected() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setRequiredExtendedKeyUsageOids(Set.of("1.3.6.1.5.5.7.3.36"));
 
         assertTrue(hasViolationOn(validator.validate(profileRequest(delegatedScheme(), workflow)),
@@ -487,7 +488,7 @@ class SigningProfileConstraintValidatorsTest {
     @Test
     void aDelegatedProfileWithTheDefaultCertificatePurposeConstraintsIsAccepted() {
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
-                .validate(profileRequest(delegatedScheme(), new ContentSigningWorkflowRequestDto()));
+                .validate(profileRequest(delegatedScheme(), new DocumentSigningWorkflowRequestDto()));
 
         assertFalse(hasViolationOn(violations, "workflow.requireNonRepudiation"));
         assertFalse(hasViolationOn(violations, "workflow.requiredExtendedKeyUsageOids"));
@@ -496,14 +497,14 @@ class SigningProfileConstraintValidatorsTest {
     @Test
     void aDelegatedProfileWithTheDefaultAttributeListIsAccepted() {
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator
-                .validate(profileRequest(delegatedScheme(), new ContentSigningWorkflowRequestDto()));
+                .validate(profileRequest(delegatedScheme(), new DocumentSigningWorkflowRequestDto()));
 
         assertFalse(hasViolationOn(violations, "workflow.signatureFormattingConnectorAttributes"));
     }
 
     @Test
     void aDelegatedProfileCarryingATimestampSourceIsRejected() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setTimestampSource(new InternalTimestampSourceRequestDto(UUID.randomUUID()));
 
         assertTrue(hasViolationOn(validator.validate(profileRequest(delegatedScheme(), workflow)),
@@ -532,7 +533,7 @@ class SigningProfileConstraintValidatorsTest {
 
     @Test
     void aDelegatedProfileAtNoLevelCarryingATimestampSourceIsRejectedAsDelegated() {
-        ContentSigningWorkflowRequestDto workflow = new ContentSigningWorkflowRequestDto();
+        ContentSigningWorkflowRequestDto workflow = new DocumentSigningWorkflowRequestDto();
         workflow.setTimestampSource(new InternalTimestampSourceRequestDto(UUID.randomUUID()));
 
         Set<ConstraintViolation<SigningProfileRequestDto>> violations = validator

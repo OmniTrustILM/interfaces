@@ -2,10 +2,12 @@ package com.otilm.api.model.connector.signatures.formatting.v2.declaration;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.otilm.api.model.client.signing.profile.workflow.SigningWorkflowType;
 import com.otilm.api.model.common.enums.cryptography.DigestAlgorithm;
 import com.otilm.api.model.common.enums.cryptography.SignatureAlgorithm;
 import com.otilm.api.model.common.signature.DocumentTransferMode;
 import com.otilm.api.model.common.validation.SignatureFamilyFormat;
+import com.otilm.api.model.connector.signatures.formatting.v2.declaration.validation.ContentSigningWorkflowType;
 import com.otilm.api.model.connector.signatures.formatting.v2.declaration.validation.LevelLadder;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -49,6 +51,15 @@ public class SignatureFamilyDeclarationDto {
             requiredMode = Schema.RequiredMode.NOT_REQUIRED,
             example = "PDF Advanced Electronic Signatures, ETSI EN 319 142")
     private String description;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @ContentSigningWorkflowType
+    @With
+    @Schema(description = "Signing workflow type the family belongs to; must be `document_signing`, `code_signing` or "
+            + "`custom_signing`. When it is absent, the platform treats the families `pades`, `xades`, `cades` and "
+            + "`jades` as `document_signing` and every other family as `custom_signing`; a code-signing family must "
+            + "therefore state it.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private SigningWorkflowType workflowType;
 
     @NotEmpty
     @Valid

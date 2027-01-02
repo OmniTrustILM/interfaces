@@ -32,7 +32,9 @@ import lombok.Data;
         visible = true)
 @JsonSubTypes({
         @JsonSubTypes.Type(value = TimestampingWorkflowDto.class, name = SigningWorkflowType.Codes.TIMESTAMPING),
-        @JsonSubTypes.Type(value = ContentSigningWorkflowDto.class, name = SigningWorkflowType.Codes.CONTENT_SIGNING),
+        @JsonSubTypes.Type(value = DocumentSigningWorkflowDto.class, name = SigningWorkflowType.Codes.DOCUMENT_SIGNING),
+        @JsonSubTypes.Type(value = CodeSigningWorkflowDto.class, name = SigningWorkflowType.Codes.CODE_SIGNING),
+        @JsonSubTypes.Type(value = CustomSigningWorkflowDto.class, name = SigningWorkflowType.Codes.CUSTOM_SIGNING),
         @JsonSubTypes.Type(value = RawSigningWorkflowDto.class, name = SigningWorkflowType.Codes.RAW_SIGNING),})
 @Schema(implementation = WorkflowInterface.class)
 public abstract class WorkflowDto implements WorkflowInterface {

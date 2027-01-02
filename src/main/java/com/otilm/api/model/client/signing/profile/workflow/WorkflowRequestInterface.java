@@ -25,13 +25,19 @@ import java.io.Serializable;
         discriminatorMapping = {
                 @DiscriminatorMapping(value = SigningWorkflowType.Codes.TIMESTAMPING,
                         schema = TimestampingWorkflowRequestDto.class),
-                @DiscriminatorMapping(value = SigningWorkflowType.Codes.CONTENT_SIGNING,
-                        schema = ContentSigningWorkflowRequestDto.class),
+                @DiscriminatorMapping(value = SigningWorkflowType.Codes.DOCUMENT_SIGNING,
+                        schema = DocumentSigningWorkflowRequestDto.class),
+                @DiscriminatorMapping(value = SigningWorkflowType.Codes.CODE_SIGNING,
+                        schema = CodeSigningWorkflowRequestDto.class),
+                @DiscriminatorMapping(value = SigningWorkflowType.Codes.CUSTOM_SIGNING,
+                        schema = CustomSigningWorkflowRequestDto.class),
                 @DiscriminatorMapping(value = SigningWorkflowType.Codes.RAW_SIGNING,
                         schema = RawSigningWorkflowRequestDto.class),},
         oneOf = {
                 TimestampingWorkflowRequestDto.class,
-                ContentSigningWorkflowRequestDto.class,
+                DocumentSigningWorkflowRequestDto.class,
+                CodeSigningWorkflowRequestDto.class,
+                CustomSigningWorkflowRequestDto.class,
                 RawSigningWorkflowRequestDto.class,})
 public interface WorkflowRequestInterface extends Serializable {
 

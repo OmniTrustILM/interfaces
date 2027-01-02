@@ -19,7 +19,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 public @interface ValidManagedSignatureFormattingConnector {
-    String message() default "signatureFormattingConnectorUuid must be provided when using ILM-managed signing with a Timestamping or Content Signing workflow";
+    String message() default "signatureFormattingConnectorUuid must be provided when using ILM-managed signing with a timestamping, document signing, code signing or custom signing workflow";
 
     Class<?>[] groups() default {};
 

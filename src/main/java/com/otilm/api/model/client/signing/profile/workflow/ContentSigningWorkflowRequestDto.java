@@ -19,31 +19,30 @@ import lombok.EqualsAndHashCode;
 import lombok.ToString;
 
 /**
- * Content signing workflow configuration request embedded in a Signing Profile create/update request.
+ * Settings that document, code and custom signing share, embedded in a Signing Profile create/update request.
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@Schema(name = "ContentSigningWorkflowRequestDto", description = "Content signing workflow configuration request")
 @ToString(callSuper = true)
-public class ContentSigningWorkflowRequestDto extends WorkflowRequestDto {
+public abstract class ContentSigningWorkflowRequestDto extends WorkflowRequestDto {
 
     private static final String NO_BLANK_ALLOWED_NAMES = "allowedSigningRequestAttributes must not contain blank names";
 
-    @Schema(description = "UUID of the Signature Formatting Provider that constructs the data-to-be-signed (DTBS) for "
-            + "Content signing. Required for ILM-managed signing; must be omitted for delegated signing.",
+    @Schema(description = "UUID of the Signature Formatting Provider that constructs the data-to-be-signed (DTBS). "
+            + "Required for ILM-managed signing; must be omitted for delegated signing.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private UUID signatureFormattingConnectorUuid;
 
     @Schema(description = "Values of the Signature Formatting Provider's signing profile attributes and signing "
-            + "request attributes, which control DTBS construction for the content-signing workflow. A signing "
+            + "request attributes, which control DTBS construction. A signing "
             + "request attribute's value here is the one a signing request inherits. Every required attribute, "
             + "signing request attributes included, must have a value here. Must be omitted for delegated signing.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<RequestAttribute> signatureFormattingConnectorAttributes = new ArrayList<>();
 
     @Schema(description = "Signature family this profile produces: a code the selected formatting connector "
-            + "declares. Required for ILM-managed signing; must be omitted for delegated signing.",
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED, example = "pades")
+            + "declares for the workflow type of the profile. Required for ILM-managed signing; must be omitted for "
+            + "delegated signing.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     @Pattern(regexp = SignatureFamilyFormat.REGEX, message = SignatureFamilyFormat.MESSAGE)
     private String family;
 
@@ -81,7 +80,7 @@ public class ContentSigningWorkflowRequestDto extends WorkflowRequestDto {
     private Set<@NotBlank(
             message = NO_BLANK_ALLOWED_NAMES) String> allowedSigningRequestAttributes = new LinkedHashSet<>();
 
-    public ContentSigningWorkflowRequestDto() {
-        super(SigningWorkflowType.CONTENT_SIGNING);
+    protected ContentSigningWorkflowRequestDto(SigningWorkflowType type) {
+        super(type);
     }
 }

@@ -218,10 +218,10 @@ public interface SigningProfileController extends AuthProtectedController {
                     description = "When true and signingWorkflowType is TIMESTAMPING, restricts results to certificates that satisfy ETSI EN 319 421 qualified timestamp requirements") @RequestParam(
                             required = false, defaultValue = "false") boolean qualifiedTimestamp,
             @Parameter(
-                    description = "When true and signingWorkflowType is CONTENT_SIGNING or RAW_SIGNING, restricts results to certificates carrying the nonRepudiation key-usage bit.") @RequestParam(
+                    description = "When true and `signingWorkflowType` is `document_signing`, `code_signing`, `custom_signing` or `raw_signing`, restricts results to certificates carrying the nonRepudiation key-usage bit.") @RequestParam(
                             required = false, defaultValue = "false") boolean requireNonRepudiation,
             @Parameter(
-                    description = "When signingWorkflowType is CONTENT_SIGNING or RAW_SIGNING, restricts results to certificates carrying all of these extended key usage OIDs, in dot notation.",
+                    description = "When `signingWorkflowType` is `document_signing`, `code_signing`, `custom_signing` or `raw_signing`, restricts results to certificates carrying all of these extended key usage OIDs, in dot notation.",
                     array = @ArraySchema(
                             schema = @Schema(pattern = OidFormat.REGEX, example = "1.3.6.1.5.5.7.3.36"))) @RequestParam(
                                     required = false) Set<@NotBlank @Pattern(regexp = OidFormat.REGEX,
@@ -269,7 +269,7 @@ public interface SigningProfileController extends AuthProtectedController {
             summary = "Get formatting attribute descriptors from a Signature Formatting Provider",
             description = "Queries the Signature Formatting Provider for its available formatting attribute descriptors with connector default values. "
                     + "Serves the timestamping workflow; listSignatureFormattingConnectorContentSigningAttributes serves "
-                    + "content signing. "
+                    + "document, code and custom signing. "
                     + "The signingProfileUuid parameter is used for authorization only and does not affect the returned descriptors.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "502", description = "Connector Error",

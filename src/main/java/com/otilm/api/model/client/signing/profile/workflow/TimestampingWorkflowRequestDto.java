@@ -82,4 +82,11 @@ public class TimestampingWorkflowRequestDto extends WorkflowRequestDto {
     public TimestampingWorkflowRequestDto() {
         super(SigningWorkflowType.TIMESTAMPING);
     }
+
+    @Override
+    @Schema(description = "Signing workflow type", _const = SigningWorkflowType.Codes.TIMESTAMPING,
+            requiredMode = Schema.RequiredMode.REQUIRED)
+    public SigningWorkflowType getType() {
+        return super.getType();
+    }
 }
