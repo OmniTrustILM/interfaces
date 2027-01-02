@@ -77,8 +77,7 @@ public interface UserManagementController extends AuthProtectedController {
                       `certificateCustomAttributes` is disabled or not available for certificates.
                     - The caller may not set a custom attribute in `customAttributes`. This is checked before
                       anything is saved, including the certificate in `certificateData`.
-                    - The caller may not set a custom attribute in `certificateCustomAttributes`, and the
-                      certificate is not in the inventory yet.
+                    - The caller may not set a custom attribute in `certificateCustomAttributes`.
                     """,
                     content = {
                             @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
@@ -109,8 +108,7 @@ public interface UserManagementController extends AuthProtectedController {
                       `certificateCustomAttributes` is disabled or not available for certificates.
                     - The caller may not set a custom attribute in `customAttributes`. This is checked before
                       anything is saved, including the certificate in `certificateData`.
-                    - The caller may not set a custom attribute in `certificateCustomAttributes`, and the
-                      certificate is not in the inventory yet.
+                    - The caller may not set a custom attribute in `certificateCustomAttributes`.
                     """,
                     content = {
                             @Content(array = @ArraySchema(schema = @Schema(implementation = String.class)),
