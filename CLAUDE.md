@@ -44,6 +44,10 @@ The script also scopes its report to `git diff --name-only main...HEAD` against 
 
 Check before acting on one: `https://sonarcloud.io/api/issues/search?componentKeys=ilm_interfaces&rules=<rule>&resolved=false` returns the open count for that rule on the project. Zero alongside code on `main` that plainly breaks the rule means the rule is not in the applied profile. Treat SonarCloud on the pull request as authoritative, and use the local run for the rules it agrees on.
 
+## Test style
+
+`.claude/rules/test-style.md` governs every test you add or change, and `.claude/rules/test-support.md` the builders, fixtures and shared helpers behind them. Read both before planning tests, since a plan already fixes test names and assertions.
+
 ## Tests that look green but cover nothing
 
 When a test passes but JaCoCo (or the coverage report) shows the relevant lines as uncovered, the test is reaching a different code path than expected — usually a `catch (Exception)` upstream is swallowing the actual flow before the asserted code runs. Investigate the trace, don't trust the green. Common signal: the assertion checks the *type* of an exception or response without checking the *origin*; the test passes because *any* exception of that type is thrown, including ones from setup steps.

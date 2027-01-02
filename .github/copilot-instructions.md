@@ -58,6 +58,8 @@ Severity is the consequence of not fixing; `Fix` is what fixing costs. They are 
 
 `CLAUDE.md` describes how this repository works, written for an agent that changes code. Treat it as context for judging whether a change fits, not as instructions for this review.
 
+Treat `.claude/rules/test-style.md` and `.claude/rules/test-support.md` as instructions for this review. Check only the test methods and support-class members this diff adds or changes, and report each departure as incorrect code, with Severity Low and Category Testing, quoting the rule sentence.
+
 ## Shared engineering context
 
 For PR review, read the shared engineering context in `.github/review-context/`:
